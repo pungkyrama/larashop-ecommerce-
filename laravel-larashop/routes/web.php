@@ -1,0 +1,72 @@
+<?php
+
+use App\Http\Controllers\Admin;
+use App\Http\Controllers\Auth\EmailVerificationController;
+use App\Http\Controllers\Auth\ForgotPasswordController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Auth\ResetPasswordController;
+use Illuminate\Support\Facades\Route;
+
+Route::view('/', 'welcome')->name('home');
+
+Route::middleware('guest')->group(function () {
+    Route::get('register', [RegisterController::class, 'create'])->name('register');
+    Route::post('register', [RegisterController::class, 'store']);
+
+    Route::get('login', [LoginController::class, 'create'])->name('login');
+    Route::post('login', [LoginController::class, 'store'])->middleware('throttle:5,1');
+
+    Route::get('forgot-password', [ForgotPasswordController::class, 'create'])->name('password.request');
+    Route::post('forgot-password', [ForgotPasswordController::class, 'store'])->middleware('throttle:5,1')->name('password.email');
+
+    Route::get('reset-password/{token}', [ResetPasswordController::class, 'create'])->name('password.reset');
+    Route::post('reset-password', [ResetPasswordController::class, 'store'])->name('password.store');
+});
+
+Route::get('email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+    ->middleware(['signed', 'throttle:6,1'])
+    ->name('verification.verify');
+
+Route::middleware('auth')->group(function () {
+    Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
+
+    Route::get('email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::post('email/verification-notification', [EmailVerificationController::class, 'send'])
+        ->middleware('throttle:6,1')
+        ->name('verification.send');
+});
+
+Route::middleware(['auth', 'verified', 'active', 'role:admin,staff'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('dashboard', Admin\DashboardController::class)->name('dashboard');
+
+        Route::get('profile', [Admin\ProfileController::class, 'edit'])->name('profile.edit');
+        Route::put('profile', [Admin\ProfileController::class, 'update'])->name('profile.update');
+        Route::put('profile/password', [Admin\ProfileController::class, 'password'])->name('profile.password');
+
+        Route::resource('products', Admin\ProductController::class)->except('show');
+        Route::resource('categories', Admin\CategoryController::class)->except('show');
+        Route::resource('brands', Admin\BrandController::class)->except('show');
+        Route::resource('tags', Admin\TagController::class)->except('show');
+        Route::resource('couriers', Admin\CourierController::class)->except('show');
+
+        Route::get('orders', [Admin\OrderController::class, 'index'])->name('orders.index');
+        Route::get('orders/{order}', [Admin\OrderController::class, 'show'])->name('orders.show');
+        Route::patch('orders/{order}/status', [Admin\OrderController::class, 'updateStatus'])->name('orders.status');
+        Route::post('orders/{order}/payment/verify', [Admin\OrderController::class, 'verifyPayment'])->name('orders.payment.verify');
+        Route::post('orders/{order}/payment/reject', [Admin\OrderController::class, 'rejectPayment'])->name('orders.payment.reject');
+
+        Route::get('reviews', [Admin\ReviewController::class, 'index'])->name('reviews.index');
+        Route::patch('reviews/{review}/toggle', [Admin\ReviewController::class, 'toggle'])->name('reviews.toggle');
+        Route::delete('reviews/{review}', [Admin\ReviewController::class, 'destroy'])->name('reviews.destroy');
+
+        Route::middleware('can:manage-marketing')->group(function () {
+            Route::resource('coupons', Admin\CouponController::class)->except('show');
+            Route::resource('banners', Admin\BannerController::class)->except('show');
+        });
+
+        Route::resource('users', Admin\UserController::class)->except('show');
+    });

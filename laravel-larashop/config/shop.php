@@ -1,0 +1,16 @@
+<?php
+
+return [
+
+    'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
+
+    'payment_deadline_minutes' => (int) env('ORDER_PAYMENT_DEADLINE_MINUTES', 1440),
+
+    'low_stock_threshold' => 5,
+
+    'bank_accounts' => [
+        ['bank' => 'BCA', 'number' => '1234567890', 'name' => 'PT LaraShop Indonesia'],
+        ['bank' => 'Mandiri', 'number' => '1370012345678', 'name' => 'PT LaraShop Indonesia'],
+        ['bank' => 'BSI', 'number' => '1324650937849', 'name' => 'PT LaraShop Indonesia'],
+    ],
+];

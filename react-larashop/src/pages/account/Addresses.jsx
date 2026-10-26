@@ -1,0 +1,85 @@
+import { MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import AddressForm from '../../components/AddressForm'
+import EmptyState from '../../components/EmptyState'
+import { PageLoader } from '../../components/Spinner'
+import { useToast } from '../../context/ToastContext'
+import api from '../../lib/api'
+
+export default function Addresses() {
+  const toast = useToast()
+  const [addresses, setAddresses] = useState(null)
+  const [editing, setEditing] = useState(null) // null = tutup, 'new' = tambah, objek = edit
+
+  const loadAddresses = () => api.get('/addresses').then(({ data }) => setAddresses(data.data))
+
+  useEffect(() => {
+    loadAddresses()
+  }, [])
+
+  const handleSaved = () => {
+    setEditing(null)
+    loadAddresses()
+  }
+
+  const remove = async (address) => {
+    if (!window.confirm(`Hapus alamat "${address.label}"?`)) return
+    const { data } = await api.delete(`/addresses/${address.id}`)
+    toast.success(data.message)
+    loadAddresses()
+  }
+
+  const makeDefault = async (address) => {
+    await api.put(`/addresses/${address.id}`, { ...address, is_default: true })
+    toast.success('Alamat utama diperbarui.')
+    loadAddresses()
+  }
+
+  if (!addresses) return <PageLoader />
+
+  return (
+    <div className="container-page max-w-4xl py-8">
+      <div className="mb-8 flex items-center justify-between">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Alamat Saya</h1>
+        {!editing && (
+          <button onClick={() => setEditing('new')} className="btn btn-primary"><Plus className="size-4" /> Tambah Alamat</button>
+        )}
+      </div>
+
+      {editing && (
+        <div className="card mb-6 p-6">
+          <h2 className="mb-5 font-semibold">{editing === 'new' ? 'Tambah Alamat Baru' : 'Edit Alamat'}</h2>
+          <AddressForm address={editing === 'new' ? null : editing} onSaved={handleSaved} onCancel={() => setEditing(null)} />
+        </div>
+      )}
+
+      {addresses.length === 0 && !editing ? (
+        <EmptyState icon={MapPin} title="Belum ada alamat" description="Tambahkan alamat untuk mempercepat proses checkout." />
+      ) : (
+        <div className="grid gap-4">
+          {addresses.map((address) => (
+            <div key={address.id} className={`card p-5 ${address.is_default ? 'ring-2 ring-indigo-600' : ''}`}>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="text-sm">
+                  <p className="flex items-center gap-2 font-semibold">
+                    {address.label}
+                    {address.is_default && <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs text-indigo-700">Utama</span>}
+                  </p>
+                  <p className="mt-1">{address.recipient_name} · {address.phone}</p>
+                  <p className="mt-1 text-slate-500">{address.full_text}</p>
+                </div>
+                <div className="flex items-center gap-1">
+                  {!address.is_default && (
+                    <button onClick={() => makeDefault(address)} className="btn btn-secondary px-3 py-1.5 text-xs">Jadikan Utama</button>
+                  )}
+                  <button onClick={() => setEditing(address)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-indigo-600"><Pencil className="size-4" /></button>
+                  <button onClick={() => remove(address)} className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="size-4" /></button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,52 @@
+<?php
+
+use App\Http\Controllers\Api\V1;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('v1')->group(function () {
+    Route::post('register', [V1\AuthController::class, 'register']);
+    Route::post('login', [V1\AuthController::class, 'login'])->middleware('throttle:6,1');
+    Route::post('forgot-password', [V1\AuthController::class, 'forgotPassword'])->middleware('throttle:6,1');
+    Route::post('reset-password', [V1\AuthController::class, 'resetPassword']);
+
+    Route::get('banners', [V1\CatalogController::class, 'banners']);
+    Route::get('categories', [V1\CatalogController::class, 'categories']);
+    Route::get('brands', [V1\CatalogController::class, 'brands']);
+    Route::get('tags', [V1\CatalogController::class, 'tags']);
+    Route::get('couriers', [V1\CatalogController::class, 'couriers']);
+
+    Route::get('products', [V1\ProductController::class, 'index']);
+    Route::get('products/{product:slug}', [V1\ProductController::class, 'show']);
+    Route::get('products/{product:slug}/reviews', [V1\ReviewController::class, 'index']);
+
+    Route::middleware(['auth:sanctum', 'active'])->group(function () {
+        Route::post('logout', [V1\AuthController::class, 'logout']);
+        Route::post('email/verification-notification', [V1\AuthController::class, 'resendVerification'])
+            ->middleware('throttle:6,1');
+
+        Route::get('me', [V1\ProfileController::class, 'show']);
+        Route::post('me', [V1\ProfileController::class, 'update']);
+        Route::put('me/password', [V1\ProfileController::class, 'password']);
+
+        Route::apiResource('addresses', V1\AddressController::class);
+
+        Route::get('cart', [V1\CartController::class, 'index']);
+        Route::post('cart/items', [V1\CartController::class, 'store']);
+        Route::patch('cart/items/{item}', [V1\CartController::class, 'update']);
+        Route::delete('cart/items/{item}', [V1\CartController::class, 'destroy']);
+
+        Route::get('wishlist', [V1\WishlistController::class, 'index']);
+        Route::post('wishlist/{product}', [V1\WishlistController::class, 'toggle']);
+
+        Route::post('coupons/check', [V1\CheckoutController::class, 'checkCoupon']);
+        Route::post('checkout', [V1\CheckoutController::class, 'store']);
+
+        Route::get('orders', [V1\OrderController::class, 'index']);
+        Route::get('orders/{order}', [V1\OrderController::class, 'show']);
+        Route::post('orders/{order}/payment', [V1\OrderController::class, 'pay']);
+        Route::post('orders/{order}/cancel', [V1\OrderController::class, 'cancel']);
+        Route::post('orders/{order}/complete', [V1\OrderController::class, 'complete']);
+
+        Route::post('products/{product:slug}/reviews', [V1\ReviewController::class, 'store']);
+    });
+});

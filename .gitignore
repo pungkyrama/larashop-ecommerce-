@@ -1,0 +1,43 @@
+# Dependencies
+**/node_modules/
+**/vendor/
+
+# Environment files
+**/.env
+**/.env.backup
+**/.env.production
+
+# Build outputs
+**/dist/
+laravel-larashop/public/build/
+laravel-larashop/public/storage/
+
+# Storage & Cache
+laravel-larashop/storage/*.key
+laravel-larashop/storage/app/*
+!laravel-larashop/storage/app/.gitignore
+laravel-larashop/storage/framework/cache/*
+!laravel-larashop/storage/framework/cache/.gitignore
+laravel-larashop/storage/framework/sessions/*
+!laravel-larashop/storage/framework/sessions/.gitignore
+laravel-larashop/storage/framework/views/*
+!laravel-larashop/storage/framework/views/.gitignore
+laravel-larashop/storage/logs/*
+!laravel-larashop/storage/logs/.gitignore
+
+# SQLite & DB dumps
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+laravel-larashop/larashop
+
+# IDE & OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
