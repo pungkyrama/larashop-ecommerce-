@@ -2,7 +2,7 @@
 
 [Panduan](README.md) · [Rencana eksekusi](08-rencana-eksekusi.md) · [Data dummy](09-data-dummy.md)
 
-**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2, foto produk, dan konsep logo dikerjakan paralel oleh sesi lain.
+**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Tiga konsep logo menunggu pilihan pengguna. Foto produk sedang dikumpulkan.
 
 ## Aturan pencatatan
 
@@ -20,9 +20,9 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 |---|---|---|
 | — | Audit, pengukuran awal, dan revisi rancangan | Selesai |
 | 1 | Kecepatan | **Selesai**, 30 Desember 2026. Branch lokal `tahap-1-kecepatan`. |
-| 2 | Bug transaksi dan keamanan | Belum mulai |
-| 3 | Data dummy 109 produk | Data produk siap di CSV. Foto dan kode belum dibuat. |
-| 4 | Logo, navbar, beranda, katalog, detail | Belum mulai |
+| 2 | Bug transaksi dan keamanan | **Selesai**, 30 Desember 2026. Database asli sudah dimigrasi. Branch lokal `tahap-1-kecepatan`. |
+| 3 | Data dummy 109 produk | Data produk siap di CSV. Foto: 18 dari 121 siap. Kode belum dibuat. |
+| 4 | Logo, navbar, beranda, katalog, detail | Tiga konsep logo siap dipilih (K-06). Sisanya belum mulai. |
 | 5 | Keranjang tamu, autentikasi, admin inti | Belum mulai |
 | 6 | Varian, pembayaran otomatis, ongkir, retur | Belum mulai |
 | 7 | SEO dan persiapan online | Belum mulai |
@@ -37,15 +37,68 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | K-03 | Port khusus LaraShop, supaya tidak bentrok dengan TIKETING SISTEM | **Disetujui pengguna, sudah diterapkan** | API 8100, toko 5183, aset admin 5184 |
 | K-04 | Sumber dan izin mengunduh 121 foto | **Disetujui pengguna**, 30 Desember 2026 | Unsplash, Pexels, atau Wikimedia Commons |
 | K-05 | Tiga akun login contoh dipertahankan saat data lama dihapus | Diusulkan | Pertahankan sampai toko online |
-| K-06 | Pilihan logo | Menunggu, langkah 4 | Alternatif A di dokumen 03 |
+| K-06 | Pilihan logo | **Menunggu pilihan pengguna.** Lihat [perbandingan](bukti/logo/perbandingan.png) | A. Alternatif B mirip logo Shopify (tas dengan huruf S) |
 | K-07 | Penyedia pembayaran | Menunggu, langkah 6 | Bandingkan Midtrans dan Xendit dalam mode uji |
 | K-08 | Penyedia ongkir | Menunggu, langkah 6 | Bandingkan Biteship dan RajaOngkir |
 | K-09 | Aturan retur dan pengembalian dana | Menunggu, langkah 6 | Ditentukan pemilik toko |
 | K-10 | Tujuan akhir: portofolio atau toko sungguhan | Menunggu, langkah 7 | Menentukan kedalaman langkah 7 |
 | K-11 | Seluruh data dummy lama dihapus dan diganti sekitar 109 data baru | **Disetujui pengguna** | Langkah 3 |
 | K-12 | Setiap pekerjaan dicatat | **Disetujui pengguna** | Berlaku sekarang |
+| K-13 | Tenggat baru setelah bukti transfer ditolak | **Menunggu konfirmasi.** Sementara sama dengan tenggat awal, 24 jam sejak ditolak | Pertahankan |
+| K-14 | Sumber foto yang tidak ditemukan di Wikimedia Commons | **Menunggu.** Tanpa sumber lain, produk yang tidak punya foto cocok harus diganti di CSV | Kunci API Pexels gratis milik pengguna, disimpan di luar repositori |
 
 ## Catatan kerja
+
+### 30 Desember 2026 · Migrasi database asli dan commit langkah 2
+
+- **Izin.** Pengguna menyetujui pencadangan, migrasi, dan commit lokal tanpa push.
+- **Cadangan.** `LARASHOP-cadangan/larashop-sebelum-migrasi-langkah-2-20261230-093644.sql`, di samping folder proyek dan di luar Git. Cadangan dipulihkan ke database sementara, lalu 32 tabelnya terbukti sama dengan aslinya. Berkas ini berisi data pengguna, jadi jangan dibagikan.
+- **Migrasi.** Dua migrasi `2026_12_30_*` berjalan di `larashop`. Sebelum dan sesudahnya sama: 24 pengguna, 41 pesanan, 52 produk, total pesanan Rp76.680.000. Kedua kolom baru ada dan aturan hapus pengguna menjadi `RESTRICT`.
+- **Commit.** Langkah 2, konsep logo, dan catatan ini. Foto dan `data/sumber-foto.csv` belum di-commit karena masih dikumpulkan.
+- **Perlu dilakukan pengguna.** Nyalakan ulang `php artisan serve` supaya memakai port 8100, karena server yang sekarang masih di 8000. Nyalakan juga `php artisan queue:work`, karena pembatalan otomatis dan email bergantung padanya.
+- **Cara membatalkan.** `php artisan migrate:rollback --step=2`, atau pulihkan cadangan di atas.
+
+### 30 Desember 2026 · Foto produk (langkah 3 bagian A), masih berjalan
+
+- **Siap: 18 dari 121.** Semuanya foto produk, 800 × 800, di bawah 80 KB, sudah dilihat satu per satu. Berkas di `laravel-larashop/database/seeders/assets/products/`, sumbernya di [sumber-foto.csv](data/sumber-foto.csv).
+- **Sumber.** Wikimedia Commons. Pexels dan Unsplash butuh kunci API, dan StockSnap menolak unduhan otomatis.
+- **Ditolak setelah dilihat.** Speaker (merek LETO), jaket bomber (tulisan POLO), kaos (label ROLY), soundbar (logo Samsung), dan kabel USB-C (bukan kabel anyam). Aki dan oli di Commons hampir semuanya bermerek.
+- **Belum.** Produk lain, 8 kategori, dan 4 banner. Database dan toko belum memakai foto-foto ini.
+- **Sebelum online.** Hampir semua foto berlisensi CC BY atau CC BY-SA, jadi toko perlu halaman kredit yang menyebut pembuat, lisensi, dan bahwa foto dipotong.
+
+### 30 Desember 2026 · Langkah 2, bug transaksi dan keamanan
+
+- **Permintaan.** Pengguna meminta bagian yang bisa berjalan paralel dengan langkah 1: langkah 2, foto, dan konsep logo.
+- **Sebelum online atau dipakai.** Cadangkan database, lalu jalankan `php artisan migrate`. Tanpa itu, checkout dan penolakan bukti galat karena kolom baru belum ada. Setelahnya nyalakan ulang `queue:work`.
+
+| Bagian | Hasil |
+|---|---|
+| 2.1 F19 | Bukti hanya bisa diverifikasi atau ditolak saat pesanan `pending` dan bukti menunggu pemeriksaan. Keputusan atas bukti yang sudah diganti pelanggan juga ditolak. |
+| 2.2 F20 | Semua perubahan status mengunci pesanan lebih dulu. Status `paid` hanya lewat verifikasi. Pembeli tidak bisa membatalkan pesanan yang baru saja diverifikasi. |
+| 2.3 F29 | Keranjang, kupon, dan produk dikunci. Subtotal dan item memakai harga yang sama. |
+| 2.4 F21 | Migrasi `restrict_user_deletion_on_orders_table`. Panel menolak menghapus pengguna yang punya pesanan dan menyarankan nonaktif. |
+| 2.5 F22 | Ganti password mencabut token lain. Berlaku juga saat admin mengganti password pengguna dan saat reset lewat panel. Token berlaku 30 hari (`SANCTUM_EXPIRATION`). |
+| 2.6 F23 | Batas percobaan terpasang sesuai tabel. Tiap rute punya hitungan sendiri, jadi mencoba kupon tidak memblokir checkout. Lupa password memberi jawaban yang sama, di API dan di panel. |
+| 2.7 F24 | `per_page` 1–48, filter bukan teks diabaikan, dan `%` serta `_` dicari sebagai huruf biasa. |
+| 2.8 F08, F09 | Bukti disimpan di disk privat dan hanya bisa dibuka pemilik serta petugas. API mengganti `proof_url` dengan `has_proof` dan `rejection_reason`. Bukti ditolak mendapat tenggat baru, lalu pesanan batal otomatis dan stok kembali. |
+| 2.9 F25 | `laravel-larashop/larashop` dikeluarkan dari Git (`git rm --cached`). Berkasnya masih ada di komputer. |
+
+- **Dibuat.** Dua migrasi `2026_12_30_*`, `tests/Feature/OrderTransactionTest.php`, `PaymentProofTest.php`, `ApiSecurityTest.php`.
+- **Diubah.** `OrderService.php` dan pemanggilnya, controller terkait, `Order`, `Payment`, `Product`, `OrderResource`, rute, `config/sanctum.php`, `lang/id/passwords.php`, `.env.example`, README aplikasi, tampilan detail pesanan di panel, dan `OrderDetail.jsx` di toko.
+- **Tes lama yang disesuaikan.** Tes hapus pengguna sekarang memakai pelanggan tanpa pesanan, karena aturan barunya memang menolak yang punya pesanan. `ApiTest` memakai disk privat tiruan.
+- **Tes otomatis.** 32 dari 47 tes baru gagal sebelum perbaikan. Setelahnya, semua tes di `tests/Feature` lulus: 108 tes, 458 pemeriksaan.
+- **MySQL, beberapa proses bersamaan (TX-01 sampai TX-03).** Dijalankan pada salinan database. Kode lama: klik ganda membuat 2 pesanan, batal ganda mengembalikan stok 105 dari 100, dan ada pesanan lunas dengan bukti ditolak. Kode baru: 1 pesanan, stok 100, dan status selalu konsisten. Tiap kasus diulang 2–4 kali, jadi ini bukan uji beban.
+- **Migrasi.** Naik, mundur, dan naik lagi berhasil di salinan database. Jumlah pesanan (41) dan totalnya tidak berubah.
+- **Browser (PAY-02, PAY-03, TX-04).** 14 pemeriksaan lulus: unggah, lihat sebagai pemilik dan petugas, akses tanpa izin (401 dan 403), tolak, alasan dan tenggat baru, serta lebar 390 px.
+- **Belum dikerjakan.** (1) Lama respons lupa password masih bisa berbeda, karena email dikirim langsung untuk alamat yang terdaftar. (2) Sesi panel di perangkat lain tidak ikut keluar saat password diganti, hanya token API. (3) Pengembalian dana untuk pesanan yang dibatalkan setelah transfer baru berupa catatan di riwayat, menunggu langkah 6. (4) Salinan kode di README aplikasi belum mengikuti perubahan ini.
+- **Cara membatalkan.** `php artisan migrate:rollback --step=1` untuk tiap migrasi, lalu kembalikan berkas dari Git.
+
+### 30 Desember 2026 · Konsep logo (bagian awal langkah 4)
+
+- **Dibuat.** Tiga alternatif di [bukti/logo](bukti/logo/), masing-masing simbol dan logo horizontal untuk latar terang dan gelap serta simbol hitam. [perbandingan.html](bukti/logo/perbandingan.html) menampilkan ukuran 16–48 px, navbar penuh dan ringkas, serta tab browser.
+- **Rekomendasi A.** Huruf L dan S terbaca, dan bentuknya tetap jelas di 16 px. B paling cepat dikenali sebagai toko, tetapi tas dengan huruf S mirip logo Shopify. C paling elegan sebagai nama, tetapi ikonnya paling lemah di ukuran kecil.
+- **Font.** Playfair Display dan Inter, lisensi SIL OFL 1.1. Huruf sudah diubah menjadi bentuk, jadi font tidak perlu dipasang.
+- **Belum.** Belum ada logo yang dipasang. Kemiripan dengan merek terdaftar belum diperiksa. Susunan vertikal, PNG, dan favicon dibuat setelah pengguna memilih.
 
 ### 30 Desember 2026 · Langkah 1, kecepatan
 
