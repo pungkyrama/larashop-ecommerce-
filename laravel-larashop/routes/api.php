@@ -57,6 +57,8 @@ Route::prefix('v1')->group(function () {
         Route::get('orders/{order}/payment/proof', [V1\OrderController::class, 'paymentProof']);
         Route::post('orders/{order}/cancel', [V1\OrderController::class, 'cancel']);
         Route::post('orders/{order}/complete', [V1\OrderController::class, 'complete']);
+        Route::post('orders/{order}/returns', [V1\OrderController::class, 'requestReturn'])->middleware('throttle:10,1,returns');
+        Route::post('returns/{return}/cancel', [V1\OrderController::class, 'cancelReturn']);
 
         Route::post('products/{product:slug}/reviews', [V1\ReviewController::class, 'store']);
     });

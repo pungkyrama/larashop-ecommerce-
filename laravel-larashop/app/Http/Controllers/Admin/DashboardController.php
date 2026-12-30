@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Http\Controllers\Concerns\ReadsFilters;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\OrderReturn;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Role;
@@ -33,6 +34,8 @@ class DashboardController extends Controller
             'title' => self::RANGES[$range] ?? $from->translatedFormat('j M Y').' – '.$to->translatedFormat('j M Y'),
             'revenue' => $report->revenue(),
             'refundable' => $report->paidThenCancelled(),
+            'refunds' => $report->refunds(),
+            'openReturns' => OrderReturn::needsAction()->toBase()->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status'),
             'series' => $report->series(),
             'orderGroups' => $report->orderGroups(),
             'topProducts' => $report->topProducts(),

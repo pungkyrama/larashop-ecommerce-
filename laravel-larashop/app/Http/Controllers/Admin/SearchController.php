@@ -30,7 +30,8 @@ class SearchController extends Controller
             'products' => $this->results($search, Product::class, fn () => Product::with('category')->applyFilters(['search' => $search])),
             'orders' => $this->results($search, Order::class, fn () => Order::with('user')
                 ->where(fn ($query) => $query->whereRaw("invoice_number like ? escape '!'", [$keyword])
-                    ->orWhereHas('user', fn ($user) => $user->whereRaw("name like ? escape '!'", [$keyword])))),
+                    ->orWhereHas('user', fn ($user) => $user->whereRaw("name like ? escape '!'", [$keyword]))
+                    ->orWhereHas('returns', fn ($return) => $return->whereRaw("number like ? escape '!'", [$keyword])))),
             'users' => $this->results($search, User::class, fn () => User::with('role')
                 ->where(fn ($query) => $query->whereRaw("name like ? escape '!'", [$keyword])
                     ->orWhereRaw("email like ? escape '!'", [$keyword]))),

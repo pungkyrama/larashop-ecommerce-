@@ -100,6 +100,10 @@
 
                 <x-online-payments :order="$order" class="mt-6 border-t border-slate-100 pt-5" />
             </div>
+
+            @foreach ($order->returns as $return)
+                <x-order-return :return="$return" class="card p-5 sm:p-6" />
+            @endforeach
         </div>
 
         <div class="space-y-6">

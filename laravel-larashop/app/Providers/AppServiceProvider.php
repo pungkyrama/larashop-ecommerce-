@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Order;
+use App\Models\OrderReturn;
 use App\Models\PaymentAttempt;
 use App\Models\Role;
 use App\Models\User;
@@ -28,11 +29,11 @@ class AppServiceProvider extends ServiceProvider
         $this->defineGates();
         $this->customizeAuthEmails();
 
-        // Angka di menu Pembayaran, tampil di semua halaman panel.
-        View::composer('components.layouts.admin', fn ($view) => $view->with(
-            'waitingPayments',
-            Order::paymentState('review')->count() + PaymentAttempt::needsAttention()->count(),
-        ));
+        // Angka di menu Pembayaran dan Retur, tampil di semua halaman panel.
+        View::composer('components.layouts.admin', fn ($view) => $view->with([
+            'waitingPayments' => Order::paymentState('review')->count() + PaymentAttempt::needsAttention()->count(),
+            'waitingReturns' => OrderReturn::needsAction()->count(),
+        ]));
     }
 
     protected function defineGates(): void

@@ -41,20 +41,21 @@ class StockService
     }
 
     /**
-     * Kembalikan barang dari pesanan batal. Baris produk harus sudah dikunci oleh transaksi pemanggil.
+     * Kembalikan barang dari pesanan batal atau retur. Baris produk harus sudah dikunci oleh transaksi pemanggil.
      */
-    public function restore(Product $product, OrderItem $item, Order $order, ?User $by): StockMovement
+    public function restore(Product $product, OrderItem $item, Order $order, ?User $by, ?int $quantity = null, StockReason $reason = StockReason::OrderCancelled): StockMovement
     {
+        $quantity ??= $item->quantity;
         $variant = $item->variant_id ? $product->variants()->lockForUpdate()->find($item->variant_id) : null;
 
         // Variannya sudah dihapus, atau produk ini baru diberi varian setelah dipesan. Jangan menebak varian mana yang bertambah.
         if (! $variant && ($item->variant_options || $product->hasVariants())) {
             $name = $item->variant_label ? "varian {$item->variant_label}" : 'barang yang dipesan sebelum ada varian';
 
-            return $this->record($product, 0, StockReason::OrderCancelled, $by, $order, "{$item->quantity} unit {$name} belum masuk stok lagi. Tambahkan lewat halaman ini.");
+            return $this->record($product, 0, $reason, $by, $order, "{$quantity} unit {$name} belum masuk stok lagi. Tambahkan lewat halaman ini.");
         }
 
-        return $this->move($product, $item->quantity, StockReason::OrderCancelled, $by, $order, variant: $variant);
+        return $this->move($product, $quantity, $reason, $by, $order, variant: $variant);
     }
 
     /**

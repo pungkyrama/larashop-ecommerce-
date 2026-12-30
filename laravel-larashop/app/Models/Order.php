@@ -79,6 +79,11 @@ class Order extends Model
         return $this->hasMany(OrderStatusHistory::class)->latest('id');
     }
 
+    public function returns(): HasMany
+    {
+        return $this->hasMany(OrderReturn::class)->chaperone('order')->latest('id');
+    }
+
     /* ======================== SCOPE ======================== */
 
     /**
@@ -164,5 +169,25 @@ class Order extends Model
     public function isOverdue(): bool
     {
         return $this->isPending() && ! $this->payment?->isWaitingForReview() && now()->gte($this->paymentDeadline());
+    }
+
+    /**
+     * Dihitung sejak pesanan selesai. Pesanan yang belum selesai belum punya batas waktu retur.
+     */
+    public function returnDeadline(): ?Carbon
+    {
+        return $this->status === OrderStatus::Completed
+            ? $this->shipment?->delivered_at?->copy()->addDays(config('shop.return_days'))
+            : null;
+    }
+
+    public function acceptsReturn(): bool
+    {
+        return (bool) $this->returnDeadline()?->isFuture();
+    }
+
+    public function hasShippingRefund(): bool
+    {
+        return $this->returns->contains(fn (OrderReturn $return) => $return->isActive() && $return->shipping_refund > 0);
     }
 }

@@ -62,6 +62,20 @@
         </p>
     @endif
 
+    @if ($refunds['returns'])
+        <p class="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-700 ring-1 ring-slate-200">
+            {{ rupiah($refunds['total']) }} dikembalikan lewat {{ $refunds['returns'] }} retur dalam periode ini. Angka pendapatan di atas belum dikurangi dana ini.
+            <a href="{{ route('admin.returns.index', ['status' => 'refunded']) }}" class="font-semibold underline underline-offset-2">Lihat retur</a>
+        </p>
+    @endif
+
+    @if ($openReturns->isNotEmpty())
+        <p class="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-600/20">
+            Retur saat ini: {{ $openReturns->get('requested', 0) }} menunggu ditinjau, {{ $openReturns->get('received', 0) }} menunggu dana dikembalikan.
+            <a href="{{ route('admin.returns.index', ['status' => $openReturns->has('requested') ? 'requested' : 'received']) }}" class="font-semibold underline underline-offset-2">Buka retur</a>
+        </p>
+    @endif
+
     {{-- Yang perlu dikerjakan sekarang --}}
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <x-task-card title="Bukti Menunggu Diperiksa" :count="$waitingProofsCount" :href="route('admin.payments.index')" empty="Tidak ada bukti yang menunggu.">

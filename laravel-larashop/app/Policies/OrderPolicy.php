@@ -48,4 +48,9 @@ class OrderPolicy
     {
         return $order->user_id === $user->id && $order->status === OrderStatus::Shipped;
     }
+
+    public function requestReturn(User $user, Order $order): bool
+    {
+        return $order->user_id === $user->id && $order->acceptsReturn();
+    }
 }

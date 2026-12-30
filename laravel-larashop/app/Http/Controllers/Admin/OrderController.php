@@ -71,7 +71,7 @@ class OrderController extends Controller
     {
         Gate::authorize('view', $order);
 
-        $order->load(['user', 'items.product', 'items.variant.image', 'coupon', 'payment.verifier', 'paymentAttempts.resolver', 'shipment', 'histories.user']);
+        $order->load(['user', 'items.product', 'items.variant.image', 'coupon', 'payment.verifier', 'paymentAttempts.resolver', 'shipment', 'histories.user', 'returns.items.orderItem', 'returns.reviewer', 'returns.receiver', 'returns.refunder']);
 
         return view('admin.orders.show', compact('order'));
     }

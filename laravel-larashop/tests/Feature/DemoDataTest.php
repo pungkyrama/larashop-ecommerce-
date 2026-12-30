@@ -3,6 +3,7 @@
 use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\OrderReturn;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\User;
@@ -41,6 +42,17 @@ test('sample orders are consistent', function () {
         $times = $order->histories->reverse()->pluck('created_at')->map->getTimestamp()->values();
         expect($times->all())->toBe($times->sort()->values()->all());
         expect($times->last())->toBeLessThanOrEqual(now()->getTimestamp());
+    });
+});
+
+test('there is a consistent sample return for every state', function () {
+    $returns = OrderReturn::with(['items.orderItem', 'order.shipment'])->get();
+
+    expect($returns->pluck('status')->map->value->sort()->values()->all())->toBe(['approved', 'received', 'refunded', 'rejected', 'requested']);
+    $returns->each(function (OrderReturn $return) {
+        expect($return->refund_amount)->toBe($return->shipping_refund + (int) $return->items->sum('refund_amount'));
+        expect($return->created_at->between($return->order->shipment->delivered_at, $return->order->returnDeadline()))->toBeTrue();
+        expect($return->created_at->isFuture())->toBeFalse();
     });
 });
 

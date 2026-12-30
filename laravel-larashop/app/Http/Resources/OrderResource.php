@@ -3,6 +3,10 @@
 namespace App\Http\Resources;
 
 use App\Enums\OrderStatus;
+use App\Enums\ReturnReason;
+use App\Enums\ReturnStatus;
+use App\Models\OrderReturn;
+use App\Services\ReturnService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -66,6 +70,42 @@ class OrderResource extends JsonResource
                 'note' => $history->note,
                 'created_at' => $history->created_at,
             ])),
+            // Isian formulir retur. Tidak dikirim jika batas waktunya lewat atau semua barang sudah diretur.
+            'return_form' => $this->when(
+                $this->relationLoaded('returns') && $user?->can('requestReturn', $this->resource) && $this->refundOptions() !== [],
+                fn () => [
+                    'deadline' => $this->returnDeadline(),
+                    // Objek, karena Laravel menomori ulang array yang kuncinya angka.
+                    'refund_options' => (object) $this->refundOptions(),
+                    'shipping_refundable' => ! $this->hasShippingRefund(),
+                    'reasons' => array_map(fn (ReturnReason $reason) => [
+                        'value' => $reason->value,
+                        'label' => $reason->label(),
+                        'store_fault' => $reason->isStoreFault(),
+                    ], ReturnReason::cases()),
+                ]
+            ),
+            'returns' => $this->whenLoaded('returns', fn () => $this->returns->map(fn (OrderReturn $return) => [
+                'id' => $return->id,
+                'number' => $return->number,
+                'status' => $return->status->value,
+                'status_label' => $return->status->label(),
+                'status_note' => $return->status->customerNote(),
+                'staff_note' => $return->staff_note,
+                'reason_label' => $return->reason->label(),
+                'send_to' => $return->status === ReturnStatus::Approved ? config('shop.return_address') : null,
+                'refund_amount' => $return->isActive() ? $return->refund_amount : null,
+                'shipping_refund' => $return->isActive() ? $return->shipping_refund : 0,
+                'refund_reference' => $return->refund_reference,
+                'created_at' => $return->created_at,
+                'items' => $return->items->map(fn ($item) => [
+                    'id' => $item->id,
+                    'product_name' => $item->orderItem->product_name,
+                    'variant_label' => $item->orderItem->variant_label,
+                    'quantity' => $item->quantity,
+                ]),
+                'can_cancel' => $return->status === ReturnStatus::Requested && $user?->id === $this->user_id,
+            ])),
             'can' => $this->when($user !== null, fn () => [
                 'pay' => $user->can('pay', $this->resource),
                 'pay_online' => $user->can('payOnline', $this->resource),
@@ -73,5 +113,13 @@ class OrderResource extends JsonResource
                 'complete' => $user->can('complete', $this->resource),
             ]),
         ];
+    }
+
+    /**
+     * @return array<int, list<int>>
+     */
+    private function refundOptions(): array
+    {
+        return app(ReturnService::class)->refundOptions($this->resource);
     }
 }

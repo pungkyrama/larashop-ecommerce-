@@ -7,6 +7,7 @@ enum StockReason: string
     case Initial = 'initial';
     case Sale = 'sale';
     case OrderCancelled = 'order_cancelled';
+    case Returned = 'returned';
     case Restock = 'restock';
     case Damaged = 'damaged';
     case Lost = 'lost';
@@ -19,6 +20,7 @@ enum StockReason: string
             self::Initial => 'Stok awal',
             self::Sale => 'Terjual',
             self::OrderCancelled => 'Pesanan dibatalkan',
+            self::Returned => 'Retur layak jual',
             self::Restock => 'Barang masuk',
             self::Damaged => 'Barang rusak',
             self::Lost => 'Barang hilang',

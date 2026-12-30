@@ -11,6 +11,11 @@ return [
 
     'low_stock_threshold' => 5,
 
+    // Batas pengajuan retur, dihitung sejak pesanan selesai.
+    'return_days' => 7,
+
+    'return_address' => 'Gudang LaraShop (alamat contoh), Jl. Contoh No. 1, Jakarta, DKI Jakarta',
+
     // Provinsi asal menentukan alamat mana yang memakai tarif "dalam provinsi". Namanya harus ada di ShippingZone.
     'shipping_origin' => ['city' => 'Jakarta', 'province' => 'DKI Jakarta'],
 

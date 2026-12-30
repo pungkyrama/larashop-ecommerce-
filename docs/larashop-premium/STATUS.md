@@ -2,7 +2,7 @@
 
 [Panduan](README.md) · [Rencana eksekusi](08-rencana-eksekusi.md) · [Data dummy](09-data-dummy.md)
 
-**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Langkah 3 selesai: database asli berisi 75 produk baru dan data contohnya, dan kodenya di-commit ke branch yang sama. Langkah 4 selesai, teruji di salinan database, dan di-commit ke branch yang sama. Langkah 5 selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Bagian pertama langkah 7, foto kecil kategori dan koleksi, selesai, teruji, dan di-commit ke branch yang sama. Percepatan pemuatan toko selesai, teruji, dan di-commit ke branch yang sama. SEO (judul, deskripsi, peta situs, pratinjau tautan) selesai, teruji, dan di-commit ke branch yang sama. Varian produk (bagian pertama langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Ongkir simulasi (bagian kedua langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Pembayaran Midtrans mode uji (bagian ketiga langkah 6) selesai, teruji dengan Midtrans tiruan, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama.
+**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Langkah 3 selesai: database asli berisi 75 produk baru dan data contohnya, dan kodenya di-commit ke branch yang sama. Langkah 4 selesai, teruji di salinan database, dan di-commit ke branch yang sama. Langkah 5 selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Bagian pertama langkah 7, foto kecil kategori dan koleksi, selesai, teruji, dan di-commit ke branch yang sama. Percepatan pemuatan toko selesai, teruji, dan di-commit ke branch yang sama. SEO (judul, deskripsi, peta situs, pratinjau tautan) selesai, teruji, dan di-commit ke branch yang sama. Varian produk (bagian pertama langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Ongkir simulasi (bagian kedua langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Pembayaran Midtrans mode uji (bagian ketiga langkah 6) selesai, teruji dengan Midtrans tiruan, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Retur (bagian terakhir langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama.
 
 ## Aturan pencatatan
 
@@ -24,7 +24,7 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | 3 | Data dummy 75 produk | **Selesai**, 30 Desember 2026. Database asli sudah diisi. Branch lokal `tahap-1-kecepatan`. |
 | 4 | Logo, navbar, beranda, katalog, detail | **Selesai dan teruji di salinan database**, 30 Desember 2026. Branch lokal `tahap-1-kecepatan`. Sasaran LCP ponsel 2,5 detik belum tercapai. |
 | 5 | Keranjang tamu, autentikasi, admin inti | **Selesai dan teruji**, 30 Desember 2026. Database asli sudah dimigrasi. Branch lokal `tahap-1-kecepatan`. |
-| 6 | Varian, pembayaran otomatis, ongkir, retur | **Sebagian.** Varian selesai, teruji, dan sudah dimigrasi di database asli. Branch lokal `tahap-1-kecepatan`. Ongkir simulasi juga selesai, teruji, dan sudah dimigrasi. Pembayaran Midtrans mode uji juga selesai dan sudah dimigrasi, belum dicoba di Sandbox yang sebenarnya. Retur belum mulai. |
+| 6 | Varian, pembayaran otomatis, ongkir, retur | **Selesai, kecuali satu percobaan.** Varian selesai, teruji, dan sudah dimigrasi di database asli. Branch lokal `tahap-1-kecepatan`. Ongkir simulasi juga selesai, teruji, dan sudah dimigrasi. Pembayaran Midtrans mode uji juga selesai dan sudah dimigrasi, belum dicoba di Sandbox yang sebenarnya. Retur selesai, teruji, dan sudah dimigrasi. |
 | 7 | SEO dan persiapan online | **Sebagian.** Foto kecil kategori dan koleksi percepatan pemuatan toko, dan SEO selesai. Branch lokal `tahap-1-kecepatan`. |
 | 8 | CMS sederhana dan fitur tambahan | Belum mulai |
 
@@ -40,7 +40,7 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | K-06 | Pilihan logo | **A, disetujui pengguna** pada 30 Desember 2026. Dipasang di langkah 4 | Lihat [perbandingan](bukti/logo/perbandingan.png) |
 | K-07 | Penyedia pembayaran | **Midtrans, diputuskan pengguna** pada 30 Desember 2026 | Langkah 6, mulai dari mode uji (sandbox) |
 | K-08 | Penyedia ongkir | **Simulasi menurut wilayah dan berat, disetujui pengguna** pada 30 Desember 2026. Menggantikan RajaOngkir, karena toko ini hanya portofolio | Langkah 6. Asal kirim Jakarta |
-| K-09 | Aturan retur dan pengembalian dana | Menunggu, langkah 6 | Ditentukan pemilik toko |
+| K-09 | Aturan retur dan pengembalian dana | **Disetujui pengguna** pada 30 Desember 2026. Pengajuan sampai 7 hari setelah pesanan selesai, per barang dan jumlah, dengan alasan dan foto. Petugas menyetujui atau menolak dengan alasan. Dana kembali sebesar harga barang setelah diskon, ongkir hanya jika toko yang salah. Transfer manual, dicatat admin. Stok bertambah setelah barang diterima dan layak jual | Langkah 6 |
 | K-10 | Tujuan akhir: portofolio atau toko sungguhan | **Portofolio, diputuskan pengguna** pada 30 Desember 2026 | Langkah 7 cukup untuk demo yang aman. Pembayaran tetap di mode uji |
 | K-11 | Seluruh data dummy lama dihapus dan diganti data baru | **Disetujui pengguna.** Jumlahnya diubah dari 109 menjadi 75 produk pada 30 Desember 2026 | Langkah 3 |
 | K-12 | Setiap pekerjaan dicatat | **Disetujui pengguna** | Berlaku sekarang |
@@ -49,6 +49,37 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | K-15 | Tampilan toko dirombak | **Diminta pengguna** pada 30 Desember 2026. Hero selebar layar seperti proyek TIKETING SISTEM, berkesan modern, fleksibel, menyenangkan, dan mewah. **Hijau zamrud ditolak sebagai warna utama**, dan tema usahawan dihapus. Sasaran utamanya pembeli wanita. Warna belum dipilih | Usulan: [Anggur Lembut](bukti/tampilan/warna-4-anggur-lembut.jpg). Alternatif: [Rubi dan Emas](bukti/tampilan/warna-1-rubi-emas.jpg), [Ungu dan Emas](bukti/tampilan/warna-2-ungu-emas.jpg), [Onyx dan Fuchsia](bukti/tampilan/warna-3-onyx-fuchsia.jpg) |
 
 ## Catatan kerja
+
+### 30 Desember 2026 · Retur dipasang di toko asli
+
+- **Izin.** Pengguna mengizinkan cadangan baru, migrasi, pemasangan kode, dan commit lokal tanpa push.
+- **Cadangan.** `larashop-sebelum-retur-20261230-153945.sql` terbukti pulih: 36 tabel, `CHECKSUM TABLE` sama. Cadangan sebelum Midtrans sudah dihapus. Langkah pemulihan di [README](README.md#cadangan-database) diperbarui dan sudah dicoba di database sementara.
+- **Database.** Tepat setelah migrasi, yang berubah hanya `order_returns`, `order_return_items`, dan `migrations`. Belum ada retur contoh di database asli; `ReturnSeeder` hanya berjalan lewat `demo:refresh`.
+- **Lulus.** Seluruh tes Laravel di folder asli: 403 dari 403. Halaman panel dan API pesanan dengan data asli terbuka. Pesanan yang selesai kurang dari 7 hari menampilkan formulir retur.
+- **Commit.** Dua commit lokal: akun demo di halaman masuk, lalu retur. Perubahan tampilan dibiarkan untuk sesi yang mengerjakannya.
+- **Berikutnya.** Pengguna mengisi `MIDTRANS_SERVER_KEY` Sandbox, lalu pembayaran online dicoba di Sandbox yang sebenarnya.
+
+### 30 Desember 2026 · Retur dan pengembalian dana, di salinan terpisah
+
+- **Aturan.** Mengikuti K-09. Batas 7 hari dan alamat tujuan retur ada di `config/shop.php`. Alamatnya masih contoh.
+- **Pembeli.** Di halaman pesanan yang sudah selesai: pilih barang dan jumlah, alasan, keterangan, 1–4 foto, dan rekening tujuan. Perkiraan dana langsung tampil. Pengajuan bisa dibatalkan sampai ditinjau toko. Gambar: [pesanan](bukti/langkah-6/retur-pembeli.jpg), [formulir di ponsel](bukti/langkah-6/retur-ponsel.jpg).
+- **Panel.** Menu **Retur** baru, juga tampil di detail pesanan. Alurnya menunggu ditinjau, disetujui, barang diterima, dana dikembalikan. Retur bisa ditolak dengan alasan sebelum barang diterima. Gambar: [meninjau](bukti/langkah-6/admin-retur.jpg), [mencatat dana](bukti/langkah-6/admin-retur-dana.jpg).
+- **Hak akses.** Staf meninjau dan menerima barang. Hanya admin yang melihat nomor rekening di panel dan mencatat dana. Nomor rekening disimpan terenkripsi. Foto hanya bisa dibuka petugas.
+- **Dana.** Diskon dibagi menurut harga barang. Pembulatan dihitung kumulatif, jadi beberapa retur dari satu pesanan tidak pernah melebihi harga yang dibayar. Ongkir hanya dikembalikan sekali per pesanan. Aplikasi tidak mengirim uang.
+- **Laporan.** Dashboard menampilkan dana yang dikembalikan terpisah dari pendapatan, dan jumlah retur yang menunggu. Produk terlaris dikurangi unit yang sudah kembali.
+- **Database.** Dua tabel baru, `order_returns` dan `order_return_items`. Tidak ada tabel lama yang berubah. Migrasi naik, turun, dan naik lagi lulus di `larashop_uji_t9`.
+- **Cacat yang ditemukan dan dibetulkan.** Laravel menomori ulang daftar dana per barang di jawaban API, sehingga formulir tidak mengenali barangnya. Ikon menu Retur belum terdaftar. Nominal terpotong dua baris di layar 320 px.
+- **Lulus.** Seluruh tes Laravel di salinan: 399 dari 400. Yang gagal adalah ikon menu tadi, sudah dibetulkan dan lulus saat diulang. Sesudah itu hanya tes retur, tata letak, dan data contoh yang diulang. 41 tes retur baru lulus. 43 pemeriksaan browser lulus: alur pembeli, alur panel, dan lebar 320–1440 px. Delapan uji empat permintaan bersamaan di MySQL lulus: pengajuan, stok, ongkir, dan dana tercatat sekali.
+- **Belum diuji.** Safari, Firefox, ponsel sungguhan, dan pengiriman email ke kotak masuk yang sebenarnya.
+- **Belum dikerjakan.** Resi pengiriman balik, tukar barang, dan pengembalian dana otomatis lewat Midtrans. Kuota kupon tidak kembali karena retur.
+- **Berikutnya.** Menunggu izin pengguna: cadangan baru, migrasi database asli, pemasangan kode, lalu commit lokal bersama akun demo.
+
+### 30 Desember 2026 · Akun demo terisi sekali klik di halaman masuk
+
+- **Permintaan.** Klik tab Pembeli atau Admin langsung mengisi email dan sandi akun demo.
+- **Cara kerja.** Kode `App\Services\DemoLogin` membaca `laravel-larashop/storage/app/private/demo-login.json` (kunci `customer` dan `admin`, masing-masing `email` dan `password`). Berkas itu diabaikan Git. Pengisian hanya aktif jika `APP_ENV=local`. Tanpa berkas itu, formulir masuk tetap biasa.
+- **Bukti.** 21 tes terkait lulus, tiga di antaranya baru. Di toko dan panel yang sedang menyala: 14 pemeriksaan klik lulus, dan berkas sandi tidak bisa dibuka dari browser. Tes penuh tidak diulang.
+- **Commit.** Belum, menunggu izin pengguna.
 
 ### 30 Desember 2026 · Tab Pembeli dan Admin di halaman masuk, dua akun demo
 

@@ -3,8 +3,11 @@
 namespace App\Services;
 
 use App\Enums\OrderStatus;
+use App\Enums\ReturnStatus;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\OrderReturn;
+use App\Models\OrderReturnItem;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -45,6 +48,22 @@ class SalesReport
             ->betweenDates($this->from, $this->to, 'paid_at')
             ->toBase()
             ->selectRaw('COALESCE(SUM(total), 0) as total, COUNT(*) as orders')
+            ->first();
+
+        return array_map('intval', (array) $row);
+    }
+
+    /**
+     * Dana retur yang sudah ditransfer dalam rentang ini, menurut tanggal transfernya. Tidak mengurangi angka pendapatan.
+     *
+     * @return array{total:int, returns:int}
+     */
+    public function refunds(): array
+    {
+        $row = OrderReturn::where('refunded_at', '>=', $this->from->copy()->startOfDay())
+            ->where('refunded_at', '<', $this->to->copy()->addDay()->startOfDay())
+            ->toBase()
+            ->selectRaw('COALESCE(SUM(refund_amount), 0) as total, COUNT(*) as returns')
             ->first();
 
         return array_map('intval', (array) $row);
@@ -127,17 +146,25 @@ class SalesReport
     }
 
     /**
-     * Produk terlaris dari pesanan yang sudah dibayar dan tidak batal. Produk bernama sama tidak digabung.
+     * Produk terlaris dari pesanan yang sudah dibayar dan tidak batal, dikurangi unit yang sudah kembali ke toko lewat retur.
+     * Produk bernama sama tidak digabung.
      *
      * @return Collection<int, OrderItem>
      */
     public function topProducts(int $limit = 5): Collection
     {
+        $returned = OrderReturnItem::query()
+            ->whereRelation('orderReturn', fn (Builder $return) => $return->whereIn('status', [ReturnStatus::Received, ReturnStatus::Refunded]))
+            ->selectRaw('order_item_id, SUM(quantity) as units')
+            ->groupBy('order_item_id');
+
         return OrderItem::query()
             ->whereHas('order', fn (Builder $order) => $order->sold()->betweenDates($this->from, $this->to, 'paid_at'))
-            ->selectRaw('product_id, MAX(product_name) as product_name, SUM(quantity) as sold, SUM(subtotal) as revenue')
+            ->leftJoinSub($returned, 'returned', 'returned.order_item_id', '=', 'order_items.id')
+            ->selectRaw('product_id, MAX(product_name) as product_name, SUM(quantity - COALESCE(units, 0)) as sold, SUM(price * (quantity - COALESCE(units, 0))) as revenue')
             // Produk yang sudah dihapus tidak punya ID lagi, jadi dikelompokkan menurut nama.
             ->groupByRaw('product_id, CASE WHEN product_id IS NULL THEN product_name END')
+            ->having('sold', '>', 0)
             ->orderByDesc('sold')
             ->orderByDesc('revenue')
             ->orderBy('product_id')

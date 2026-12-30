@@ -26,6 +26,7 @@ class DatabaseSeeder extends Seeder
             CouponSeeder::class,
             BannerSeeder::class,
             OrderSeeder::class,
+            ReturnSeeder::class,
         ]);
     }
 }

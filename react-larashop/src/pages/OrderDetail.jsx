@@ -5,6 +5,7 @@ import ErrorState from '../components/ErrorState'
 import Input from '../components/Input'
 import Notice from '../components/Notice'
 import OnlinePayment from '../components/OnlinePayment'
+import OrderReturns from '../components/OrderReturns'
 import { PageLoader } from '../components/Spinner'
 import StatusBadge from '../components/StatusBadge'
 import { useToast } from '../context/ToastContext'
@@ -118,6 +119,8 @@ export default function OrderDetail() {
               <div className="flex justify-between border-t border-ink/10 pt-3 text-base font-bold"><dt>Total</dt><dd>{formatRupiah(order.total)}</dd></div>
             </dl>
           </section>
+
+          <OrderReturns order={order} onUpdated={setOrder} />
         </div>
 
         <aside className="space-y-6">

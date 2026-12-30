@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\OrderStatus;
+use App\Enums\ReturnReason;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\OrderResource;
 use App\Models\Order;
+use App\Models\OrderReturn;
 use App\Services\OnlinePaymentService;
 use App\Services\OrderService;
+use App\Services\ReturnService;
 use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -39,7 +42,7 @@ class OrderController extends Controller
     {
         Gate::authorize('view', $order);
 
-        return new OrderResource($order->load(['items.product', 'items.variant.image', 'coupon', 'payment', 'latestPaymentAttempt', 'shipment', 'histories']));
+        return new OrderResource($order->load(['items.product', 'items.variant.image', 'coupon', 'payment', 'latestPaymentAttempt', 'shipment', 'histories', 'returns.items.orderItem']));
     }
 
     public function pay(Request $request, Order $order)
@@ -104,5 +107,46 @@ class OrderController extends Controller
         $this->orderService->changeStatus($order, OrderStatus::Completed, $request->user(), 'Pesanan diterima oleh pembeli');
 
         return $this->show($order)->additional(['message' => 'Terima kasih! Pesanan telah selesai.']);
+    }
+
+    public function requestReturn(Request $request, Order $order, ReturnService $returns)
+    {
+        Gate::authorize('requestReturn', $order);
+
+        $data = $request->validate([
+            'items' => ['required', 'array'],
+            'items.*.id' => ['required', 'integer', 'distinct'],
+            'items.*.quantity' => ['required', 'integer', 'min:1'],
+            'reason' => ['required', Rule::enum(ReturnReason::class)],
+            'description' => ['required', 'string', 'max:1000'],
+            'photos' => ['required', 'array', 'max:4'],
+            'photos.*' => ['image', 'max:5120'],
+            'bank_name' => ['required', 'string', 'max:50'],
+            'account_number' => ['required', 'string', 'regex:/^[0-9 -]{5,30}$/'],
+            'account_name' => ['required', 'string', 'max:100'],
+        ], [
+            'items.required' => 'Pilih paling sedikit satu barang.',
+            'photos.required' => 'Unggah paling sedikit satu foto barang.',
+            'photos.max' => 'Paling banyak empat foto.',
+            'photos.*.image' => 'Berkas harus berupa foto JPG, PNG, atau WebP.',
+            'photos.*.max' => 'Setiap foto paling besar 5 MB.',
+            'account_number.regex' => 'Nomor rekening hanya berisi angka.',
+        ], [
+            'reason' => 'alasan', 'description' => 'keterangan', 'bank_name' => 'nama bank',
+            'account_number' => 'nomor rekening', 'account_name' => 'nama pemilik rekening',
+        ]);
+
+        $return = $returns->request($order, Arr::except($data, 'photos'), array_values($request->file('photos')));
+
+        return $this->show($order)->additional(['message' => "Retur {$return->number} berhasil diajukan."]);
+    }
+
+    public function cancelReturn(OrderReturn $return, ReturnService $returns)
+    {
+        Gate::authorize('cancel', $return);
+
+        $returns->cancel($return);
+
+        return $this->show($return->order)->additional(['message' => 'Pengajuan retur dibatalkan.']);
     }
 }

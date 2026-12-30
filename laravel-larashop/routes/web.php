@@ -82,6 +82,13 @@ Route::middleware(['auth', 'verified', 'active', 'role:admin,staff'])
         Route::post('orders/{order}/payment/check', [Admin\PaymentAttemptController::class, 'check'])->name('orders.payment.check');
         Route::post('payment-attempts/{attempt}/resolve', [Admin\PaymentAttemptController::class, 'resolve'])->name('payment-attempts.resolve');
 
+        Route::get('returns', [Admin\OrderReturnController::class, 'index'])->name('returns.index');
+        Route::get('returns/{return}/photos/{index}', [Admin\OrderReturnController::class, 'photo'])->whereNumber('index')->name('returns.photo');
+        Route::post('returns/{return}/approve', [Admin\OrderReturnController::class, 'approve'])->name('returns.approve');
+        Route::post('returns/{return}/reject', [Admin\OrderReturnController::class, 'reject'])->name('returns.reject');
+        Route::post('returns/{return}/receive', [Admin\OrderReturnController::class, 'receive'])->name('returns.receive');
+        Route::post('returns/{return}/refund', [Admin\OrderReturnController::class, 'refund'])->name('returns.refund');
+
         Route::get('reviews', [Admin\ReviewController::class, 'index'])->name('reviews.index');
         Route::patch('reviews/{review}/toggle', [Admin\ReviewController::class, 'toggle'])->name('reviews.toggle');
         Route::delete('reviews/{review}', [Admin\ReviewController::class, 'destroy'])->name('reviews.destroy');
