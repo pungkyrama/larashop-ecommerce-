@@ -9,10 +9,10 @@ export function useAddToCart() {
   const toast = useToast()
   const [adding, setAdding] = useState(false)
 
-  const add = async (productId, quantity = 1) => {
+  const add = async (productId, quantity = 1, variantId = null) => {
     setAdding(true)
     try {
-      await addToCart(productId, quantity)
+      await addToCart(productId, quantity, variantId)
     } catch (error) {
       toast.error(errorMessage(error))
     } finally {

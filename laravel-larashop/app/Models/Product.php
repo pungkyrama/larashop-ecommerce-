@@ -29,6 +29,7 @@ class Product extends Model
     {
         return [
             'price' => 'integer',
+            'max_price' => 'integer',
             'stock' => 'integer',
             'weight' => 'integer',
             'is_active' => 'boolean',
@@ -52,6 +53,11 @@ class Product extends Model
     public function images(): HasMany
     {
         return $this->hasMany(ProductImage::class)->orderBy('sort_order');
+    }
+
+    public function variants(): HasMany
+    {
+        return $this->hasMany(ProductVariant::class)->orderBy('sort_order')->orderBy('id');
     }
 
     // Many-to-Many (tabel pivot "product_tag")
@@ -119,6 +125,52 @@ class Product extends Model
     }
 
     /**
+     * Satu baris per barang yang punya stok sendiri: produk tanpa varian, atau setiap varian.
+     *
+     * Kolom tambahan: variant_id, variant_options, stock_sku, stock_left, dan variant_active.
+     */
+    #[Scope]
+    protected function stockItems(Builder $query): void
+    {
+        $query->leftJoin('product_variants', 'product_variants.product_id', '=', 'products.id')
+            ->select('products.*', 'product_variants.id as variant_id', 'product_variants.options as variant_options')
+            ->selectRaw('coalesce(product_variants.sku, products.sku) as stock_sku')
+            ->selectRaw('coalesce(product_variants.stock, products.stock) as stock_left')
+            ->selectRaw('coalesce(product_variants.is_active, 1) as variant_active');
+    }
+
+    /**
+     * Keadaan stok untuk stockItems(): out, low, safe, atau short (habis maupun menipis).
+     */
+    #[Scope]
+    protected function stockItemState(Builder $query, ?string $state): void
+    {
+        $left = 'coalesce(product_variants.stock, products.stock)';
+        $threshold = config('shop.low_stock_threshold');
+
+        match ($state) {
+            'out' => $query->whereRaw("{$left} = 0"),
+            'low' => $query->whereRaw("{$left} between 1 and ?", [$threshold]),
+            'safe' => $query->whereRaw("{$left} > ?", [$threshold]),
+            'short' => $query->whereRaw("{$left} <= ?", [$threshold]),
+            default => null,
+        };
+    }
+
+    /**
+     * Barang stok yang sedang dijual, atau sebaliknya: produk maupun variannya harus aktif.
+     */
+    #[Scope]
+    protected function stockItemOnSale(Builder $query, bool $onSale = true): void
+    {
+        $isOnSale = fn (Builder $query) => $query
+            ->where('products.is_active', true)
+            ->whereRaw('coalesce(product_variants.is_active, 1) = 1');
+
+        $onSale ? $query->where($isOnSale) : $query->whereNot($isOnSale);
+    }
+
+    /**
      * Filter katalog: ?search=&category=&brand=&tag=&min_price=&max_price=
      */
     #[Scope]
@@ -132,8 +184,9 @@ class Product extends Model
                 // % dan _ dicari sebagai huruf biasa. Tanda "!" dipakai sebagai escape karena bawaan MySQL dan SQLite berbeda.
                 $keyword = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], Str::limit($search, 100, '')).'%';
 
-                $query->where(fn ($q) => $q->whereRaw("name like ? escape '!'", [$keyword])
-                    ->orWhereRaw("sku like ? escape '!'", [$keyword]));
+                $query->where(fn ($q) => $q->whereRaw("products.name like ? escape '!'", [$keyword])
+                    ->orWhereRaw("products.sku like ? escape '!'", [$keyword])
+                    ->orWhereHas('variants', fn ($variant) => $variant->whereRaw("sku like ? escape '!'", [$keyword])));
             })
             ->when($filters['category'] ?? null, fn ($query, $slug) => $query->whereHas('category', fn ($q) => $q->where('slug', $slug)))
             ->when($filters['brand'] ?? null, fn ($query, $slug) => $query->whereHas('brand', fn ($q) => $q->where('slug', $slug)))
@@ -144,17 +197,51 @@ class Product extends Model
 
     /* ======================== HELPER ======================== */
 
+    public function hasVariants(): bool
+    {
+        return $this->max_price !== null;
+    }
+
+    /**
+     * Ringkas varian ke kolom produk: price termurah, max_price termahal, dan stock seluruh varian yang dijual.
+     *
+     * Kolom ringkasan membuat katalog, filter harga, dan urutan harga tidak perlu membaca tabel varian.
+     */
+    public function syncVariants(): void
+    {
+        // Dibaca dengan kunci, karena bacaan biasa di dalam transaksi bisa berisi data sebelum transaksi lain selesai.
+        $variants = $this->variants()->lockForUpdate()->get();
+        $onSale = $variants->where('is_active', true);
+        $priced = $onSale->isEmpty() ? $variants : $onSale;
+
+        $this->forceFill([
+            'price' => $priced->min('price') ?? $this->price,
+            'max_price' => $priced->max('price'),
+            'stock' => (int) $onSale->sum('stock'),
+        ])->save();
+    }
+
     /**
      * Penanda isi formulir edit. Stok tidak ikut, karena berubah setiap ada pesanan dan tidak diedit di formulir.
+     * Begitu juga harga produk bervarian.
      */
     public function formVersion(): string
     {
-        return hash('sha256', json_encode($this->only([
-            'category_id', 'brand_id', 'name', 'sku', 'description', 'price', 'weight', 'thumbnail', 'is_active', 'is_featured',
-        ])));
+        return hash('sha256', json_encode([
+            ...$this->only(['category_id', 'brand_id', 'name', 'sku', 'description', 'weight', 'thumbnail', 'is_active', 'is_featured']),
+            'price' => $this->hasVariants() ? null : $this->price,
+        ]));
     }
 
     /* ======================== ACCESSOR ======================== */
+
+    /**
+     * Harga untuk panel. Produk yang harga variannya berbeda menampilkan rentangnya.
+     */
+    protected function priceLabel(): Attribute
+    {
+        return Attribute::get(fn () => rupiah($this->price).($this->max_price > $this->price ? ' – '.rupiah($this->max_price) : ''));
+    }
 
     protected function thumbnailUrl(): Attribute
     {

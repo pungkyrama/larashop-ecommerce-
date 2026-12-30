@@ -18,9 +18,10 @@ class ProductRequest extends FormRequest
             'category_id' => ['required', 'exists:categories,id'],
             'brand_id' => ['nullable', 'exists:brands,id'],
             'name' => ['required', 'string', 'max:150'],
-            'sku' => ['required', 'string', 'max:50', Rule::unique('products')->ignore($this->route('product'))],
+            'sku' => ['required', 'string', 'max:50', Rule::unique('products')->ignore($this->route('product')), Rule::unique('product_variants')],
             'description' => ['nullable', 'string'],
-            'price' => ['required', 'integer', 'min:0'],
+            // Harga produk bervarian diatur di halaman Varian.
+            'price' => [Rule::excludeIf((bool) $this->route('product')?->hasVariants()), 'required', 'integer', 'min:0'],
             // Setelah produk dibuat, stok hanya berubah lewat halaman Stok supaya selalu ada catatannya.
             'stock' => [Rule::excludeIf($this->route('product') !== null), 'required', 'integer', 'min:0'],
             'version' => ['nullable', 'string'],

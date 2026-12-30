@@ -60,7 +60,7 @@
                                         <p class="font-medium text-slate-900">{{ $product->name }}</p>
                                         <p class="text-xs text-slate-500">{{ $product->sku }} · {{ $product->brand?->name ?? 'Tanpa brand' }}</p>
                                         <p class="mt-1 text-xs text-slate-600 md:hidden">
-                                            {{ rupiah($product->price) }}
+                                            {{ $product->price_label }}
                                             <span class="sm:hidden">· stok {{ $product->stock }}</span>
                                             @unless ($product->is_active)
                                                 · Draft
@@ -70,11 +70,14 @@
                                 </div>
                             </td>
                             <td class="max-lg:hidden">{{ $product->category->name }}</td>
-                            <td class="font-medium whitespace-nowrap max-md:hidden">{{ rupiah($product->price) }}</td>
+                            <td class="font-medium whitespace-nowrap max-md:hidden">{{ $product->price_label }}</td>
                             <td class="max-sm:hidden">
                                 <a href="{{ route('admin.inventory.show', $product) }}" title="Ubah stok" class="rounded-md focus-visible:outline-2 focus-visible:outline-brand">
                                     <x-badge :color="$stockColor">{{ $product->stock === 0 ? 'Habis' : $product->stock }}</x-badge>
                                 </a>
+                                @if ($product->variants_count)
+                                    <span class="block text-xs whitespace-nowrap text-slate-500">{{ $product->variants_count }} varian</span>
+                                @endif
                             </td>
                             <td class="space-x-1 max-md:hidden">
                                 <x-badge :color="$product->is_active ? 'green' : 'slate'">{{ $product->is_active ? 'Aktif' : 'Draft' }}</x-badge>

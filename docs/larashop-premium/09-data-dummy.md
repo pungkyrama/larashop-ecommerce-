@@ -42,7 +42,7 @@ Ada 34 produk unggulan, 3 produk habis, dan 7 produk dengan stok 1–5 untuk men
 | `bobot_jual` | 1–10. Makin besar, makin sering muncul di pesanan contoh. |
 | `keterangan`, `spesifikasi` | Digabung menjadi `description`. Spesifikasi dipisah titik koma. |
 | `kata_kunci_foto` | Kata pencarian foto dalam bahasa Inggris. |
-| `calon_varian` | Untuk langkah 6. Jangan dimasukkan ke tabel sekarang. |
+| `calon_varian` | Pilihan varian, misalnya `Ukuran: S, M; Warna: Putih`. Dibaca `VariantSeeder`, yang membagi stok produk ke semua varian. |
 
 ## A · Siapkan foto dulu
 

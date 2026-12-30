@@ -2,9 +2,13 @@
 
 use App\Enums\OrderStatus;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\User;
+use Database\Seeders\CatalogSeeder;
 use Database\Seeders\UserSeeder;
+use Database\Seeders\VariantSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -21,8 +25,10 @@ beforeEach(function () {
 test('sample orders are consistent', function () {
     $paid = [OrderStatus::Paid, OrderStatus::Processing, OrderStatus::Shipped, OrderStatus::Completed];
 
-    Order::with(['items', 'payment', 'shipment', 'histories'])->get()->each(function (Order $order) use ($paid) {
+    Order::with(['items.product', 'items.variant', 'payment', 'shipment', 'histories'])->get()->each(function (Order $order) use ($paid) {
         $isPaid = in_array($order->status, $paid, true);
+
+        $order->items->each(fn (OrderItem $item) => expect($item->variant?->options)->toBe($item->variant_options)->and($item->variant_id !== null)->toBe($item->product->hasVariants()));
 
         expect($order->subtotal)->toBe((int) $order->items->sum('subtotal'));
         expect($order->total)->toBe($order->subtotal + $order->shipping_cost - $order->discount);
@@ -38,6 +44,25 @@ test('sample orders are consistent', function () {
     });
 });
 
+test('sample variants divide the product stock without changing it', function () {
+    $rows = collect(CatalogSeeder::rows())->keyBy('sku');
+    $products = Product::with('variants')->get();
+
+    expect((int) $products->sum('stock'))->toBe((int) $rows->sum('stok'));
+    expect($products->filter->hasVariants()->pluck('sku')->sort()->values()->all())
+        ->toBe($rows->where('calon_varian', '!=', '')->keys()->sort()->values()->all());
+
+    $products->filter->hasVariants()->each(function (Product $product) use ($rows) {
+        expect($product->variants)->toHaveCount(array_product(array_map(count(...), VariantSeeder::choices($rows[$product->sku]['calon_varian']))));
+        expect((int) $product->variants->sum('stock'))->toBe($product->stock);
+    });
+
+    // Menjalankannya lagi di data yang sudah ada tidak mengubah apa pun.
+    $before = ProductVariant::orderBy('id')->get()->toArray();
+    $this->seed(VariantSeeder::class);
+    expect(ProductVariant::orderBy('id')->get()->toArray())->toBe($before);
+});
+
 test('demo refresh replaces the data, keeps the login accounts and gives the same result twice', function () {
     $admin = User::where('email', 'admin@larashop.test')->first();
     $admin->update(['password' => 'rahasia-baru', 'avatar' => 'avatars/admin.png']);
@@ -49,7 +74,7 @@ test('demo refresh replaces the data, keeps the login accounts and gives the sam
     $counts = [];
     foreach ([1, 2] as $run) {
         $this->artisan('demo:refresh', ['--force' => true])->assertSuccessful();
-        $counts[] = collect(['users', 'products', 'categories', 'brands', 'tags', 'orders', 'coupons', 'banners', 'couriers', 'profiles'])
+        $counts[] = collect(['users', 'products', 'product_variants', 'categories', 'brands', 'tags', 'orders', 'coupons', 'banners', 'couriers', 'profiles'])
             ->mapWithKeys(fn (string $table) => [$table => DB::table($table)->count()])->all();
     }
 

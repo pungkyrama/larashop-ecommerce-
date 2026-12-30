@@ -24,12 +24,12 @@ class Cart extends Model
     public function products(): BelongsToMany
     {
         return $this->belongsToMany(Product::class, 'cart_items')
-            ->withPivot('quantity')
+            ->withPivot('variant_id', 'quantity')
             ->withTimestamps();
     }
 
     public function subtotal(): int
     {
-        return $this->items->sum(fn (CartItem $item) => ($item->product?->price ?? 0) * $item->quantity);
+        return $this->items->sum(fn (CartItem $item) => $item->unitPrice() * $item->quantity);
     }
 }

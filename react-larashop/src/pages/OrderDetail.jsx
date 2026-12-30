@@ -9,6 +9,7 @@ import { useToast } from '../context/ToastContext'
 import api from '../lib/api'
 import { errorMessage, formatDate, formatRupiah, validationErrors } from '../lib/format'
 import { useApi } from '../lib/useApi'
+import { usePageTitle } from '../lib/usePageTitle'
 import NotFound from './NotFound'
 
 const steps = [
@@ -24,6 +25,7 @@ export default function OrderDetail() {
   const toast = useToast()
   const { data: response, error, retry, setData } = useApi(`/orders/${id}`)
   const order = response?.data
+  usePageTitle(order?.invoice_number)
   const setOrder = (updated) => setData((current) => ({ ...current, data: updated }))
 
   // Aksi tombol: cancel / complete
@@ -93,6 +95,7 @@ export default function OrderDetail() {
                 <img src={item.thumbnail_url} alt="" className="size-16 rounded-xl bg-ink/5 object-cover" />
                 <div className="flex-1 text-sm">
                   <p className="font-semibold">{item.product_name}</p>
+                  {item.variant_label && <p>{item.variant_label}</p>}
                   <p className="text-ink/70">{item.quantity} x {formatRupiah(item.price)}</p>
                   {order.status === 'completed' && item.product_slug && (
                     <Link to={`/products/${item.product_slug}`} className="mt-1 inline-block text-xs font-semibold text-brand">Beri ulasan &rarr;</Link>

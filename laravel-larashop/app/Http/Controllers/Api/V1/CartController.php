@@ -6,9 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\CartResource;
 use App\Models\Cart;
 use App\Models\CartItem;
-use App\Models\Product;
 use App\Services\CartService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 class CartController extends Controller
@@ -24,15 +24,14 @@ class CartController extends Controller
     {
         $data = $request->validate([
             'product_id' => ['required', 'integer', 'exists:products,id'],
+            'variant_id' => ['nullable', 'integer'],
             'quantity' => ['required', 'integer', 'min:1', 'max:9999'],
         ]);
 
-        $product = Product::active()->find($data['product_id'])
-            ?? throw ValidationException::withMessages(['product_id' => 'Produk ini sedang tidak dijual.']);
-        $this->cartService->add($request->user(), $product, $data['quantity']);
+        $item = $this->cartService->add($request->user(), $data['product_id'], $data['variant_id'] ?? null, $data['quantity']);
 
         return (new CartResource($this->cart($request)))
-            ->additional(['message' => "{$product->name} ditambahkan ke keranjang."]);
+            ->additional(['message' => "{$item->name()} ditambahkan ke keranjang."]);
     }
 
     /**
@@ -61,8 +60,8 @@ class CartController extends Controller
 
         $data = $request->validate(['quantity' => ['required', 'integer', 'min:1', 'max:9999']]);
 
-        $this->cartService->ensureStock($item->product, $data['quantity']);
-        $item->update($data);
+        $this->cartService->ensureStock($item->fill($data));
+        $item->save();
 
         return new CartResource($this->cart($request));
     }
@@ -78,7 +77,7 @@ class CartController extends Controller
 
     protected function cart(Request $request): Cart
     {
-        return $request->user()->cart()->firstOrCreate()->load('items.product');
+        return $request->user()->cart()->firstOrCreate()->load(['items.product', 'items.variant.image']);
     }
 
     protected function authorizeItem(Request $request, CartItem $item): void
@@ -87,14 +86,29 @@ class CartController extends Controller
     }
 
     /**
-     * @return list<array{product_id:int, quantity:int}>
+     * @return list<array{product_id:int, variant_id?:int|null, quantity:int}>
      */
     protected function guestItems(Request $request): array
     {
-        return $request->validate([
+        $items = $request->validate([
             'items' => ['required', 'list', 'max:50'],
-            'items.*.product_id' => ['required', 'integer', 'distinct'],
+            'items.*.product_id' => ['required', 'integer'],
+            'items.*.variant_id' => ['nullable', 'integer'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:9999'],
         ])['items'];
+
+        // Produk yang sama boleh muncul lagi hanya jika variannya berbeda.
+        $repeated = collect($items)
+            ->groupBy(fn (array $item) => CartItem::lineKey((int) $item['product_id'], $item['variant_id'] ?? null), preserveKeys: true)
+            ->filter(fn (Collection $group) => $group->count() > 1)
+            ->flatMap(fn (Collection $group) => $group->keys());
+
+        if ($repeated->isNotEmpty()) {
+            throw ValidationException::withMessages(
+                $repeated->mapWithKeys(fn (int $index) => ["items.{$index}.product_id" => 'Barang ini dikirim lebih dari sekali.'])->all()
+            );
+        }
+
+        return $items;
     }
 }

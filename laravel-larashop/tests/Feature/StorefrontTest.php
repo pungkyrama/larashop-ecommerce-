@@ -3,6 +3,7 @@
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\Review;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -70,6 +71,20 @@ test('sold out product without reviews has no rating', function () {
 
     expect($data['offers']['availability'])->toBe('https://schema.org/OutOfStock');
     expect($data)->not->toHaveKey('aggregateRating');
+});
+
+test('product with variants shows its price range', function () {
+    ProductVariant::factory()->for($this->product)->options(Ukuran: 'M')->create(['price' => 120000, 'stock' => 0]);
+    ProductVariant::factory()->for($this->product)->options(Ukuran: 'L')->create(['price' => 180000, 'stock' => 2]);
+
+    expect(structuredData($this->get('/toko/products/teko-listrik')->getContent())['offers'])->toBe([
+        '@type' => 'AggregateOffer',
+        'lowPrice' => 120000,
+        'highPrice' => 180000,
+        'url' => 'https://toko.test/products/teko-listrik',
+        'priceCurrency' => 'IDR',
+        'availability' => 'https://schema.org/InStock',
+    ]);
 });
 
 test('product text cannot break out of the HTML', function () {

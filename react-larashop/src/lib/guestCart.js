@@ -1,7 +1,7 @@
 import { createId } from './id'
 
 /**
- * Keranjang tamu di browser. Hanya ID produk dan jumlah yang disimpan. Nama, harga, dan stok selalu diminta ke server.
+ * Keranjang tamu di browser. Hanya ID produk, ID varian, dan jumlah yang disimpan. Nama, harga, dan stok selalu diminta ke server.
  *
  * Saat login, isinya dipindah ke catatan gabung milik akun itu sebelum dikirim. Catatan baru dihapus setelah server
  * menjawab, jadi pengiriman yang terputus bisa diulang dengan merge_id yang sama dan tidak pindah ke akun lain.
@@ -29,6 +29,9 @@ const write = (key, value) => {
   }
 }
 
+/** Pembeda baris. Sama dengan id baris keranjang tamu dari server, jadi satu produk bisa punya beberapa varian. */
+export const lineKey = ({ product_id, variant_id }) => (variant_id ? `${product_id}-${variant_id}` : product_id)
+
 export const countUnits = (items) => items.reduce((total, item) => total + item.quantity, 0)
 
 export function readGuestItems() {
@@ -37,23 +40,25 @@ export function readGuestItems() {
 
   return (Array.isArray(saved) ? saved : [])
     .filter((item) => {
-      const valid = Number.isInteger(item?.product_id) && Number.isInteger(item.quantity) && item.quantity > 0
-      if (!valid || seen.has(item.product_id)) return false
-      seen.add(item.product_id)
+      const validVariant = item?.variant_id == null || Number.isInteger(item.variant_id)
+      const valid = Number.isInteger(item?.product_id) && validVariant && Number.isInteger(item.quantity) && item.quantity > 0
+      if (!valid || seen.has(lineKey(item))) return false
+      seen.add(lineKey(item))
       return true
     })
     .slice(0, MAX_LINES)
-    .map(({ product_id, quantity }) => ({ product_id, quantity: Math.min(quantity, MAX_QUANTITY) }))
+    .map(({ product_id, variant_id, quantity }) => ({ product_id, ...(variant_id && { variant_id }), quantity: Math.min(quantity, MAX_QUANTITY) }))
 }
 
 export const writeGuestItems = (items) => write(GUEST_CART_KEY, items)
 
-export function setQuantity(items, productId, quantity) {
-  const exists = items.some((item) => item.product_id === productId)
+export const findLine = (items, line) => items.find((item) => lineKey(item) === lineKey(line))
 
-  return exists
-    ? items.map((item) => (item.product_id === productId ? { ...item, quantity } : item))
-    : [...items, { product_id: productId, quantity }]
+/** line = { product_id, variant_id } */
+export function setQuantity(items, line, quantity) {
+  return findLine(items, line)
+    ? items.map((item) => (lineKey(item) === lineKey(line) ? { ...item, quantity } : item))
+    : [...items, { product_id: line.product_id, ...(line.variant_id && { variant_id: line.variant_id }), quantity }]
 }
 
 /** Penggabungan berikutnya untuk akun ini: yang belum selesai lebih dulu, lalu keranjang tamu. */
@@ -81,9 +86,8 @@ export function finishMerge(userId, mergeId, conflicts) {
   if (read(mergeKey(userId))?.merge_id !== mergeId) return
 
   const earlier = readConflicts(userId)
-  const requestedBefore = (id) => earlier.find((item) => item.product_id === id)?.requested ?? 0
-  const added = conflicts.map((item) => ({ ...item, requested: item.requested + requestedBefore(item.product_id) }))
-  const others = earlier.filter((item) => !conflicts.some((conflict) => conflict.product_id === item.product_id))
+  const added = conflicts.map((item) => ({ ...item, requested: item.requested + (findLine(earlier, item)?.requested ?? 0) }))
+  const others = earlier.filter((item) => !findLine(conflicts, item))
 
   writeConflicts(userId, [...others, ...added])
   forgetMerge(userId)

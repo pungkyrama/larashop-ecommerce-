@@ -52,7 +52,7 @@ class OrderSeeder extends Seeder
         $customers = User::whereRelation('role', 'slug', Role::CUSTOMER)->with('addresses')->get();
         $adminId = User::whereRelation('role', 'slug', Role::ADMIN)->value('id');
         $couriers = Courier::all();
-        $products = Product::with('category')->get()->keyBy('id');
+        $products = Product::with(['category', 'variants'])->get()->keyBy('id');
         $weights = array_column(CatalogSeeder::rows(), 'bobot_jual', 'sku');
 
         foreach ($products as $product) {
@@ -105,7 +105,8 @@ class OrderSeeder extends Seeder
             'payment_due_at' => $deadline,
         ]), $times['created'], end($times));
 
-        OrderItem::insert(array_map(fn (array $line) => $line + [
+        OrderItem::insert(array_map(fn (array $line) => [
+            ...$line, 'variant_options' => $line['variant_options'] ? json_encode($line['variant_options']) : null,
             'order_id' => $order->id, 'created_at' => $times['created'], 'updated_at' => $times['created'],
         ], $lines));
 
@@ -201,7 +202,7 @@ class OrderSeeder extends Seeder
     }
 
     /**
-     * @return list<array<string, int|string>>
+     * @return list<array<string, mixed>>
      */
     private function lines(Collection $products, ?int $firstProductId): array
     {
@@ -214,14 +215,20 @@ class OrderSeeder extends Seeder
 
         return array_map(function (int $id) use ($products) {
             $product = $products[$id];
-            $quantity = $product->price >= 300000 ? 1 : fake()->randomElement([1, 1, 1, 2, 2, 3]);
+            $variant = $product->hasVariants() ? fake()->randomElement($product->variants->all()) : null;
+            $price = ($variant ?? $product)->price;
+            $quantity = $price >= 300000 ? 1 : fake()->randomElement([1, 1, 1, 2, 2, 3]);
 
             return [
                 'product_id' => $id,
+                'variant_id' => $variant?->id,
                 'product_name' => $product->name,
-                'price' => $product->price,
+                'sku' => ($variant ?? $product)->sku,
+                'variant_options' => $variant?->options,
+                'price' => $price,
+                'weight' => ($variant ?? $product)->weight,
                 'quantity' => $quantity,
-                'subtotal' => $product->price * $quantity,
+                'subtotal' => $price * $quantity,
             ];
         }, $ids);
     }

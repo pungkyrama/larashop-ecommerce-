@@ -51,6 +51,14 @@ Simpan tenggat efektif secara stabil untuk pesanan baru bila aturan masa tenggan
 
 ## 3. Katalog, varian dan stok
 
+**Varian dan keranjang per SKU sudah dibuat pada 30 Desember 2026.** Pilihan yang dipakai:
+
+- Produk tanpa varian tetap memakai `products.price` dan `products.stock`. Tidak ada varian baku.
+- Produk bervarian menyimpan harga, berat, dan stok di `product_variants`. Kolom `price`, `max_price`, dan `stock` di `products` hanya ringkasan, dihitung ulang oleh `Product::syncVariants()` di transaksi yang sama. Jangan mengubahnya langsung.
+- Urutan kunci selalu produk dulu, lalu varian.
+- Keranjang unik per `cart_id, product_id, variant_key`. `variant_key` bernilai 0 untuk barang tanpa varian.
+- Subkategori dan kecocokan kendaraan belum dibuat. Tabel di bawah adalah rancangan awal.
+
 | Kebutuhan | Perluasan yang disarankan | Ketentuan penting |
 |---|---|---|
 | Subkategori | Relasi induk opsional pada kategori, urutan tampilan dan status aktif | Cegah siklus dan referensi ke diri sendiri. Definisikan apakah filter induk mencakup anak. |

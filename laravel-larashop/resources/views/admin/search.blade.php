@@ -13,7 +13,7 @@
             @if ($products->isNotEmpty())
                 <x-task-card title="Produk" :count="$products->count()" :href="route('admin.products.index', ['search' => $search])" empty="">
                     @foreach ($products as $product)
-                        <x-task-item :href="route('admin.products.edit', $product)" :title="$product->name" :subtitle="$product->sku.' · '.$product->category->name" :value="rupiah($product->price)" />
+                        <x-task-item :href="route('admin.products.edit', $product)" :title="$product->name" :subtitle="$product->sku.' · '.$product->category->name" :value="$product->price_label" />
                     @endforeach
                 </x-task-card>
             @endif

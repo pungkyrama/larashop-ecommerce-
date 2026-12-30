@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import api from '../lib/api'
 import { UserError } from '../lib/format'
 import {
-  countUnits, finishMerge, forgetMerge, GUEST_CART_KEY, MAX_LINES, nextMerge, readConflicts, readGuestItems, setQuantity, writeConflicts, writeGuestItems,
+  countUnits, findLine, finishMerge, forgetMerge, GUEST_CART_KEY, lineKey, MAX_LINES, nextMerge, readConflicts, readGuestItems, setQuantity, writeConflicts,
+  writeGuestItems,
 } from '../lib/guestCart'
 import { useAuth } from './AuthContext'
 import { useToast } from './ToastContext'
@@ -110,61 +111,63 @@ export function CartProvider({ children }) {
 
   const refreshCart = useCallback(() => (owner ? load(owner) : undefined), [owner, load])
 
-  const changeGuestQuantity = async (productId, change) => {
+  // target = { product_id, variant_id }
+  const changeGuestQuantity = async (target, change) => {
     const before = readGuestItems()
-    const quantity = change(before.find((item) => item.product_id === productId)?.quantity ?? 0)
-    const items = setQuantity(before, productId, quantity)
+    const current = findLine(before, target)?.quantity ?? 0
+    const quantity = change(current)
+    const items = setQuantity(before, target, quantity)
     if (items.length > MAX_LINES) throw new UserError(`Keranjang hanya bisa memuat ${MAX_LINES} jenis barang.`)
 
     const guestCart = await previewItems(items)
-    const line = guestCart.items.find((item) => item.product_id === productId)
+    const line = findLine(guestCart.items, target)
 
     // Mengurangi jumlah selalu boleh, walau sisa stok masih lebih sedikit
-    if (line.issue && quantity > (before.find((item) => item.product_id === productId)?.quantity ?? 0)) {
+    if (line.issue && quantity > current) {
       throw new UserError(line.product ? `${line.product.name}: ${line.issue.message}` : line.issue.message)
     }
 
     // Tab lain atau tombol lain bisa mengubah keranjang selama menunggu, jadi ubah isi yang terbaru
     const latest = readGuestItems()
-    const next = setQuantity(latest, productId, change(latest.find((item) => item.product_id === productId)?.quantity ?? 0))
+    const next = setQuantity(latest, target, change(findLine(latest, target)?.quantity ?? 0))
     writeGuestItems(next)
     patch(GUEST, { cart: JSON.stringify(next) === JSON.stringify(items) ? guestCart : localCart() })
 
     return line
   }
 
-  const addToCart = async (productId, quantity = 1) => {
+  const addToCart = async (productId, quantity = 1, variantId = null) => {
     // Produk bisa tampil sebelum akun dan keranjang selesai dimuat. Tunggu, supaya klik pertama tidak ditolak.
     while (!status.current.settled) await new Promise((resolve) => setTimeout(resolve, 50))
     const target = status.current.owner
     if (!target) throw new UserError('Akun Anda belum bisa diperiksa. Periksa koneksi Anda, lalu coba lagi.')
 
     if (target === GUEST) {
-      const line = await changeGuestQuantity(productId, (current) => current + quantity)
-      toast.success(`${line.product.name} ditambahkan ke keranjang.`)
+      const line = await changeGuestQuantity({ product_id: productId, variant_id: variantId }, (current) => current + quantity)
+      toast.success(`${line.product.name}${line.variant_label ? ` (${line.variant_label})` : ''} ditambahkan ke keranjang.`)
       return
     }
-    const { data } = await api.post('/cart/items', { product_id: productId, quantity })
+    const { data } = await api.post('/cart/items', { product_id: productId, variant_id: variantId, quantity })
     patch(target, { cart: data.data })
     toast.success(data.message)
   }
 
-  const updateItem = async (itemId, quantity) => {
+  const updateItem = async (item, quantity) => {
     if (owner === GUEST) {
-      await changeGuestQuantity(itemId, () => quantity)
+      await changeGuestQuantity(item, () => quantity)
       return
     }
-    const { data } = await api.patch(`/cart/items/${itemId}`, { quantity })
+    const { data } = await api.patch(`/cart/items/${item.id}`, { quantity })
     patch(owner, { cart: data.data })
   }
 
   const removeItem = async (itemId) => {
     if (owner === GUEST) {
-      const items = readGuestItems().filter((item) => item.product_id !== itemId)
+      const items = readGuestItems().filter((item) => lineKey(item) !== itemId)
       writeGuestItems(items)
       setView((current) => {
-        const rest = current.cart?.items?.filter((item) => item.product_id !== itemId)
-        const removed = current.cart?.items?.find((item) => item.product_id === itemId)
+        const rest = current.cart?.items?.filter((item) => item.id !== itemId)
+        const removed = current.cart?.items?.find((item) => item.id === itemId)
         if (current.owner !== GUEST || !rest) return current
         return { ...current, cart: { items: rest, total_quantity: countUnits(items), subtotal: current.cart.subtotal - (removed?.subtotal ?? 0) } }
       })
@@ -183,20 +186,21 @@ export function CartProvider({ children }) {
 
   /** Pakai semua stok yang tersisa, setelah pembeli menyetujuinya. */
   const acceptAvailable = async (conflict) => {
-    const line = cart.items.find((item) => item.product_id === conflict.product_id)
+    const { product_id, variant_id } = conflict
+    const line = findLine(cart.items, conflict)
     try {
       const { data } = line
         ? await api.patch(`/cart/items/${line.id}`, { quantity: conflict.available })
-        : await api.post('/cart/items', { product_id: conflict.product_id, quantity: conflict.available })
+        : await api.post('/cart/items', { product_id, variant_id, quantity: conflict.available })
       patch(owner, { cart: data.data })
       dismissConflict(conflict)
     } catch (failure) {
       if (failure.response?.status !== 422) throw failure
 
       // Stok berubah lagi sejak digabung. Tampilkan keadaan terbaru dan biarkan pembeli memutuskan ulang.
-      const [latest] = (await previewItems([{ product_id: conflict.product_id, quantity: 1 }])).items
-      const reason = ['missing', 'inactive'].includes(latest.issue?.code) ? latest.issue.code : 'stock'
-      const available = reason === 'stock' ? latest.product.stock : 0
+      const [latest] = (await previewItems([{ product_id, variant_id, quantity: 1 }])).items
+      const reason = latest.issue?.code ?? 'stock'
+      const available = reason === 'stock' ? latest.stock : 0
       saveConflicts(conflicts.map((item) => (item === conflict ? { ...item, reason, available } : item)))
       throw failure
     }

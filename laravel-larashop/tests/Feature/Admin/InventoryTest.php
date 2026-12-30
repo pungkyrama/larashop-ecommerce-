@@ -3,6 +3,7 @@
 use App\Enums\StockReason;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\Role;
 use App\Models\StockMovement;
 use App\Models\User;
@@ -80,6 +81,7 @@ it('validates the form', function (array $data, string $field) {
 
 it('separates empty stock from low stock', function () {
     Product::query()->update(['stock' => 50]);
+    ProductVariant::query()->update(['stock' => 50]);
     $empty = Product::factory()->create(['name' => 'Barang Habis', 'stock' => 0]);
     $low = Product::factory()->create(['name' => 'Barang Menipis', 'stock' => 5]);
     $safe = Product::factory()->create(['name' => 'Barang Aman', 'stock' => 6]);
@@ -88,10 +90,10 @@ it('separates empty stock from low stock', function () {
 
     foreach (['out' => $empty, 'low' => $low] as $state => $product) {
         $response = $this->get(route('admin.inventory.index', ['stock' => $state]))->assertOk();
-        expect($response->viewData('products')->pluck('id')->all())->toBe([$product->id]);
+        expect($response->viewData('items')->pluck('id')->all())->toBe([$product->id]);
         expect($response->viewData('counts')[$state])->toBe(1);
     }
-    expect($this->get(route('admin.inventory.index', ['stock' => 'safe', 'search' => 'Barang']))->viewData('products')->pluck('id')->all())->toBe([$safe->id]);
+    expect($this->get(route('admin.inventory.index', ['stock' => 'safe', 'search' => 'Barang']))->viewData('items')->pluck('id')->all())->toBe([$safe->id]);
 });
 
 it('counts only paid orders as sold', function () {
@@ -100,9 +102,9 @@ it('counts only paid orders as sold', function () {
     $paid = placeOrder($customer, $this->product, 3);
     $paid->update(['paid_at' => now(), 'status' => 'paid']);
 
-    $products = $this->actingAs($this->staff)->get(route('admin.inventory.index', ['search' => 'Kabel Uji']))->viewData('products');
+    $items = $this->actingAs($this->staff)->get(route('admin.inventory.index', ['search' => 'Kabel Uji']))->viewData('items');
 
-    expect((int) $products->sole()->sold_quantity)->toBe(3);
+    expect((int) $items->sole()->sold_quantity)->toBe(3);
 });
 
 describe('product form', function () {

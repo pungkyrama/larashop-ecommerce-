@@ -28,10 +28,18 @@
                                 <tr>
                                     <td>
                                         <div class="flex items-center gap-3">
-                                            @if ($item->product)
-                                                <img src="{{ $item->product->thumbnail_url }}" alt="" class="size-10 rounded-lg object-cover">
+                                            @if ($item->thumbnail_url)
+                                                <img src="{{ $item->thumbnail_url }}" alt="" class="size-10 rounded-lg object-cover">
                                             @endif
-                                            <span class="font-medium text-slate-900">{{ $item->product_name }}</span>
+                                            <div>
+                                                <span class="font-medium text-slate-900">{{ $item->product_name }}</span>
+                                                @if ($item->variant_label)
+                                                    <span class="block text-slate-700">{{ $item->variant_label }}</span>
+                                                @endif
+                                                @if ($item->sku)
+                                                    <span class="block text-xs text-slate-500">{{ $item->sku }}</span>
+                                                @endif
+                                            </div>
                                         </div>
                                     </td>
                                     <td>{{ rupiah($item->price) }}</td>

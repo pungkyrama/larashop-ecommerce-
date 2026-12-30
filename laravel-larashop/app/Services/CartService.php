@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Cart;
 use App\Models\CartItem;
-use App\Models\Product;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -12,22 +11,40 @@ use Illuminate\Validation\ValidationException;
 
 class CartService
 {
-    public function add(User $user, Product $product, int $quantity): void
+    /**
+     * @throws ValidationException jika barang tidak dijual, varian belum dipilih, atau stok kurang
+     */
+    public function add(User $user, int $productId, ?int $variantId, int $quantity): CartItem
     {
-        $this->withLockedCart($user, function (Cart $cart) use ($product, $quantity) {
-            $item = $cart->items()->firstOrNew(['product_id' => $product->id]);
+        return $this->withLockedCart($user, function (Cart $cart) use ($productId, $variantId, $quantity) {
+            $item = $cart->items()->firstOrNew(['product_id' => $productId, 'variant_id' => $variantId]);
             $item->quantity += $quantity;
 
-            $this->ensureStock($product, $item->quantity);
+            $this->ensureOrderable($item);
             $item->save();
+
+            return $item;
         });
     }
 
-    public function ensureStock(Product $product, int $quantity): void
+    public function ensureOrderable(CartItem $item): void
     {
-        if ($quantity > $product->stock) {
+        $issue = $item->issue();
+
+        if ($issue && $issue['code'] !== 'stock') {
+            throw ValidationException::withMessages($issue['code'] === 'variant'
+                ? ['variant_id' => $issue['message']]
+                : ['product_id' => 'Produk ini sedang tidak dijual.']);
+        }
+
+        $this->ensureStock($item);
+    }
+
+    public function ensureStock(CartItem $item): void
+    {
+        if ($item->quantity > $item->available()) {
             throw ValidationException::withMessages([
-                'quantity' => "Stok {$product->name} hanya tersisa {$product->stock}.",
+                'quantity' => "Stok {$item->name()} hanya tersisa {$item->available()}.",
             ]);
         }
     }
@@ -35,21 +52,17 @@ class CartService
     /**
      * Keranjang tamu yang tidak disimpan. Nama, harga, dan stok dibaca dari database, bukan dari kiriman browser.
      *
-     * @param  list<array{product_id:int, quantity:int}>  $items
+     * @param  list<array{product_id:int, variant_id?:int|null, quantity:int}>  $items
      */
     public function preview(array $items): Cart
     {
-        $products = $this->products($items);
-
-        return (new Cart)->setRelation('items', collect($items)->map(
-            fn (array $item) => (new CartItem($item))->setRelation('product', $products->get($item['product_id']))
-        ));
+        return (new Cart)->setRelation('items', $this->lines($items));
     }
 
     /**
      * Gabungkan keranjang tamu ke keranjang akun. Barang yang tidak bisa ditambahkan utuh tidak diubah, tetapi dilaporkan.
      *
-     * @param  list<array{product_id:int, quantity:int}>  $items
+     * @param  list<array{product_id:int, variant_id?:int|null, quantity:int}>  $items
      * @return list<array<string, mixed>>
      */
     public function merge(User $user, string $mergeId, array $items): array
@@ -59,23 +72,21 @@ class CartService
                 return $merged->conflicts;
             }
 
-            $products = $this->products($items);
-            $lines = $cart->items()->get()->keyBy('product_id');
+            $current = $cart->items()->get()->keyBy(fn (CartItem $line) => CartItem::lineKey($line->product_id, $line->variant_id));
             $conflicts = [];
 
-            foreach ($items as $item) {
-                $product = $products->get($item['product_id']);
-                $line = $lines->get($item['product_id']) ?? $cart->items()->make(['product_id' => $item['product_id'], 'quantity' => 0]);
-                $quantity = $line->quantity + $item['quantity'];
+            foreach ($this->lines($items) as $line) {
+                $requested = $line->quantity;
+                $existing = $current->get(CartItem::lineKey($line->product_id, $line->variant_id));
+                $line->quantity += $existing->quantity ?? 0;
 
-                if (! $product?->is_active || $quantity > $product->stock) {
-                    $conflicts[] = $this->conflict($product, $item, $line->quantity);
+                if ($issue = $line->issue()) {
+                    $conflicts[] = $this->conflict($line, $issue['code'], $requested, $existing->quantity ?? 0);
 
                     continue;
                 }
 
-                $line->quantity = $quantity;
-                $line->save();
+                $existing ? $existing->update(['quantity' => $line->quantity]) : $cart->items()->save($line);
             }
 
             $user->cartMerges()->create(['merge_id' => $mergeId, 'conflicts' => $conflicts]);
@@ -85,24 +96,21 @@ class CartService
     }
 
     /**
-     * @param  array{product_id:int, quantity:int}  $item
      * @return array<string, mixed>
      */
-    private function conflict(?Product $product, array $item, int $inCart): array
+    private function conflict(CartItem $line, string $reason, int $requested, int $inCart): array
     {
         return [
-            'product_id' => $item['product_id'],
-            'name' => $product?->name,
-            'slug' => $product?->is_active ? $product->slug : null,
-            'thumbnail_url' => $product?->thumbnail_url,
-            'reason' => match (true) {
-                ! $product => 'missing',
-                ! $product->is_active => 'inactive',
-                default => 'stock',
-            },
-            'requested' => $item['quantity'],
+            'product_id' => $line->product_id,
+            'variant_id' => $line->variant_id,
+            'name' => $line->product?->name,
+            'variant_label' => $line->variant?->label,
+            'slug' => $line->product?->is_active ? $line->product->slug : null,
+            'thumbnail_url' => $line->thumbnailUrl(),
+            'reason' => $reason,
+            'requested' => $requested,
             'in_cart' => $inCart,
-            'available' => $product?->is_active ? $product->stock : 0,
+            'available' => $reason === 'stock' ? $line->available() : 0,
         ];
     }
 
@@ -118,15 +126,19 @@ class CartService
     {
         $cartId = $user->cart()->firstOrCreate()->id;
 
-        return DB::transaction(fn () => $callback(Cart::lockForUpdate()->findOrFail($cartId)));
+        return DB::transaction(fn () => $callback(Cart::lockForUpdate()->findOrFail($cartId)), OrderService::ATTEMPTS);
     }
 
     /**
-     * @param  list<array{product_id:int, quantity:int}>  $items
-     * @return Collection<int, Product>
+     * Baris keranjang yang belum disimpan, lengkap dengan produk dan variannya.
+     *
+     * @param  list<array{product_id:int, variant_id?:int|null, quantity:int}>  $items
+     * @return Collection<int, CartItem>
      */
-    private function products(array $items): Collection
+    private function lines(array $items): Collection
     {
-        return Product::whereKey(array_column($items, 'product_id'))->get()->keyBy('id');
+        return (new Collection($items))
+            ->map(fn (array $item) => new CartItem(['product_id' => (int) $item['product_id'], 'variant_id' => $item['variant_id'] ?? null, 'quantity' => (int) $item['quantity']]))
+            ->load(['product', 'variant.image']);
     }
 }

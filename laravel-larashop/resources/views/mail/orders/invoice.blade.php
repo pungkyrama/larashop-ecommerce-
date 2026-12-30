@@ -7,7 +7,7 @@ Pesanan **{{ $order->invoice_number }}** berhasil dibuat. Berikut ringkasannya:
 | Produk | Qty | Subtotal |
 |:-------|:---:|---------:|
 @foreach ($order->items as $item)
-| {{ $item->product_name }} | {{ $item->quantity }} | {{ rupiah($item->subtotal) }} |
+| {{ $item->product_name }}{{ $item->variant_label ? " ({$item->variant_label})" : '' }} | {{ $item->quantity }} | {{ rupiah($item->subtotal) }} |
 @endforeach
 | **Subtotal** | | {{ rupiah($order->subtotal) }} |
 | **Diskon** | | -{{ rupiah($order->discount) }} |

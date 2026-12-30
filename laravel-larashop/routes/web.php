@@ -60,6 +60,10 @@ Route::middleware(['auth', 'verified', 'active', 'role:admin,staff'])
         Route::put('profile/password', [Admin\ProfileController::class, 'password'])->name('profile.password');
 
         Route::resource('products', Admin\ProductController::class)->except('show');
+        Route::get('products/{product}/variants', [Admin\ProductVariantController::class, 'index'])->name('products.variants.index');
+        Route::post('products/{product}/variants', [Admin\ProductVariantController::class, 'store'])->name('products.variants.store');
+        Route::put('products/{product}/variants', [Admin\ProductVariantController::class, 'update'])->name('products.variants.update');
+        Route::delete('products/{product}/variants/{variant}', [Admin\ProductVariantController::class, 'destroy'])->scopeBindings()->name('products.variants.destroy');
         Route::get('inventory', [Admin\InventoryController::class, 'index'])->name('inventory.index');
         Route::get('inventory/{product}', [Admin\InventoryController::class, 'show'])->name('inventory.show');
         Route::post('inventory/{product}', [Admin\InventoryController::class, 'store'])->name('inventory.store');

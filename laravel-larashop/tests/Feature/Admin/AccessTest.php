@@ -25,7 +25,7 @@ function panelPages(): array
     return [
         'everyone' => [
             route('admin.dashboard'), route('admin.profile.edit'), route('admin.search', ['q' => 'a']),
-            route('admin.products.index'), route('admin.products.create'), route('admin.products.edit', $product),
+            route('admin.products.index'), route('admin.products.create'), route('admin.products.edit', $product), route('admin.products.variants.index', $product),
             route('admin.inventory.index'), route('admin.inventory.show', $product),
             route('admin.categories.index'), route('admin.brands.index'), route('admin.tags.index'), route('admin.couriers.index'),
             route('admin.orders.index'), route('admin.orders.show', $order), route('admin.payments.index'), route('admin.reviews.index'),

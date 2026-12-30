@@ -11,6 +11,9 @@ export const formatRupiah = (value) => {
   return `${amount < 0 ? '-' : ''}Rp\u00a0${groupThousands(String(Math.abs(amount)))}`
 }
 
+/** Harga di kartu produk. Varian dengan harga berbeda ditulis "Mulai Rp 50.000". */
+export const formatPrice = ({ price, max_price: maxPrice }) => (maxPrice > price ? `Mulai ${formatRupiah(price)}` : formatRupiah(price))
+
 export const formatDate = (value, withTime = true) =>
   value
     ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', ...(withTime && { timeStyle: 'short' }) }).format(new Date(value))

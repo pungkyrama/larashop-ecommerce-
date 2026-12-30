@@ -2,10 +2,10 @@ import { ArrowRight, Landmark, Plus, Star, Truck, UserCheck } from 'lucide-react
 import { Link } from 'react-router'
 import ErrorState from '../components/ErrorState'
 import ProductCard from '../components/ProductCard'
+import QuickAddButton from '../components/QuickAddButton'
 import { ProductGridSkeleton, Skeleton } from '../components/Skeleton'
 import WishlistButton from '../components/WishlistButton'
-import { formatNumber, formatRupiah } from '../lib/format'
-import { useAddToCart } from '../lib/useAddToCart'
+import { formatNumber, formatPrice } from '../lib/format'
 import { useApi } from '../lib/useApi'
 import { usePageTitle } from '../lib/usePageTitle'
 
@@ -41,7 +41,6 @@ export default function Home() {
 }
 
 function HeroProduct({ product }) {
-  const { adding, add } = useAddToCart()
   const url = `/products/${product.slug}`
 
   return (
@@ -58,7 +57,7 @@ function HeroProduct({ product }) {
         </h1>
         <p className="line-clamp-2 text-ivory/80 max-md:hidden">{product.description?.split('\n')[0]}</p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <p className="text-xl font-bold">{formatRupiah(product.price)}</p>
+          <p className="text-xl font-bold">{formatPrice(product)}</p>
           {product.reviews_count > 0 && (
             <p className="flex items-center gap-1.5 text-sm">
               <Star className="size-4 fill-gold text-gold" aria-hidden="true" />
@@ -68,14 +67,12 @@ function HeroProduct({ product }) {
           <p className="text-sm text-ivory/80">Stok {product.stock}</p>
         </div>
         <div className="flex gap-3">
-          <button
-            type="button"
-            onClick={() => add(product.id)}
-            disabled={adding}
+          <QuickAddButton
+            product={product}
             className="flex h-12 max-w-72 flex-1 items-center justify-between gap-3 rounded-xl bg-ivory px-5 text-sm font-semibold text-ink transition hover:bg-white disabled:opacity-60"
           >
-            {adding ? 'Menambahkan...' : 'Tambah ke keranjang'} <Plus className="size-5" />
-          </button>
+            {(adding) => <>{adding ? 'Menambahkan...' : product.has_variants ? 'Pilih varian' : 'Tambah ke keranjang'} <Plus className="size-5" /></>}
+          </QuickAddButton>
           <WishlistButton product={product} className="size-12 ring-1 ring-ivory/40 ring-inset hover:bg-white/10" />
         </div>
       </div>

@@ -41,8 +41,8 @@ class DashboardController extends Controller
                 'new' => $report->newCustomers(),
             ],
             'stock' => [
-                'out' => Product::active()->outOfStock()->count(),
-                'low' => Product::active()->lowStock()->count(),
+                'out' => Product::stockItems()->stockItemOnSale()->stockItemState('out')->count(),
+                'low' => Product::stockItems()->stockItemOnSale()->stockItemState('low')->count(),
             ],
             'waitingProofs' => Order::with(['user', 'payment'])
                 ->paymentState('review')
@@ -52,7 +52,15 @@ class DashboardController extends Controller
             'waitingProofsCount' => Order::paymentState('review')->count(),
             'toShip' => Order::with('user')->whereIn('status', [OrderStatus::Paid, OrderStatus::Processing])->orderBy('paid_at')->take(5)->get(),
             'toShipCount' => Order::whereIn('status', [OrderStatus::Paid, OrderStatus::Processing])->count(),
-            'lowStockProducts' => Product::active()->where('stock', '<=', config('shop.low_stock_threshold'))->orderBy('stock')->orderBy('name')->take(5)->get(),
+            'lowStockItems' => Product::stockItems()
+                ->stockItemOnSale()
+                ->withCasts(['variant_options' => 'array', 'stock_left' => 'integer'])
+                ->stockItemState('short')
+                ->orderBy('stock_left')
+                ->orderBy('products.name')
+                ->orderBy('product_variants.sort_order')
+                ->take(5)
+                ->get(),
             'recentOrders' => Order::with('user')->latest()->latest('id')->take(6)->get(),
         ]);
     }

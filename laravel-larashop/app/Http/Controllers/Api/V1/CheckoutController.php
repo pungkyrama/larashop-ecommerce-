@@ -21,7 +21,7 @@ class CheckoutController extends Controller
 
         $cart = isset($data['direct'])
             ? $this->cartService->preview([$data['direct']])
-            : $request->user()->cart()->firstOrCreate()->load('items.product');
+            : $request->user()->cart()->firstOrCreate()->load(['items.product', 'items.variant']);
         [$coupon, $discount] = $this->orderService->resolveCoupon($request->user(), $data['code'], $cart->subtotal());
 
         return response()->json([
@@ -47,7 +47,7 @@ class CheckoutController extends Controller
 
         $order = $this->orderService->checkout($request->user(), $data);
 
-        return (new OrderResource($order->load(['items.product', 'courier', 'coupon', 'payment', 'shipment', 'histories'])))
+        return (new OrderResource($order->load(['items.product', 'items.variant.image', 'courier', 'coupon', 'payment', 'shipment', 'histories'])))
             ->additional(['message' => 'Pesanan berhasil dibuat. Silakan lakukan pembayaran.'])
             ->response()
             ->setStatusCode(201);
@@ -61,8 +61,9 @@ class CheckoutController extends Controller
     private function directRules(): array
     {
         return [
-            'direct' => ['nullable', 'array:product_id,quantity'],
+            'direct' => ['nullable', 'array:product_id,variant_id,quantity'],
             'direct.product_id' => ['required_with:direct', 'integer', 'exists:products,id'],
+            'direct.variant_id' => ['nullable', 'integer'],
             'direct.quantity' => ['required_with:direct', 'integer', 'min:1', 'max:9999'],
         ];
     }

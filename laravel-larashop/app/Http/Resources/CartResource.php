@@ -12,11 +12,16 @@ class CartResource extends JsonResource
     {
         return [
             'items' => $this->items->map(fn (CartItem $item) => [
-                // Baris keranjang tamu tidak tersimpan, jadi memakai ID produk.
-                'id' => $item->id ?? $item->product_id,
+                // Baris keranjang tamu tidak tersimpan, jadi memakai ID produk dan variannya.
+                'id' => $item->id ?? ($item->variant_id ? CartItem::lineKey($item->product_id, $item->variant_id) : $item->product_id),
                 'product_id' => $item->product_id,
+                'variant_id' => $item->variant_id,
+                'variant_label' => $item->variant?->label,
+                'thumbnail_url' => $item->thumbnailUrl(),
+                'price' => $item->unitPrice(),
+                'stock' => $item->available(),
                 'quantity' => $item->quantity,
-                'subtotal' => ($item->product?->price ?? 0) * $item->quantity,
+                'subtotal' => $item->unitPrice() * $item->quantity,
                 'issue' => $item->issue(),
                 'product' => $item->product ? new ProductResource($item->product) : null,
             ]),

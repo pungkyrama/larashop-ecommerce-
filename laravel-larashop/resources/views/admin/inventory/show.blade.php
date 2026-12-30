@@ -1,18 +1,44 @@
 <x-layouts.admin title="Ubah Stok">
-    <x-page-header :title="$product->name" :description="$product->sku">
+    <x-page-header :title="$product->name" :description="$variant ? $variant->label.' · '.$variant->sku : $product->sku">
         <x-slot:actions>
             <a href="{{ route('admin.inventory.index') }}" class="btn btn-secondary">Daftar stok</a>
             <a href="{{ route('admin.products.edit', $product) }}" class="btn btn-secondary">Edit produk</a>
         </x-slot:actions>
     </x-page-header>
 
+    @if ($variant)
+        <a href="{{ route('admin.inventory.show', $product) }}" class="mb-3 inline-block text-sm font-medium text-brand hover:underline">Semua varian {{ $product->name }}</a>
+    @endif
+
     <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+        @if ($product->hasVariants() && ! $variant)
+            <section class="card overflow-hidden">
+                <h3 class="px-5 pt-5 font-semibold sm:px-6">Pilih Varian</h3>
+                <p class="px-5 pb-4 text-sm text-slate-600 sm:px-6">Stok yang dijual {{ $product->stock }} unit, dari varian yang aktif.</p>
+                <ul class="divide-y divide-slate-100 border-t border-slate-100">
+                    @foreach ($product->variants as $item)
+                        <li>
+                            <a href="{{ route('admin.inventory.show', [$product, 'variant' => $item]) }}" class="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:px-6">
+                                <span class="min-w-0">
+                                    <span class="block font-medium">{{ $item->label }}</span>
+                                    <span class="block text-xs text-slate-500">{{ $item->sku }}{{ $item->is_active ? '' : ' · nonaktif' }}</span>
+                                </span>
+                                <x-badge :color="match (true) { $item->stock === 0 => 'red', $item->stock <= config('shop.low_stock_threshold') => 'yellow', default => 'slate' }">{{ $item->stock === 0 ? 'Habis' : $item->stock }}</x-badge>
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @else
         <form method="POST" action="{{ route('admin.inventory.store', $product) }}" class="card space-y-5 p-5 sm:p-6">
             @csrf
-            <input type="hidden" name="seen_stock" value="{{ $product->stock }}">
+            <input type="hidden" name="seen_stock" value="{{ ($variant ?? $product)->stock }}">
+            @if ($variant)
+                <input type="hidden" name="variant_id" value="{{ $variant->id }}">
+            @endif
             <div>
                 <p class="text-sm text-slate-600">Stok sekarang</p>
-                <p class="text-3xl font-semibold">{{ $product->stock }}</p>
+                <p class="text-3xl font-semibold">{{ ($variant ?? $product)->stock }}</p>
             </div>
 
             <fieldset>
@@ -34,6 +60,7 @@
             <x-form.input name="note" label="Keterangan" maxlength="200" hint="Wajib diisi jika alasannya Lainnya." />
             <button class="btn btn-primary w-full">Simpan Perubahan Stok</button>
         </form>
+        @endif
 
         <section class="card overflow-hidden lg:col-span-2">
             <h3 class="px-5 pt-5 font-semibold sm:px-6">Riwayat Stok</h3>
@@ -49,6 +76,9 @@
                                     · <a href="{{ route('admin.orders.show', $movement->order) }}" class="text-brand hover:underline">{{ $movement->order->invoice_number }}</a>
                                 @endif
                             </p>
+                            @if ($movement->variant_name && ! $variant)
+                                <p class="text-slate-700">{{ $movement->variant_name }}</p>
+                            @endif
                             @if ($movement->note)
                                 <p class="break-words text-slate-600">{{ $movement->note }}</p>
                             @endif

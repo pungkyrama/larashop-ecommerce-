@@ -2,7 +2,7 @@
 
 [Panduan](README.md) · [Rencana eksekusi](08-rencana-eksekusi.md) · [Data dummy](09-data-dummy.md)
 
-**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Langkah 3 selesai: database asli berisi 75 produk baru dan data contohnya, dan kodenya di-commit ke branch yang sama. Langkah 4 selesai, teruji di salinan database, dan di-commit ke branch yang sama. Langkah 5 selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Bagian pertama langkah 7, foto kecil kategori dan koleksi, selesai, teruji, dan di-commit ke branch yang sama. Percepatan pemuatan toko selesai, teruji, dan di-commit ke branch yang sama. SEO (judul, deskripsi, peta situs, pratinjau tautan) selesai, teruji, dan di-commit ke branch yang sama.
+**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Langkah 3 selesai: database asli berisi 75 produk baru dan data contohnya, dan kodenya di-commit ke branch yang sama. Langkah 4 selesai, teruji di salinan database, dan di-commit ke branch yang sama. Langkah 5 selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Bagian pertama langkah 7, foto kecil kategori dan koleksi, selesai, teruji, dan di-commit ke branch yang sama. Percepatan pemuatan toko selesai, teruji, dan di-commit ke branch yang sama. SEO (judul, deskripsi, peta situs, pratinjau tautan) selesai, teruji, dan di-commit ke branch yang sama. Varian produk (bagian pertama langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama.
 
 ## Aturan pencatatan
 
@@ -24,7 +24,7 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | 3 | Data dummy 75 produk | **Selesai**, 30 Desember 2026. Database asli sudah diisi. Branch lokal `tahap-1-kecepatan`. |
 | 4 | Logo, navbar, beranda, katalog, detail | **Selesai dan teruji di salinan database**, 30 Desember 2026. Branch lokal `tahap-1-kecepatan`. Sasaran LCP ponsel 2,5 detik belum tercapai. |
 | 5 | Keranjang tamu, autentikasi, admin inti | **Selesai dan teruji**, 30 Desember 2026. Database asli sudah dimigrasi. Branch lokal `tahap-1-kecepatan`. |
-| 6 | Varian, pembayaran otomatis, ongkir, retur | Belum mulai |
+| 6 | Varian, pembayaran otomatis, ongkir, retur | **Sebagian.** Varian selesai, teruji, dan sudah dimigrasi di database asli. Branch lokal `tahap-1-kecepatan`. Ongkir, pembayaran otomatis, dan retur belum mulai. |
 | 7 | SEO dan persiapan online | **Sebagian.** Foto kecil kategori dan koleksi percepatan pemuatan toko, dan SEO selesai. Branch lokal `tahap-1-kecepatan`. |
 | 8 | CMS sederhana dan fitur tambahan | Belum mulai |
 
@@ -49,6 +49,40 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | K-15 | Tampilan toko dirombak | **Diminta pengguna** pada 30 Desember 2026, karena tampilan sekarang dinilai kurang menarik. Gayanya belum dipilih | Lihat [Ceria](bukti/tampilan/gaya-1-ceria.jpg), [Tegas](bukti/tampilan/gaya-2-tegas.jpg), dan [Segar](bukti/tampilan/gaya-3-segar.jpg). Usulan: Ceria |
 
 ## Catatan kerja
+
+### 30 Desember 2026 · Varian dipasang di database asli dan di-commit
+
+- **Permintaan.** Pengguna mengizinkan cadangan, dua migrasi varian, pengisian 112 varian contoh, dan commit lokal tanpa push.
+- **Cadangan.** `LARASHOP-cadangan/larashop-sebelum-migrasi-varian-20261230-124957.sql`. Dipulihkan ke database sementara, 34 tabel, tidak ada perbedaan. Database sementara sudah dihapus. Berkas ini berisi data pengguna, jadi jangan dibagikan.
+- **Cadangan pertama gagal dipulihkan.** Berkasnya memuat penanda GTID, yang ditolak server yang sama. Berkas itu dihapus dan dibuat ulang. Untuk cadangan berikutnya, pakai `--set-gtid-purged=OFF`.
+- **Hasil.** 112 varian di 30 produk. Total stok tetap 2.110, dan harga, nama, serta SKU produk tidak berubah. 20 tabel lain, termasuk pesanan dan pengguna, sama persis dengan cadangan.
+- **Diperiksa di server lokal.** 12 halaman detail produk menjawab 200, jadi galat 500 di entri bawah sudah hilang. Sembilan halaman panel juga terbuka dengan data asli.
+- **Isi commit.** 77 berkas varian, termasuk rentang harga varian di `PageMeta.php` beserta tesnya. Entri varian di bawah ditulis sebelum migrasi dan commit ini.
+- **Berikutnya.** Ongkir, menunggu kunci API RajaOngkir dari pengguna.
+
+### 30 Desember 2026 · Varian produk (bagian pertama langkah 6)
+
+- **Permintaan.** Pengguna menyetujui langkah 6 dimulai dari varian.
+- **Keadaan.** Kode selesai dan teruji di salinan database. **Database asli belum dimigrasi**, sehingga detail produk di server lokal menjawab galat 500 sampai migrasi dijalankan. Belum di-commit.
+- **Toko.** Pembeli memilih ukuran atau warna di halaman produk, atau lewat pemilih cepat di kartu produk. Harga, stok, foto, dan jumlah mengikuti pilihannya. Pilihan yang habis dicoret. Varian tidak dipilihkan otomatis, supaya ukuran tidak salah beli.
+- **Keranjang dan pesanan.** Setiap varian punya baris sendiri, termasuk di keranjang tamu, penggabungan setelah masuk, beli langsung, dan invoice. Pesanan menyalin SKU, pilihan, dan berat. Pesanan lama dibiarkan kosong, karena nilainya dulu tidak dicatat.
+- **Panel.** Petugas menulis isi pilihan, lalu mengisi daftar kombinasinya. Stok varian pertama kali harus sama dengan stok produk, jadi tidak tergandakan. Stok dikoreksi per varian. Varian hanya bisa dihapus jika stoknya 0. Batasnya 2 pilihan dan 60 varian per produk.
+- **Cara simpan.** Lihat [06](06-transaksi.md) bagian 3.
+- **Tabrakan kunci database.** Uji serentak menemukan checkout bisa menjawab galat 500 jika bersamaan dengan pembatalan pesanan. Masalah ini ada sejak langkah 5. Datanya tetap benar. Sekarang transaksinya diulang otomatis, paling banyak 3 kali.
+- **Masalah lain yang ditemukan saat uji dan diperbaiki.**
+  - Jumlah naik sendiri setelah pindah dari varian yang stoknya sedikit.
+  - Foto varian lama tertinggal saat memilih varian tanpa foto.
+  - Halaman menjadi kosong jika berkas pemilih cepat gagal diunduh. Sekarang pembeli dibawa ke halaman produk.
+  - Nama pilihan yang kosong atau kembar di panel diabaikan tanpa pesan.
+- **Tes Laravel.** 281 lulus.
+- **Browser, salinan database.** 79 pemeriksaan lulus, termasuk lebar 320–1440 piksel di toko dan panel.
+- **Serentak di MySQL.** 11 putaran lulus. Satu unit terakhir terjual sekali.
+- **Migrasi di salinan data asli.** Naik, turun, lalu naik lagi berhasil. `VariantSeeder` membuat 112 varian di 30 produk. Total stok tetap 2.110.
+- **Jumlah query.** 5–9 di halaman stok dan varian, 12 di API detail produk.
+- **Bukti.** [Detail](bukti/langkah-6/detail-ponsel.jpg), [pemilih cepat](bukti/langkah-6/lihat-cepat.jpg), [keranjang](bukti/langkah-6/keranjang-konflik.jpg), [panel](bukti/langkah-6/admin-buat-varian.jpg), dan [stok](bukti/langkah-6/admin-stok-varian.jpg).
+- **Sesudah migrasi.** Migrasi bisa dibatalkan, kecuali jika satu keranjang sudah berisi dua varian dari produk yang sama. Pembatalan akan berhenti sebelum mengubah apa pun.
+- **Belum diuji.** Safari, Firefox, dan ponsel sungguhan.
+- **Berikutnya.** Cadangkan database asli, migrasikan, dan isi varian contoh jika pengguna mengizinkan. Setelah itu ongkir, yang memerlukan kunci API RajaOngkir.
 
 ### 30 Desember 2026 · Contoh tampilan baru
 

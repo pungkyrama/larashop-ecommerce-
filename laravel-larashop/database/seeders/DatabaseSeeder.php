@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             RoleSeeder::class,
             UserSeeder::class,
             CatalogSeeder::class,
+            VariantSeeder::class,
             CourierSeeder::class,
             CouponSeeder::class,
             BannerSeeder::class,

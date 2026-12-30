@@ -21,7 +21,7 @@ class OrderController extends Controller
         $request->validate(['status' => ['nullable', Rule::enum(OrderStatus::class)]]);
 
         $orders = $request->user()->orders()
-            ->with(['items.product', 'payment'])
+            ->with(['items.product', 'items.variant.image', 'payment'])
             ->withCount('items')
             ->when($request->status, fn ($query, $status) => $query->where('status', $status))
             ->latest()
@@ -35,7 +35,7 @@ class OrderController extends Controller
     {
         Gate::authorize('view', $order);
 
-        return new OrderResource($order->load(['items.product', 'courier', 'coupon', 'payment', 'shipment', 'histories']));
+        return new OrderResource($order->load(['items.product', 'items.variant.image', 'courier', 'coupon', 'payment', 'shipment', 'histories']));
     }
 
     public function pay(Request $request, Order $order)

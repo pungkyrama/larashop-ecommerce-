@@ -125,8 +125,9 @@ class PageMeta
                 'category' => $product->category?->name,
                 'brand' => $product->brand ? ['@type' => 'Brand', 'name' => $product->brand->name] : null,
                 'offers' => [
-                    '@type' => 'Offer',
-                    'price' => $product->price,
+                    ...($product->hasVariants()
+                        ? ['@type' => 'AggregateOffer', 'lowPrice' => $product->price, 'highPrice' => $product->max_price]
+                        : ['@type' => 'Offer', 'price' => $product->price]),
                     'url' => $url,
                     'priceCurrency' => 'IDR',
                     'availability' => 'https://schema.org/'.($product->stock > 0 ? 'InStock' : 'OutOfStock'),

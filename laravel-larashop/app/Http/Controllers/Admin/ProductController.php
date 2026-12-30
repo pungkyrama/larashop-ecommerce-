@@ -36,6 +36,7 @@ class ProductController extends Controller
         ];
 
         $products = Product::with(['category', 'brand'])
+            ->withCount('variants')
             ->applyFilters($filters)
             ->stockState($filters['stock'])
             ->when($filters['status'] === 'active', fn ($query) => $query->active())

@@ -1,11 +1,10 @@
 import { Plus, Star } from 'lucide-react'
 import { Link } from 'react-router'
-import { formatNumber, formatRupiah } from '../lib/format'
-import { useAddToCart } from '../lib/useAddToCart'
+import { formatNumber, formatPrice } from '../lib/format'
+import QuickAddButton from './QuickAddButton'
 import WishlistButton from './WishlistButton'
 
 export default function ProductCard({ product, onWishlistChange }) {
-  const { adding, add } = useAddToCart()
   const soldOut = product.stock === 0
 
   return (
@@ -22,15 +21,13 @@ export default function ProductCard({ product, onWishlistChange }) {
         {soldOut && <span className="absolute bottom-3 left-3 rounded-full bg-ink px-2.5 py-1 text-xs font-medium text-white">Stok habis</span>}
         <WishlistButton product={product} onChange={onWishlistChange} className="absolute top-2 right-2 z-10 bg-white text-ink shadow-sm hover:bg-ivory" />
         {!soldOut && (
-          <button
-            type="button"
-            onClick={() => add(product.id)}
-            disabled={adding}
-            aria-label={`Tambah ke keranjang: ${product.name}`}
+          <QuickAddButton
+            product={product}
+            aria-label={`${product.has_variants ? 'Pilih varian' : 'Tambah ke keranjang'}: ${product.name}`}
             className="absolute right-2 bottom-2 z-10 grid size-11 place-items-center rounded-full bg-brand text-white shadow-sm transition hover:bg-brand/90 disabled:opacity-60"
           >
-            <Plus className="size-5" />
-          </button>
+            {() => <Plus className="size-5" />}
+          </QuickAddButton>
         )}
       </div>
       <div className="px-1 pt-3">
@@ -42,7 +39,7 @@ export default function ProductCard({ product, onWishlistChange }) {
           </Link>
         </h3>
         <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2">
-          <p className="font-bold">{formatRupiah(product.price)}</p>
+          <p className="font-bold">{formatPrice(product)}</p>
           {product.reviews_count > 0 && (
             <p className="flex items-center gap-1 text-xs text-ink/70">
               <Star className="size-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />

@@ -153,7 +153,7 @@ test('authenticated customer can manage addresses via api', function () {
 
 test('authenticated customer can manage cart, wishlist, and checkout', function () {
     $customer = User::whereRelation('role', 'slug', Role::CUSTOMER)->first();
-    $product = Product::active()->where('stock', '>', 5)->first();
+    $product = Product::active()->whereNull('max_price')->where('stock', '>', 5)->first();
 
     $this->actingAs($customer, 'sanctum')
         ->postJson("/api/v1/wishlist/{$product->id}")

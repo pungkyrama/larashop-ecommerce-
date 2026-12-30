@@ -12,16 +12,24 @@ import api from '../lib/api'
 import { errorMessage, formatRupiah } from '../lib/format'
 import { createId } from '../lib/id'
 import { useApi } from '../lib/useApi'
+import { usePageTitle } from '../lib/usePageTitle'
 
 export default function Checkout() {
-  // Beli Langsung: /checkout?product=ID&quantity=JUMLAH. Pilihannya ada di URL, jadi tetap ada setelah login.
+  // Beli Langsung: /checkout?product=ID&variant=ID&quantity=JUMLAH. Pilihannya ada di URL, jadi tetap ada setelah login.
   const [searchParams] = useSearchParams()
+  usePageTitle('Checkout')
   const productId = Number(searchParams.get('product'))
+  const variantId = Number(searchParams.get('variant'))
   const quantity = Number(searchParams.get('quantity') ?? 1)
   const isDirect = Number.isInteger(productId) && productId > 0
 
   return isDirect ? (
-    <DirectCheckout key={`${productId}-${quantity}`} productId={productId} quantity={Number.isInteger(quantity) && quantity > 0 ? quantity : 1} />
+    <DirectCheckout
+      key={searchParams.toString()}
+      productId={productId}
+      variantId={Number.isInteger(variantId) && variantId > 0 ? variantId : null}
+      quantity={Number.isInteger(quantity) && quantity > 0 ? quantity : 1}
+    />
   ) : (
     <CartCheckout />
   )
@@ -35,21 +43,21 @@ function CartCheckout() {
   return <CheckoutLoader cart={cart} cartError={cartError} onRetry={refreshCart} onOrdered={refreshCart} />
 }
 
-function DirectCheckout({ productId, quantity }) {
+function DirectCheckout({ productId, variantId, quantity }) {
   const [state, setState] = useState({ cart: null, error: null })
   const [attempt, setAttempt] = useState(0)
-  const direct = { product_id: productId, quantity }
+  const direct = { product_id: productId, variant_id: variantId, quantity }
 
   useEffect(() => {
     const controller = new AbortController()
     api
-      .post('/cart/preview', { items: [{ product_id: productId, quantity }] }, { signal: controller.signal, timeout: 20000 })
+      .post('/cart/preview', { items: [{ product_id: productId, variant_id: variantId, quantity }] }, { signal: controller.signal, timeout: 20000 })
       .then(({ data }) => setState({ cart: data.data, error: null }))
       .catch((error) => {
         if (!controller.signal.aborted) setState({ cart: null, error })
       })
     return () => controller.abort()
-  }, [productId, quantity, attempt])
+  }, [productId, variantId, quantity, attempt])
 
   const retry = () => {
     setState({ cart: null, error: null })
@@ -58,13 +66,16 @@ function DirectCheckout({ productId, quantity }) {
 
   const line = state.cart?.items[0]
   if (line?.issue) {
+    // Stok kurang atau varian bermasalah masih bisa diperbaiki di halaman produknya
+    const canFix = ['stock', 'variant'].includes(line.issue.code)
+
     return (
       <div className="container-page py-8">
         <EmptyState
           icon={ShoppingCart}
           title={line.product?.name ?? 'Barang tidak ditemukan'}
           description={line.issue.message}
-          action={<Link to={line.product && line.issue.code === 'stock' ? `/products/${line.product.slug}` : '/products'} className="btn btn-primary">{line.issue.code === 'stock' ? 'Ubah jumlah' : 'Lihat produk lain'}</Link>}
+          action={<Link to={canFix ? `/products/${line.product.slug}` : '/products'} className="btn btn-primary">{canFix ? 'Ubah pilihan' : 'Lihat produk lain'}</Link>}
         />
       </div>
     )
@@ -212,7 +223,7 @@ function CheckoutForm({ cart, direct, onOrdered, savedAddresses, couriers }) {
           </section>
 
           <section className="card p-6">
-            <Input as="textarea" label="Catatan untuk penjual (opsional)" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={2} maxLength={500} placeholder="Contoh: warna hitam, packing kayu" />
+            <Input as="textarea" label="Catatan untuk penjual (opsional)" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={2} maxLength={500} placeholder="Contoh: packing kayu" />
           </section>
         </div>
 
@@ -222,10 +233,11 @@ function CheckoutForm({ cart, direct, onOrdered, savedAddresses, couriers }) {
           <ul className="space-y-3">
             {cart.items.map((item) => (
               <li key={item.id} className="flex items-center gap-3 text-sm">
-                <img src={item.product.thumbnail_url} alt="" className="size-12 rounded-lg object-cover" />
+                <img src={item.thumbnail_url} alt="" className="size-12 rounded-lg object-cover" />
                 <span className="flex-1">
                   <span className="line-clamp-1 font-medium">{item.product.name}</span>
-                  <span className="text-slate-600">{item.quantity} x {formatRupiah(item.product.price)}</span>
+                  {item.variant_label && <span className="block text-slate-700">{item.variant_label}</span>}
+                  <span className="text-slate-600">{item.quantity} x {formatRupiah(item.price)}</span>
                 </span>
               </li>
             ))}

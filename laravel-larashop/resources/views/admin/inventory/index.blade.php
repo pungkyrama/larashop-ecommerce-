@@ -5,7 +5,7 @@
 @endphp
 
 <x-layouts.admin title="Stok">
-    <x-page-header title="Stok" description="Menipis berarti tersisa 1–{{ $threshold }} unit. Setiap perubahan stok dicatat beserta petugasnya." />
+    <x-page-header title="Stok" description="Menipis berarti tersisa 1–{{ $threshold }} unit. Setiap varian punya stok sendiri, dan setiap perubahan dicatat beserta petugasnya." />
 
     <nav aria-label="Keadaan stok" class="flex flex-wrap gap-2">
         @foreach ($tabs as $value => [$label, $key])
@@ -50,21 +50,27 @@
                     <tr><th>Produk</th><th class="max-md:hidden">SKU</th><th class="text-right">Stok</th><th class="text-right max-md:hidden">Terjual</th><th class="text-right">Aksi</th></tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
-                    @forelse ($products as $product)
+                    @forelse ($items as $item)
+                        @php $label = App\Models\ProductVariant::labelOf($item->variant_options); @endphp
                         <tr>
                             <td>
-                                <span class="font-medium text-slate-900">{{ $product->name }}</span>
-                                @unless ($product->is_active)
+                                <span class="font-medium text-slate-900">{{ $item->name }}</span>
+                                @if (! $item->is_active)
                                     <x-badge>Draft</x-badge>
-                                @endunless
-                                <span class="block text-xs text-slate-500 md:hidden">{{ $product->sku }} · {{ (int) $product->sold_quantity }} terjual</span>
+                                @elseif (! $item->variant_active)
+                                    <x-badge>Varian nonaktif</x-badge>
+                                @endif
+                                @if ($label)
+                                    <span class="block text-slate-700">{{ $label }}</span>
+                                @endif
+                                <span class="block text-xs text-slate-500 md:hidden">{{ $item->stock_sku }} · {{ (int) $item->sold_quantity }} terjual</span>
                             </td>
-                            <td class="whitespace-nowrap max-md:hidden">{{ $product->sku }}</td>
+                            <td class="whitespace-nowrap max-md:hidden">{{ $item->stock_sku }}</td>
                             <td class="text-right whitespace-nowrap">
-                                <x-badge :color="match (true) { $product->stock === 0 => 'red', $product->stock <= $threshold => 'yellow', default => 'slate' }">{{ $product->stock === 0 ? 'Habis' : $product->stock }}</x-badge>
+                                <x-badge :color="match (true) { $item->stock_left === 0 => 'red', $item->stock_left <= $threshold => 'yellow', default => 'slate' }">{{ $item->stock_left === 0 ? 'Habis' : $item->stock_left }}</x-badge>
                             </td>
-                            <td class="text-right tabular-nums max-md:hidden">{{ (int) $product->sold_quantity }}</td>
-                            <td class="text-right"><a href="{{ route('admin.inventory.show', $product) }}" class="btn btn-secondary btn-sm">Ubah<span class="sr-only"> stok {{ $product->name }}</span></a></td>
+                            <td class="text-right tabular-nums max-md:hidden">{{ (int) $item->sold_quantity }}</td>
+                            <td class="text-right"><a href="{{ route('admin.inventory.show', array_filter(['product' => $item, 'variant' => $item->variant_id])) }}" class="btn btn-secondary btn-sm">Ubah<span class="sr-only"> stok {{ $item->name }} {{ $label }}</span></a></td>
                         </tr>
                     @empty
                         <tr><td colspan="5" class="py-10 text-center text-slate-500">Tidak ada produk.</td></tr>
@@ -72,6 +78,6 @@
                 </tbody>
             </table>
         </div>
-        <div class="border-t border-slate-100 p-4">{{ $products->onEachSide(1)->links() }}</div>
+        <div class="border-t border-slate-100 p-4">{{ $items->onEachSide(1)->links() }}</div>
     </div>
 </x-layouts.admin>

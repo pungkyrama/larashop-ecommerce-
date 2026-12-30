@@ -50,8 +50,8 @@
         <x-stat-card label="Pembeli" :value="number_format($revenue['buyers'], 0, ',', '.')" icon="users" :period="$title" :href="auth()->user()->can('viewAny', App\Models\User::class) ? route('admin.users.index', ['role' => 'customer']) : null">
             {{ $customers['new'] }} pelanggan baru. Saat ini {{ $customers['registered'] }} pelanggan terdaftar.
         </x-stat-card>
-        <x-stat-card label="Produk Habis" :value="$stock['out']" icon="boxes" period="Saat ini" :href="route('admin.inventory.index', ['stock' => 'out', 'status' => 'active'])">
-            {{ $stock['low'] }} produk lain menipis (1–{{ config('shop.low_stock_threshold') }} unit). Hanya produk aktif.
+        <x-stat-card label="Stok Habis" :value="$stock['out']" icon="boxes" period="Saat ini" :href="route('admin.inventory.index', ['stock' => 'out', 'status' => 'active'])">
+            {{ $stock['low'] }} barang lain menipis (1–{{ config('shop.low_stock_threshold') }} unit). Setiap varian dihitung satu, hanya yang dijual.
         </x-stat-card>
     </div>
 
@@ -79,9 +79,9 @@
         </x-task-card>
 
         <x-task-card title="Stok Menipis atau Habis" :count="$stock['out'] + $stock['low']" :href="route('admin.inventory.index', ['status' => 'active'])" empty="Semua stok aman.">
-            @foreach ($lowStockProducts as $product)
-                <x-task-item :href="route('admin.inventory.show', $product)" :title="$product->name" :subtitle="$product->sku">
-                    <x-badge :color="$product->stock === 0 ? 'red' : 'yellow'">{{ $product->stock === 0 ? 'Habis' : $product->stock.' unit' }}</x-badge>
+            @foreach ($lowStockItems as $item)
+                <x-task-item :href="route('admin.inventory.show', array_filter(['product' => $item, 'variant' => $item->variant_id]))" :title="$item->name" :subtitle="App\Models\ProductVariant::labelOf($item->variant_options) ?? $item->stock_sku">
+                    <x-badge :color="$item->stock_left === 0 ? 'red' : 'yellow'">{{ $item->stock_left === 0 ? 'Habis' : $item->stock_left.' unit' }}</x-badge>
                 </x-task-item>
             @endforeach
         </x-task-card>

@@ -41,7 +41,7 @@ class ProductController extends Controller
 
         $user = auth('sanctum')->user();
 
-        $product->load(['category', 'brand', 'tags', 'images'])
+        $product->load(['category', 'brand', 'tags', 'images', 'variants' => fn ($q) => $q->active()->with('image')])
             ->loadAvg(['reviews as rating_avg' => fn ($q) => $q->approved()], 'rating')
             ->loadCount(['reviews' => fn ($q) => $q->approved()]);
 

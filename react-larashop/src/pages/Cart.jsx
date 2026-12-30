@@ -8,9 +8,12 @@ import { PageLoader } from '../components/Spinner'
 import { useCart } from '../context/CartContext'
 import { useToast } from '../context/ToastContext'
 import { errorMessage, formatRupiah } from '../lib/format'
+import { lineKey } from '../lib/guestCart'
+import { usePageTitle } from '../lib/usePageTitle'
 
 export default function Cart() {
   const { cart, cartError, isGuestCart, mergeError, conflicts, refreshCart } = useCart()
+  usePageTitle('Keranjang Belanja')
 
   // Rincian keranjang tamu baru diminta ke server saat halaman ini dibuka
   const needsDetails = isGuestCart && cart !== null && cart.items === null
@@ -82,6 +85,7 @@ function CartLine({ item }) {
   const [busy, setBusy] = useState(false)
   const { product, issue } = item
   const name = product?.name ?? 'Barang tidak ditemukan'
+  const fullName = item.variant_label ? `${name}, ${item.variant_label}` : name
   const stepClass = 'grid size-11 place-items-center rounded-xl text-slate-600 hover:text-brand disabled:cursor-not-allowed disabled:text-slate-300 focus-visible:outline-2 focus-visible:outline-brand'
 
   const run = async (action) => {
@@ -98,7 +102,7 @@ function CartLine({ item }) {
   return (
     <li className="flex gap-4 p-4 sm:p-5">
       {product ? (
-        <img src={product.thumbnail_url} alt="" width="96" height="96" className={`size-20 shrink-0 rounded-xl object-cover sm:size-24 ${issue ? 'opacity-60' : ''}`} />
+        <img src={item.thumbnail_url} alt="" width="96" height="96" className={`size-20 shrink-0 rounded-xl object-cover sm:size-24 ${issue ? 'opacity-60' : ''}`} />
       ) : (
         <span className="grid size-20 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-500 sm:size-24"><ShoppingCart className="size-6" /></span>
       )}
@@ -109,26 +113,30 @@ function CartLine({ item }) {
           ) : (
             <p className="font-semibold">{name}</p>
           )}
-          {product && <p className="text-sm text-slate-600">{formatRupiah(product.price)}</p>}
+          {item.variant_label && <p className="text-sm text-slate-700">{item.variant_label}</p>}
+          {product && issue?.code !== 'variant' && <p className="text-sm text-slate-600">{formatRupiah(item.price)}</p>}
           {issue && (
             <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm font-medium text-amber-900">
               {issue.message}
-              {issue.code === 'stock' && product.stock > 0 && (
-                <button type="button" disabled={busy} onClick={() => run(() => updateItem(item.id, product.stock))} className="min-h-11 font-semibold underline underline-offset-2">
-                  Ubah menjadi {product.stock}
+              {issue.code === 'stock' && item.stock > 0 && (
+                <button type="button" disabled={busy} onClick={() => run(() => updateItem(item, item.stock))} className="min-h-11 font-semibold underline underline-offset-2">
+                  Ubah menjadi {item.stock}
                 </button>
+              )}
+              {issue.code === 'variant' && (
+                <Link to={`/products/${product.slug}`} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">Pilih varian</Link>
               )}
             </p>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div className="flex items-center rounded-xl ring-1 ring-slate-200">
-            <button type="button" aria-label={`Kurangi ${name}`} disabled={busy || item.quantity <= 1} onClick={() => run(() => updateItem(item.id, item.quantity - 1))} className={stepClass}><Minus className="size-4" /></button>
+            <button type="button" aria-label={`Kurangi ${fullName}`} disabled={busy || item.quantity <= 1} onClick={() => run(() => updateItem(item, item.quantity - 1))} className={stepClass}><Minus className="size-4" /></button>
             <span aria-live="polite" className="min-w-8 text-center text-sm font-semibold">{item.quantity}</span>
-            <button type="button" aria-label={`Tambah ${name}`} disabled={busy || !product || issue?.code === 'inactive' || item.quantity >= product.stock} onClick={() => run(() => updateItem(item.id, item.quantity + 1))} className={stepClass}><Plus className="size-4" /></button>
+            <button type="button" aria-label={`Tambah ${fullName}`} disabled={busy || ['missing', 'inactive', 'variant'].includes(issue?.code) || item.quantity >= item.stock} onClick={() => run(() => updateItem(item, item.quantity + 1))} className={stepClass}><Plus className="size-4" /></button>
           </div>
           <p className="font-semibold max-sm:order-first max-sm:w-full xl:w-28 xl:text-right">{formatRupiah(item.subtotal)}</p>
-          <button type="button" aria-label={`Hapus ${name}`} disabled={busy} onClick={() => run(() => removeItem(item.id))} className="ml-auto grid size-11 place-items-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-2 focus-visible:outline-brand xl:ml-0"><Trash2 className="size-4" /></button>
+          <button type="button" aria-label={`Hapus ${fullName}`} disabled={busy} onClick={() => run(() => removeItem(item.id))} className="ml-auto grid size-11 place-items-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-2 focus-visible:outline-brand xl:ml-0"><Trash2 className="size-4" /></button>
         </div>
       </div>
     </li>
@@ -161,16 +169,19 @@ function Conflicts({ conflicts }) {
           const canUseRest = conflict.reason === 'stock' && conflict.available > conflict.in_cart
 
           return (
-            <li key={conflict.product_id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <li key={lineKey(conflict)} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div className="min-w-0">
-                <p className="font-semibold">{conflict.name ?? 'Barang yang sudah dihapus dari toko'}</p>
+                <p className="font-semibold">{conflict.name ?? 'Barang yang sudah dihapus dari toko'}{conflict.variant_label && ` (${conflict.variant_label})`}</p>
                 <p>
                   Anda memilih {conflict.requested}
                   {conflict.in_cart > 0 && `, di keranjang sudah ada ${conflict.in_cart}`}.{' '}
-                  {conflict.reason === 'stock' ? (conflict.available > 0 ? `Stok hanya ${conflict.available}.` : 'Stoknya habis.') : 'Barang ini tidak dijual lagi.'}
+                  {conflict.reason === 'stock' && (conflict.available > 0 ? `Stok hanya ${conflict.available}.` : 'Stoknya habis.')}
+                  {conflict.reason === 'variant' && 'Pilih lagi variannya di halaman produk.'}
+                  {['missing', 'inactive'].includes(conflict.reason) && 'Barang ini tidak dijual lagi.'}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
+                {conflict.reason === 'variant' && <Link to={`/products/${conflict.slug}`} className="btn btn-primary">Pilih varian</Link>}
                 {canUseRest && <button type="button" disabled={busy} onClick={() => accept(conflict)} className="btn btn-primary">Jadikan {conflict.available}</button>}
                 <button type="button" disabled={busy} onClick={() => dismissConflict(conflict)} className="btn btn-secondary">{canUseRest ? 'Lewati' : 'Mengerti'}</button>
               </div>

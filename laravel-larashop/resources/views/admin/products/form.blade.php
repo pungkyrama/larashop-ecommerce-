@@ -14,6 +14,7 @@
             @php
                 // Nilai terbaru dari petugas lain, supaya bisa dibandingkan dengan isian yang belum tersimpan.
                 $latest = collect(['name' => 'Nama', 'sku' => 'SKU', 'price' => 'Harga', 'weight' => 'Berat', 'description' => 'Deskripsi'])
+                    ->reject(fn ($label, $field) => $field === 'price' && $product->hasVariants())
                     ->filter(fn ($label, $field) => (string) old($field) !== (string) $product->{$field});
             @endphp
             <div role="alert" class="rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-600/20 lg:col-span-3">
@@ -74,11 +75,19 @@
         <div class="space-y-6">
             <div class="card space-y-5 p-6">
                 <h3 class="font-semibold">Harga & Stok</h3>
-                <x-form.input name="price" type="number" label="Harga (Rp)" :value="$product->price" min="0" required />
+                @if ($product->hasVariants())
+                    <p class="text-sm">Harga <strong>{{ $product->price_label }}</strong></p>
+                @else
+                    <x-form.input name="price" type="number" label="Harga (Rp)" :value="$product->price" min="0" required />
+                @endif
                 @if ($product->exists)
                     <div class="flex items-center justify-between gap-3 text-sm">
                         <p>Stok <strong>{{ $product->stock }}</strong></p>
                         <a href="{{ route('admin.inventory.show', $product) }}" class="font-medium text-brand hover:underline">Ubah stok</a>
+                    </div>
+                    <div class="flex items-center justify-between gap-3 text-sm">
+                        <p>{{ $product->hasVariants() ? 'Harga diatur di setiap varian' : 'Belum ada varian' }}</p>
+                        <a href="{{ route('admin.products.variants.index', $product) }}" class="font-medium text-brand hover:underline">{{ $product->hasVariants() ? 'Ubah varian' : 'Buat varian' }}</a>
                     </div>
                 @else
                     <x-form.input name="stock" type="number" label="Stok awal" :value="0" min="0" required />

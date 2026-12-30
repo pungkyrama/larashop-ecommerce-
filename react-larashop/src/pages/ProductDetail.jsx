@@ -1,21 +1,26 @@
-import { Minus, Plus, ShoppingCart, X, ZoomIn } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { ShoppingCart, X, ZoomIn } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import ErrorState from '../components/ErrorState'
 import ProductCard from '../components/ProductCard'
 import ProductReviews from '../components/ProductReviews'
+import QuantityStepper from '../components/QuantityStepper'
 import Rating from '../components/Rating'
 import { Skeleton } from '../components/Skeleton'
+import VariantPicker from '../components/VariantPicker'
 import WishlistButton from '../components/WishlistButton'
-import { formatNumber, formatRupiah } from '../lib/format'
+import { formatNumber } from '../lib/format'
 import { useAddToCart } from '../lib/useAddToCart'
 import { useApi } from '../lib/useApi'
+import { usePageTitle } from '../lib/usePageTitle'
+import { usePurchase } from '../lib/usePurchase'
 import NotFound from './NotFound'
 
 export default function ProductDetail() {
   const { slug } = useParams()
   // Token sudah ikut di request pertama, jadi produk tidak perlu diambil lagi setelah data akun datang
   const { data, error, retry } = useApi(`/products/${slug}`)
+  usePageTitle(data?.data.name)
 
   if (error?.response?.status === 404) return <NotFound />
   if (error) {
@@ -27,19 +32,27 @@ export default function ProductDetail() {
   }
   if (!data) return <ProductSkeleton />
 
-  // key: jumlah dan gambar terpilih kembali ke awal saat pindah produk
+  // key: varian, jumlah, dan gambar terpilih kembali ke awal saat pindah produk
   return <ProductView key={slug} slug={slug} product={data.data} related={data.related} canReview={data.can_review} />
 }
 
 function ProductView({ slug, product, related, canReview: initialCanReview }) {
   const navigate = useNavigate()
   const { adding, add } = useAddToCart()
+  const purchase = usePurchase(product)
+  const { variant, quantity, soldOut } = purchase
+  const [photo, setPhoto] = useState(product.thumbnail_url)
   const [canReview, setCanReview] = useState(initialCanReview)
   const [review, setReview] = useState({ rating: product.rating, count: product.reviews_count })
-  const [quantity, setQuantity] = useState(1)
 
-  const soldOut = product.stock === 0
   const { text, specs } = parseDescription(product.description)
+
+  // Foto mengikuti varian. Varian tanpa foto sendiri kembali ke foto utama, supaya foto varian lain tidak tertinggal.
+  const hasPhotos = product.variants.some((item) => item.image_url)
+  const variantPhoto = hasPhotos && variant ? (variant.image_url ?? product.thumbnail_url) : null
+  useEffect(() => {
+    if (variantPhoto) setPhoto(variantPhoto)
+  }, [variantPhoto])
 
   // Rata-rata ikut berubah tanpa memuat ulang halaman
   const handleReviewed = (rating) => {
@@ -47,12 +60,18 @@ function ProductView({ slug, product, related, canReview: initialCanReview }) {
     setReview(({ rating: average, count }) => ({ rating: Math.round(((average * count + rating) / (count + 1)) * 10) / 10, count: count + 1 }))
   }
 
+  const addToCart = () => {
+    if (purchase.confirmChoice()) add(product.id, quantity, variant?.id)
+  }
+
   // Pembelian langsung tidak mengubah isi keranjang. Tamu diminta login dulu oleh ProtectedRoute.
-  const buyNow = () => navigate(`/checkout?product=${product.id}&quantity=${quantity}`)
+  const buyNow = () => {
+    if (purchase.confirmChoice()) navigate(`/checkout?product=${product.id}${variant ? `&variant=${variant.id}` : ''}&quantity=${quantity}`)
+  }
 
   const addButton = (
-    <button type="button" onClick={() => add(product.id, quantity)} disabled={adding || soldOut} className="btn btn-primary min-h-12 flex-1 px-3">
-      <ShoppingCart className="size-5" /> {soldOut ? 'Stok habis' : adding ? 'Menambahkan...' : 'Tambah ke keranjang'}
+    <button type="button" onClick={addToCart} disabled={adding || soldOut} className="btn btn-primary min-h-12 flex-1 px-3">
+      <ShoppingCart className="size-5" /> {soldOut ? purchase.soldOutLabel : adding ? 'Menambahkan...' : 'Tambah ke keranjang'}
     </button>
   )
 
@@ -66,7 +85,7 @@ function ProductView({ slug, product, related, canReview: initialCanReview }) {
         </nav>
 
         <div className="grid gap-8 md:grid-cols-2 lg:gap-12">
-          <Gallery product={product} />
+          <Gallery product={product} active={photo} onSelect={setPhoto} />
 
           <div className="space-y-6">
             <div>
@@ -79,19 +98,15 @@ function ProductView({ slug, product, related, canReview: initialCanReview }) {
             </div>
 
             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <p className="text-3xl font-bold">{formatRupiah(product.price)}</p>
-              <p className={`text-sm font-medium ${soldOut ? 'text-rose-700' : 'text-emerald-800'}`}>{soldOut ? 'Stok habis' : `Stok ${product.stock}`}</p>
+              <p className="text-3xl font-bold">{purchase.price}</p>
+              <p aria-live="polite" className={`text-sm font-medium ${soldOut ? 'text-rose-700' : 'text-emerald-800'}`}>{soldOut ? purchase.soldOutLabel : `Stok ${purchase.stock}`}</p>
             </div>
+
+            <VariantPicker purchase={purchase} />
 
             <div className="space-y-3">
               <div className="flex items-center gap-3">
-                {!soldOut && (
-                  <div role="group" aria-label="Jumlah" className="flex items-center rounded-xl bg-white ring-1 ring-ink/15 ring-inset">
-                    <button type="button" aria-label="Kurangi jumlah" disabled={quantity <= 1} onClick={() => setQuantity(quantity - 1)} className="grid size-12 place-items-center rounded-xl hover:bg-brand/8 disabled:opacity-40"><Minus className="size-4" /></button>
-                    <span aria-live="polite" className="w-8 text-center font-semibold">{quantity}</span>
-                    <button type="button" aria-label="Tambah jumlah" disabled={quantity >= product.stock} onClick={() => setQuantity(quantity + 1)} className="grid size-12 place-items-center rounded-xl hover:bg-brand/8 disabled:opacity-40"><Plus className="size-4" /></button>
-                  </div>
-                )}
+                {!soldOut && <QuantityStepper value={quantity} max={purchase.stock} onChange={purchase.setQuantity} />}
                 <WishlistButton product={product} className="size-12 bg-white ring-1 ring-ink/15 ring-inset hover:bg-brand/8" />
               </div>
               {/* Di ponsel tombol beli ada di bilah bawah */}
@@ -110,7 +125,7 @@ function ProductView({ slug, product, related, canReview: initialCanReview }) {
             <div>
               <h2 className="mb-2 font-semibold">Spesifikasi</h2>
               <dl className="divide-y divide-ink/10 text-sm">
-                {[...specs, ['Berat kirim', `${formatNumber(product.weight)} gram`], ['SKU', product.sku]].map(([name, value]) => (
+                {[...specs, ['Berat kirim', `${formatNumber((variant ?? product).weight)} gram`], ['SKU', (variant ?? product).sku]].map(([name, value]) => (
                   <div key={name} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 py-2.5">
                     <dt className="text-ink/70">{name}</dt>
                     <dd className="font-medium break-words first-letter:uppercase">{value}</dd>
@@ -153,9 +168,8 @@ function ProductView({ slug, product, related, canReview: initialCanReview }) {
   )
 }
 
-function Gallery({ product }) {
+function Gallery({ product, active, onSelect }) {
   const photos = [product.thumbnail_url, ...product.images.map((image) => image.url)]
-  const [active, setActive] = useState(photos[0])
   const dialogRef = useRef(null)
   const closeZoom = () => dialogRef.current.close()
 
@@ -169,7 +183,7 @@ function Gallery({ product }) {
       {photos.length > 1 && (
         <div className="grid grid-cols-5 gap-3">
           {photos.map((url, index) => (
-            <button key={url} type="button" aria-label={`Foto ${index + 1}`} aria-pressed={active === url} onClick={() => setActive(url)} className={`overflow-hidden rounded-xl ring-2 transition ${active === url ? 'ring-brand' : 'ring-transparent hover:ring-ink/20'}`}>
+            <button key={url} type="button" aria-label={`Foto ${index + 1}`} aria-pressed={active === url} onClick={() => onSelect(url)} className={`overflow-hidden rounded-xl ring-2 transition ${active === url ? 'ring-brand' : 'ring-transparent hover:ring-ink/20'}`}>
               <img src={url} alt="" className="aspect-square w-full object-cover" />
             </button>
           ))}

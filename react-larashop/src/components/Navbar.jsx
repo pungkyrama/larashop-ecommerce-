@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
-import { formatRupiah } from '../lib/format'
+import { formatPrice } from '../lib/format'
 import { useApi } from '../lib/useApi'
 import Logo from './Logo'
 
@@ -366,7 +366,7 @@ function SearchPanel({ open }) {
           >
             <img src={product.thumbnail_url} alt="" width="44" height="44" className="size-11 rounded-lg object-cover" />
             <span className="min-w-0 flex-1 truncate">{product.name}</span>
-            <span className="shrink-0 text-sm text-ivory/80">{formatRupiah(product.price)}</span>
+            <span className="shrink-0 text-sm text-ivory/80">{formatPrice(product)}</span>
           </Link>
         ))}
       </div>

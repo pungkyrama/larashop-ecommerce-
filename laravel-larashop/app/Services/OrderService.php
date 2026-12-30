@@ -13,6 +13,7 @@ use App\Models\Courier;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -27,6 +28,12 @@ use Throwable;
  */
 class OrderService
 {
+    /**
+     * Dua transaksi bisa saling menunggu kunci, misalnya checkout dan pembatalan oleh pembeli yang sama. MySQL membatalkan
+     * salah satunya, lalu transaksi itu diulang dari awal.
+     */
+    public const ATTEMPTS = 3;
+
     public function __construct(protected StockService $stock) {}
 
     /**
@@ -34,7 +41,7 @@ class OrderService
      *
      * checkout_id dibuat oleh browser. Pengiriman ulang dengan ID yang sama mengembalikan pesanan yang sudah jadi.
      *
-     * @param  array{address_id:int, courier_id:int, coupon_code?:string|null, notes?:string|null, checkout_id?:string|null, direct?:array{product_id:int, quantity:int}|null}  $data
+     * @param  array{address_id:int, courier_id:int, coupon_code?:string|null, notes?:string|null, checkout_id?:string|null, direct?:array{product_id:int, variant_id?:int|null, quantity:int}|null}  $data
      */
     public function checkout(User $user, array $data): Order
     {
@@ -58,31 +65,40 @@ class OrderService
 
             $items = $direct
                 ? collect([new CartItem($direct)])
-                : $cart?->items()->orderBy('product_id')->get();
+                : $cart?->items()->orderBy('product_id')->orderBy('id')->get();
 
             if (! $items || $items->isEmpty()) {
                 throw ValidationException::withMessages(['cart' => 'Keranjang belanja masih kosong.']);
             }
 
-            // Subtotal, item, dan pengurangan stok memakai produk terkunci yang sama.
+            // Subtotal, item, dan pengurangan stok memakai baris terkunci yang sama. Produk selalu dikunci sebelum variannya.
             $products = Product::whereKey($items->pluck('product_id'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $variants = ProductVariant::whereKey($items->pluck('variant_id')->filter())->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $lines = [];
 
             foreach ($items as $item) {
                 $product = $products->get($item->product_id);
+                $variant = $variants->get($item->variant_id);
+                $issue = $item->setRelation('product', $product)->setRelation('variant', $variant)->issue();
 
-                if (! $product?->is_active || $product->stock < $item->quantity) {
-                    throw ValidationException::withMessages([
-                        'cart' => $product ? "Stok produk {$product->name} tidak mencukupi." : 'Ada produk yang sudah tidak dijual.',
-                    ]);
+                if ($issue) {
+                    throw ValidationException::withMessages(['cart' => match ($issue['code']) {
+                        'missing', 'inactive' => 'Ada produk yang sudah tidak dijual.',
+                        'stock' => "Stok produk {$item->name()} tidak mencukupi.",
+                        default => "{$product->name}: {$issue['message']}",
+                    }]);
                 }
 
                 $lines[] = [
                     'product_id' => $product->id,
+                    'variant_id' => $variant?->id,
                     'product_name' => $product->name,
-                    'price' => $product->price,
+                    'sku' => ($variant ?? $product)->sku,
+                    'variant_options' => $variant?->options,
+                    'price' => $item->unitPrice(),
+                    'weight' => ($variant ?? $product)->weight,
                     'quantity' => $item->quantity,
-                    'subtotal' => $product->price * $item->quantity,
+                    'subtotal' => $item->unitPrice() * $item->quantity,
                 ];
             }
 
@@ -110,7 +126,7 @@ class OrderService
             $order->items()->createMany($lines);
 
             foreach ($lines as $line) {
-                $this->stock->move($products->get($line['product_id']), -$line['quantity'], StockReason::Sale, $user, $order);
+                $this->stock->move($products->get($line['product_id']), -$line['quantity'], StockReason::Sale, $user, $order, variant: $variants->get($line['variant_id']));
             }
 
             $order->payment()->create(['amount' => $order->total]);
@@ -127,7 +143,7 @@ class OrderService
             $cart?->items()->whereKey($items->modelKeys())->delete();
 
             return $order;
-        });
+        }, self::ATTEMPTS);
 
         if (! $order->wasRecentlyCreated) {
             return $order;
@@ -175,7 +191,7 @@ class OrderService
             }
 
             $this->applyStatus($locked, $status, $by, $note, $trackingNumber);
-        });
+        }, self::ATTEMPTS);
 
         return $this->refreshAndNotify($order);
     }
@@ -199,7 +215,7 @@ class OrderService
                 : 'Dibatalkan oleh pembeli';
 
             $this->applyStatus($locked, OrderStatus::Cancelled, $customer, $note);
-        });
+        }, self::ATTEMPTS);
 
         return $this->refreshAndNotify($order);
     }
@@ -220,7 +236,7 @@ class OrderService
             $this->applyStatus($locked, OrderStatus::Cancelled, null, 'Dibatalkan otomatis: melewati batas waktu pembayaran');
 
             return true;
-        });
+        }, self::ATTEMPTS);
 
         if ($cancelled) {
             $this->refreshAndNotify($order);
@@ -393,7 +409,7 @@ class OrderService
             $product = Product::lockForUpdate()->find($item->product_id);
 
             if ($product) {
-                $this->stock->move($product, $item->quantity, StockReason::OrderCancelled, $by, $order);
+                $this->stock->restore($product, $item, $order, $by);
             }
         }
 
