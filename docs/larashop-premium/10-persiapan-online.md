@@ -132,10 +132,21 @@ Semua perubahan setelah cadangan dibuat akan hilang. `APP_KEY` harus sama dengan
 
 ## 8. Tes otomatis
 
-`.github/workflows/tests.yml` menjalankan pemeriksaan gaya kode, seluruh tes Laravel, dan build kedua aplikasi setiap ada push. Tes alur belanja di browser belum ada, karena Playwright adalah paket baru dan menunggu izin pengguna.
+`.github/workflows/tests.yml` menjalankan pemeriksaan gaya kode, seluruh tes Laravel, build kedua aplikasi, dan satu tes alur belanja di browser setiap ada push.
+
+Tes alur belanja juga bisa dijalankan di komputer pengembangan, dari `react-larashop/`:
+
+```bash
+npm run test:e2e
+```
+
+- **Isinya:** tamu mencari produk, mengisi keranjang, masuk, memilih kurir, lalu membuat pesanan dengan total yang benar.
+- **Kebutuhan:** Google Chrome, dan port 8145 serta 5195 yang kosong.
+- **Aman untuk data toko.** Tes membuat database SQLite sendiri, `laravel-larashop/database/e2e.sqlite`. Data ujinya menolak dipasang di database lain.
 
 ## 9. Sebelum dibuka untuk umum
 
+- [ ] `composer audit` dan `npm audit` di kedua aplikasi tidak menemukan celah yang penting. Pada 30 Desember 2026 masih ada.
 - [ ] `APP_ENV=production` dan `APP_DEBUG=false`.
 - [ ] Akun contoh `@larashop.test` dan akun demo dihapus, atau sandinya diganti. Admin baru memakai sandi yang kuat.
 - [ ] Rekening di `config/shop.php` dan alamat retur masih contoh. Untuk portofolio, biarkan jelas sebagai contoh. Untuk toko sungguhan, ganti dengan yang asli.

@@ -274,7 +274,7 @@ Ikuti [06](06-transaksi.md) bagian 3, 5, dan 6. Urutannya varian → ongkir → 
 
 ## Langkah 7 · SEO dan persiapan online
 
-**Bagian yang tidak membutuhkan server selesai** pada 30 Desember 2026. Hasilnya di [STATUS.md](STATUS.md), dan cara memasangnya di [10 · Persiapan online](10-persiapan-online.md). Yang belum: tes alur belanja di browser, dan pemasangan di server sungguhan.
+**Bagian yang tidak membutuhkan server selesai** pada 30 Desember 2026. Hasilnya di [STATUS.md](STATUS.md), dan cara memasangnya di [10 · Persiapan online](10-persiapan-online.md). Yang belum: pemasangan di server sungguhan.
 
 | Bagian | Yang harus ada |
 |---|---|
@@ -287,7 +287,7 @@ Ikuti [06](06-transaksi.md) bagian 3, 5, dan 6. Urutannya varian → ongkir → 
 | Tes otomatis | Tes Laravel, build React, dan tes alur belanja dijalankan pada setiap push. |
 | Hukum | Syarat layanan dan kebijakan privasi yang ditinjau pemilik. Avatar tidak lagi mengirim nama pelanggan ke ui-avatars.com (F27). |
 
-Untuk tes frontend, mulai dari satu alur Playwright: cari → detail → keranjang → login → checkout. Minta izin sebelum menambah dependensi.
+Tes frontend dimulai dari satu alur Playwright: cari → detail → keranjang → login → checkout. Sudah ada di `react-larashop/e2e`. Tetap minta izin sebelum menambah dependensi lain.
 
 ## Langkah 8 · CMS sederhana dan fitur tambahan
 
