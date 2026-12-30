@@ -45,18 +45,13 @@ class OrderSeeder extends Seeder
     /** @var list<int> */
     private array $weightedIds = [];
 
-    private int $number = 0;
+    protected int $number = 0;
 
     public function run(): void
     {
         $customers = User::whereRelation('role', 'slug', Role::CUSTOMER)->with('addresses')->get();
         $adminId = User::whereRelation('role', 'slug', Role::ADMIN)->value('id');
-        $products = Product::with(['category', 'variants'])->get()->keyBy('id');
-        $weights = array_column(CatalogSeeder::rows(), 'bobot_jual', 'sku');
-
-        foreach ($products as $product) {
-            array_push($this->weightedIds, ...array_fill(0, (int) ($weights[$product->sku] ?? 1), $product->id));
-        }
+        $products = $this->loadProducts();
 
         // Setiap produk muncul minimal sekali di pesanan selesai.
         $uncovered = fake()->shuffleArray($products->keys()->all());
@@ -70,7 +65,22 @@ class OrderSeeder extends Seeder
         }
     }
 
-    private function createOrder(OrderStatus $status, int $index, User $customer, Collection $products, ?int $firstProductId, int $adminId): void
+    /**
+     * Semua produk, sekaligus mengisi peluang terjualnya masing-masing.
+     */
+    protected function loadProducts(): Collection
+    {
+        $products = Product::with(['category', 'variants'])->get()->keyBy('id');
+        $weights = array_column(CatalogSeeder::rows(), 'bobot_jual', 'sku');
+
+        foreach ($products as $product) {
+            array_push($this->weightedIds, ...array_fill(0, (int) ($weights[$product->sku] ?? 1), $product->id));
+        }
+
+        return $products;
+    }
+
+    protected function createOrder(OrderStatus $status, int $index, User $customer, Collection $products, ?int $firstProductId, int $adminId): Order
     {
         $address = $customer->addresses->first();
         $times = $this->timeline($status);
@@ -156,6 +166,8 @@ class OrderSeeder extends Seeder
         if ($status === OrderStatus::Completed) {
             $this->reviews($customer, $lines, $products, $times['completed']);
         }
+
+        return $order;
     }
 
     /**
@@ -163,7 +175,7 @@ class OrderSeeder extends Seeder
      *
      * @return array<string, Carbon>
      */
-    private function timeline(OrderStatus $status): array
+    protected function timeline(OrderStatus $status): array
     {
         [$min, $max] = match ($status) {
             OrderStatus::Completed => [8 * 24, 90 * 24],
@@ -238,7 +250,7 @@ class OrderSeeder extends Seeder
     /**
      * Sekitar setengah pembelian diulas, paling banyak satu ulasan per produk dan pelanggan.
      */
-    private function reviews(User $customer, array $lines, Collection $products, Carbon $completedAt): void
+    protected function reviews(User $customer, array $lines, Collection $products, Carbon $completedAt): void
     {
         foreach ($lines as $line) {
             if (fake()->boolean(45) || Review::where(['user_id' => $customer->id, 'product_id' => $line['product_id']])->exists()) {
@@ -275,7 +287,7 @@ class OrderSeeder extends Seeder
      * @param  T  $model
      * @return T
      */
-    private function saveAt($model, Carbon $createdAt, Carbon $updatedAt)
+    protected function saveAt($model, Carbon $createdAt, Carbon $updatedAt)
     {
         $model->forceFill(['created_at' => $createdAt, 'updated_at' => $updatedAt])->save();
 

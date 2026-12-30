@@ -1,4 +1,4 @@
-import { CircleCheck, Clock, Landmark, Upload } from 'lucide-react'
+import { CircleCheck, Clock, Landmark, TriangleAlert, Upload } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import ErrorState from '../components/ErrorState'
@@ -219,6 +219,9 @@ function PaymentSection({ order, onUpdated }) {
 
       <div>
         <h2 className="mb-3 flex items-center gap-2 font-semibold"><Landmark className="size-5 text-brand" /> {order.can?.pay_online ? 'Atau transfer ke rekening berikut' : 'Transfer ke rekening berikut'}</h2>
+        <p className="mb-3 flex items-start gap-3 rounded-xl bg-rose-50 p-4 text-sm font-semibold text-rose-800">
+          <TriangleAlert className="mt-0.5 size-5 shrink-0" /> Contoh, jangan transfer. Toko ini proyek portofolio dan nomor rekening di bawah bukan milik toko.
+        </p>
         <div className="grid gap-3 sm:grid-cols-2">
           {order.bank_accounts?.map((account) => (
             <div key={account.number} className="rounded-xl bg-ink/5 p-4 text-sm">

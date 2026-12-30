@@ -4,11 +4,14 @@ namespace App\Models;
 
 use App\Models\Scopes\SampleDataOnly;
 use App\Notifications\QueuedVerifyEmail;
+use App\Services\DemoLogin;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -81,6 +84,19 @@ class User extends Authenticatable implements MustVerifyEmail
     public function usedCoupons(): BelongsToMany
     {
         return $this->belongsToMany(Coupon::class)->withPivot('order_id')->withTimestamps();
+    }
+
+    /**
+     * Pengguna data contoh, dikenali dari alamat email yang tidak bisa dimiliki siapa pun.
+     */
+    #[Scope]
+    protected function sample(Builder $query): void
+    {
+        $query->where(function (Builder $query) {
+            foreach (DemoLogin::SAMPLE_DOMAINS as $domain) {
+                $query->orWhereLike('email', "%@{$domain}");
+            }
+        });
     }
 
     public function sendEmailVerificationNotification(): void

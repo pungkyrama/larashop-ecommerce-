@@ -10,4 +10,7 @@ Artisan::command('inspire', function () {
 
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
 
+// Toko contoh: tanggal data contoh ikut maju, supaya dashboard 7 hari tidak kosong
+Schedule::command('demo:advance-dates')->dailyAt('00:10')->when(fn () => config('shop.demo_login'));
+
 Schedule::command('shop:backup')->dailyAt('02:00')->environments('production')->withoutOverlapping(120);

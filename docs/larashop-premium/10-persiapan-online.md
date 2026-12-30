@@ -149,9 +149,10 @@ npm run test:e2e
 
 - [ ] `composer audit` dan `npm audit` di kedua aplikasi tidak menemukan celah. Terakhir bersih pada 30 Desember 2026; ulangi sebelum memasang.
 - [ ] `APP_ENV=production` dan `APP_DEBUG=false`.
-- [ ] `admin@`, `staff@`, dan `customer@larashop.test` dihapus, atau sandinya diganti. Sandi bawaannya tertulis di kode publik. Akun demo tetap ada.
+- [ ] `admin@`, `staff@`, dan `customer@larashop.test` dihapus, atau sandinya diganti. Sandi bawaannya tertulis di kode publik. Akun demo tetap ada. Di database pengembangan ketiganya sudah diganti.
+- [ ] Tidak ada pelanggan contoh `@example.com` yang memakai sandi bawaan, karena emailnya terlihat oleh admin demo. Di database pengembangan semuanya sudah diganti. Database baru yang diisi lewat seeder memakai sandi bawaan lagi, jadi pindahkan database ini atau ganti sandinya.
 - [ ] Pemilik punya akun admin sendiri dengan email asli dan sandi yang kuat. Akun demo tidak bisa mengubah apa pun.
-- [ ] Rekening di `config/shop.php` dan alamat retur masih contoh. Untuk portofolio, biarkan jelas sebagai contoh. Untuk toko sungguhan, ganti dengan yang asli.
+- [ ] Rekening di `config/shop.php` dan alamat retur masih contoh. Halaman pesanan sudah menulis "Contoh, jangan transfer". Untuk toko sungguhan, ganti dengan yang asli dan hapus tulisan itu di `OrderDetail.jsx`.
 - [ ] Pemilik membaca dan menyetujui [syarat dan ketentuan](../../react-larashop/src/pages/info/Terms.jsx) serta [kebijakan privasi](../../react-larashop/src/pages/info/Privacy.jsx). Keduanya bukan nasihat hukum dan belum memuat kontak pengelola.
 - [ ] Alamat notifikasi di dasbor Midtrans: `https://panel.example.com/api/v1/payments/midtrans/notification`.
 - [ ] `https://toko.example.com/sitemap.xml` didaftarkan di Google Search Console, jika toko boleh muncul di pencarian.
@@ -173,4 +174,6 @@ Karena siapa saja bisa memakainya, kedua akun dibatasi oleh `ProtectSharedDemo`:
 - **Data contoh** dikenali dari alamat email `@larashop.test` dan `@example.com`. Jangan memakai alamat itu untuk akun sungguhan.
 - **Email** ke alamat contoh tidak dikirim, supaya nama baik pengirim tidak rusak oleh surat yang selalu gagal.
 - **Stok.** Pesanan demo mengurangi stok sampai batas bayarnya lewat. `ORDER_PAYMENT_DEADLINE_MINUTES=60` mengembalikannya lebih cepat daripada bawaan 24 jam.
+- **Isi akun pembeli.** Riwayat pesanan, retur, ulasan, dan notifikasinya ikut di cadangan database. Untuk database baru yang sudah punya akunnya, jalankan `php artisan db:seed --class=DemoBuyerSeeder --force`. Perintah ini tidak mengubah apa pun jika akunnya sudah terisi.
+- **Tanggal data contoh** dimajukan setiap hari pukul 00.10 oleh `demo:advance-dates`, supaya dashboard 7 hari tidak kosong. Perintah ini berjalan lewat cron yang sama. Pesanan dari checkout dan data pelanggan yang mendaftar sendiri tidak disentuh.
 - **Mematikannya:** `DEMO_LOGIN=false`, lalu `php artisan optimize`. Hapus atau ganti sandi kedua akun, karena pengunjung sudah pernah melihatnya.

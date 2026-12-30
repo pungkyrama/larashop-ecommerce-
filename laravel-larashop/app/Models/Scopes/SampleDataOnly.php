@@ -24,11 +24,7 @@ class SampleDataOnly implements Scope
         }
 
         match (true) {
-            $model instanceof User => $builder->where(function (Builder $query) use ($model) {
-                foreach (DemoLogin::SAMPLE_DOMAINS as $domain) {
-                    $query->orWhere($model->qualifyColumn('email'), 'like', "%@{$domain}");
-                }
-            }),
+            $model instanceof User => $builder->sample(),
             $model instanceof OrderReturn, $model instanceof PaymentAttempt => $builder->whereHas('order'),
             $model instanceof ReviewPhoto => $builder->whereHas('review'),
             default => $builder->whereHas('user'),

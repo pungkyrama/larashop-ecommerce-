@@ -97,7 +97,7 @@ Folder `LARASHOP-cadangan/` di akar proyek menyimpan **satu** salinan terbaru da
 
 | Isi sekarang | Dibuat | Hasil uji pulih |
 |---|---|---|
-| `larashop-sebelum-langkah-8-20261230-164305.sql` | 30 Desember 2026, tepat sebelum migrasi langkah 8 | 38 tabel sama persis dengan database asli |
+| `larashop-sebelum-ganti-sandi-contoh-20261230-173455.sql` | 30 Desember 2026, tepat sebelum sandi 25 pelanggan contoh diganti | 41 tabel sama persis dengan database asli |
 
 - **Jangan dimasukkan ke Git atau dibagikan.** Isinya data pengguna, sedangkan repositori GitHub proyek ini publik. `.gitignore` sudah mengabaikan folder ini.
 - **Cadangan ikut hilang** jika folder proyek dihapus atau `git clean -fdx` dijalankan.

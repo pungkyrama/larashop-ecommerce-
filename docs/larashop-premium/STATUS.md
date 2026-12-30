@@ -54,6 +54,21 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 
 ## Catatan kerja
 
+### 30 Desember 2026 · Akun demo terisi dan tanggal contoh ikut maju
+
+- **Izin.** Pengguna menyetujui tanda contoh pada rekening, pengisian akun pembeli demo di database asli, tanggal contoh yang maju otomatis, dan penggantian sandi `customer@larashop.test`.
+- **Rekening.** Halaman pesanan menulis "Contoh, jangan transfer" di atas nomor rekening.
+- **Akun pembeli demo.** `DemoBuyerSeeder` menambah 7 pesanan dengan berbagai status, 2 retur, 1 ulasan berfoto, 4 notifikasi, dan 4 favorit. Stok tidak berubah, dan aman diulang.
+- **Tanggal contoh.** `demo:advance-dates` memajukan semua tanggal data contoh sama jauh, termasuk nomor pesanan, kupon, dan notifikasi. Terjadwal pukul 00.10, hanya jika `DEMO_LOGIN=true`.
+- **Database asli.** Tidak ada baris lama yang berubah, kecuali sandi `customer@larashop.test`. Sandi barunya acak dan tidak dicatat di mana pun. Akun demo tetap bisa masuk.
+- **Cadangan.** `larashop-sebelum-isi-akun-demo-20261230-171841.sql` dipulihkan ke database sementara: 41 tabel sama persis. Cadangan sebelum langkah 8 dihapus. Percobaan pertama tidak bisa dipulihkan karena dibuat tanpa `--set-gtid-purged=OFF`, jadi dibuat ulang.
+- **Lulus.** 5 tes baru, tes penuh 525 dari 525. Browser di salinan database: 10 pemeriksaan, termasuk Beli Lagi dan rekening di layar 320 px. Di salinan yang dimajukan 10 hari, dashboard 7 hari tetap berisi 35 pesanan terjual.
+- **Sandi pelanggan contoh.** 25 akun `@example.com` ternyata masih memakai sandi bawaan. Atas izin pengguna, semuanya diganti dengan sandi acak yang tidak dicatat. Hanya kolom `password` dan `updated_at` yang berubah. Tidak ada lagi akun dengan sandi bawaan.
+- **Cadangan terakhir.** `larashop-sebelum-ganti-sandi-contoh-20261230-173455.sql`, 41 tabel sama persis setelah dipulihkan. Menggantikan cadangan sebelum akun demo diisi, yang sudah dihapus.
+- **Diketahui.** Seeder masih membuat akun contoh dengan sandi bawaan di database baru. Sudah ditulis di daftar periksa server.
+- **Belum diuji.** Jadwal harian lewat cron di server sungguhan.
+- **Commit.** Lokal di `tahap-1-kecepatan` atas izin pengguna, tanpa push.
+
 ### 30 Desember 2026 · Akun demo bisa dibuka untuk pengunjung saat online
 
 - **Permintaan.** Pengguna menganggap fitur sudah cukup, akan membuka toko sebagai portofolio, dan ingin akun demo pembeli dan admin tetap seperti sekarang.

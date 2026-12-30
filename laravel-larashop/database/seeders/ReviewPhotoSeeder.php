@@ -29,15 +29,20 @@ class ReviewPhotoSeeder extends Seeder
             ->get();
 
         foreach ($reviews as $index => $review) {
-            $photo = $review->photos()->create([
-                'path' => ReviewPhoto::FOLDER.'/contoh-ulasan-'.($index + 1).'.webp',
-                'is_approved' => $index >= self::WAITING,
-            ]);
-            $original = app()->runningUnitTests() ? null : Storage::disk('public')->get((string) $review->product->thumbnail);
+            $this->attach($review, $index + 1, $index >= self::WAITING);
+        }
+    }
 
-            if ($original && $contents = SmallPhoto::redraw($original, 800)) {
-                Storage::disk($photo->disk())->put($photo->path, $contents);
-            }
+    public function attach(Review $review, int|string $number, bool $isApproved): void
+    {
+        $photo = $review->photos()->create([
+            'path' => ReviewPhoto::FOLDER."/contoh-ulasan-{$number}.webp",
+            'is_approved' => $isApproved,
+        ]);
+        $original = app()->runningUnitTests() ? null : Storage::disk('public')->get((string) $review->product->thumbnail);
+
+        if ($original && $contents = SmallPhoto::redraw($original, 800)) {
+            Storage::disk($photo->disk())->put($photo->path, $contents);
         }
     }
 }

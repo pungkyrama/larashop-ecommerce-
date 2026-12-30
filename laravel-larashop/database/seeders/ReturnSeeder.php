@@ -41,48 +41,59 @@ class ReturnSeeder extends Seeder
             ->get();
 
         foreach ($orders as $index => $order) {
-            [$status, $reason, $description] = self::SAMPLES[$index];
-            $item = $order->items->first();
-            $goods = $returns->refundOptions($order)[$item->id][0];
-            $isApproved = in_array($status, [ReturnStatus::Approved, ReturnStatus::Received, ReturnStatus::Refunded], true);
-            $isReceived = in_array($status, [ReturnStatus::Received, ReturnStatus::Refunded], true);
-            $shipping = $isApproved ? $order->shipping_cost : 0;
-
-            // Waktunya berurutan setelah pesanan selesai dan tidak pernah di masa depan.
-            $at = fn (int $hours) => $order->shipment->delivered_at->copy()->addHours($hours)->min(now());
-
-            $return = new OrderReturn([
-                'order_id' => $order->id,
-                'number' => 'RTR-'.$at(5)->format('Ymd').'-'.strtoupper(substr(md5("contoh-retur-{$index}"), 0, 6)),
-                'status' => $status,
-                'reason' => $reason,
-                'description' => $description,
-                'photos' => [$this->samplePhoto($index + 1, $item->product?->thumbnail)],
-                'bank_name' => $order->payment->bank_name,
-                'account_number' => '0000000000',
-                'account_name' => $order->payment->account_name,
-                'refund_amount' => $goods + $shipping,
-                'shipping_refund' => $shipping,
-                'staff_note' => $status === ReturnStatus::Rejected ? 'Barang sudah dipakai, jadi tidak bisa dikembalikan.' : null,
-                'reviewed_by' => $status === ReturnStatus::Requested ? null : $adminId,
-                'reviewed_at' => $status === ReturnStatus::Requested ? null : $at(20),
-                'received_by' => $isReceived ? $adminId : null,
-                'received_at' => $isReceived ? $at(70) : null,
-                'refunded_by' => $status === ReturnStatus::Refunded ? $adminId : null,
-                'refunded_at' => $status === ReturnStatus::Refunded ? $at(90) : null,
-                'refund_reference' => $status === ReturnStatus::Refunded ? 'CONTOH-TRF-001' : null,
-            ]);
-            $return->forceFill(['created_at' => $at(5), 'updated_at' => $at(90)])->save();
-            $return->items()->create([
-                'order_item_id' => $item->id,
-                'quantity' => 1,
-                'refund_amount' => $goods,
-                'restocked_quantity' => $isReceived ? 0 : null,
-            ]);
+            $this->createReturn($order, $index, $adminId, $returns, $index + 1);
         }
     }
 
-    private function samplePhoto(int $number, ?string $thumbnail): string
+    /**
+     * @param  int  $sample  urutan di SAMPLES
+     * @param  int|string  $photo  pembeda nama berkas fotonya
+     */
+    public function createReturn(Order $order, int $sample, int $adminId, ReturnService $returns, int|string $photo): OrderReturn
+    {
+        [$status, $reason, $description] = self::SAMPLES[$sample];
+        $item = $order->items->first();
+        $goods = $returns->refundOptions($order)[$item->id][0];
+        $isApproved = in_array($status, [ReturnStatus::Approved, ReturnStatus::Received, ReturnStatus::Refunded], true);
+        $isReceived = in_array($status, [ReturnStatus::Received, ReturnStatus::Refunded], true);
+        $shipping = $isApproved ? $order->shipping_cost : 0;
+
+        // Waktunya berurutan setelah pesanan selesai dan tidak pernah di masa depan.
+        $at = fn (int $hours) => $order->shipment->delivered_at->copy()->addHours($hours)->min(now());
+
+        $return = new OrderReturn([
+            'order_id' => $order->id,
+            'number' => 'RTR-'.$at(5)->format('Ymd').'-'.strtoupper(substr(md5("contoh-retur-{$photo}"), 0, 6)),
+            'status' => $status,
+            'reason' => $reason,
+            'description' => $description,
+            'photos' => [$this->samplePhoto($photo, $item->product?->thumbnail)],
+            'bank_name' => $order->payment->bank_name,
+            'account_number' => '0000000000',
+            'account_name' => $order->payment->account_name,
+            'refund_amount' => $goods + $shipping,
+            'shipping_refund' => $shipping,
+            'staff_note' => $status === ReturnStatus::Rejected ? 'Barang sudah dipakai, jadi tidak bisa dikembalikan.' : null,
+            'reviewed_by' => $status === ReturnStatus::Requested ? null : $adminId,
+            'reviewed_at' => $status === ReturnStatus::Requested ? null : $at(20),
+            'received_by' => $isReceived ? $adminId : null,
+            'received_at' => $isReceived ? $at(70) : null,
+            'refunded_by' => $status === ReturnStatus::Refunded ? $adminId : null,
+            'refunded_at' => $status === ReturnStatus::Refunded ? $at(90) : null,
+            'refund_reference' => $status === ReturnStatus::Refunded ? 'CONTOH-TRF-001' : null,
+        ]);
+        $return->forceFill(['created_at' => $at(5), 'updated_at' => $at(90)])->save();
+        $return->items()->create([
+            'order_item_id' => $item->id,
+            'quantity' => 1,
+            'refund_amount' => $goods,
+            'restocked_quantity' => $isReceived ? 0 : null,
+        ]);
+
+        return $return;
+    }
+
+    private function samplePhoto(int|string $number, ?string $thumbnail): string
     {
         $path = "returns/contoh-retur-{$number}.webp";
 
