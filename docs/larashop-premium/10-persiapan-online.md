@@ -146,7 +146,7 @@ npm run test:e2e
 
 ## 9. Sebelum dibuka untuk umum
 
-- [ ] `composer audit` dan `npm audit` di kedua aplikasi tidak menemukan celah yang penting. Pada 30 Desember 2026 masih ada.
+- [ ] `composer audit` dan `npm audit` di kedua aplikasi tidak menemukan celah. Terakhir bersih pada 30 Desember 2026; ulangi sebelum memasang.
 - [ ] `APP_ENV=production` dan `APP_DEBUG=false`.
 - [ ] Akun contoh `@larashop.test` dan akun demo dihapus, atau sandinya diganti. Admin baru memakai sandi yang kuat.
 - [ ] Rekening di `config/shop.php` dan alamat retur masih contoh. Untuk portofolio, biarkan jelas sebagai contoh. Untuk toko sungguhan, ganti dengan yang asli.

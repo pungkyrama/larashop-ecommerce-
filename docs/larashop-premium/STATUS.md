@@ -25,7 +25,7 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | 4 | Logo, navbar, beranda, katalog, detail | **Selesai dan teruji di salinan database**, 30 Desember 2026. Branch lokal `tahap-1-kecepatan`. Sasaran LCP ponsel 2,5 detik belum tercapai. |
 | 5 | Keranjang tamu, autentikasi, admin inti | **Selesai dan teruji**, 30 Desember 2026. Database asli sudah dimigrasi. Branch lokal `tahap-1-kecepatan`. |
 | 6 | Varian, pembayaran otomatis, ongkir, retur | **Selesai, kecuali satu percobaan.** Varian selesai, teruji, dan sudah dimigrasi di database asli. Branch lokal `tahap-1-kecepatan`. Ongkir simulasi juga selesai, teruji, dan sudah dimigrasi. Pembayaran Midtrans mode uji juga selesai dan sudah dimigrasi, belum dicoba di Sandbox yang sebenarnya. Retur selesai, teruji, dan sudah dimigrasi. |
-| 7 | SEO dan persiapan online | **Selesai, kecuali yang butuh server atau izin.** Foto kecil, percepatan pemuatan toko, dan SEO sudah di-commit. Halaman hukum, cadangan, catatan galat, pengaman, alur GitHub, tes alur belanja, dan [panduan server](10-persiapan-online.md) teruji. Branch lokal `tahap-1-kecepatan`. Pembaruan paket yang bercelah menunggu izin. |
+| 7 | SEO dan persiapan online | **Selesai, kecuali yang butuh server atau izin.** Foto kecil, percepatan pemuatan toko, dan SEO sudah di-commit. Halaman hukum, cadangan, catatan galat, pengaman, alur GitHub, tes alur belanja, dan [panduan server](10-persiapan-online.md) teruji. Branch lokal `tahap-1-kecepatan`. Paket yang bercelah sudah diperbarui. |
 | 8 | CMS sederhana dan fitur tambahan | Belum mulai |
 
 ## Keputusan
@@ -50,6 +50,17 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | K-16 | Toko portofolio boleh muncul di Google atau tidak | **Menunggu pengguna.** Sekarang boleh, karena SEO langkah 7 dibuat untuk itu | Boleh, karena halaman syarat menyebutnya toko contoh |
 
 ## Catatan kerja
+
+### 30 Desember 2026 · Paket yang bercelah diperbarui
+
+- **Izin.** Pengguna menyetujui pembaruan versi kecil di Laravel, toko, dan panel, semua tes, dan commit lokal tanpa push.
+- **Laravel.** 67 paket naik, tidak ada yang naik versi besar. Laravel 13.35 ke 13.50, Guzzle 8.2 ke 8.9, Pest 5.3 ke 5.5. `composer audit`: tidak ada celah.
+- **Toko.** Axios 1.20 ke 1.23, React Router 8.5.0 ke 8.5.5, Vite 8.3 ke 8.4, follow-redirects 1.16.3. `npm audit`: 0.
+- **Panel.** Vite 8.3 ke 8.4, ws 8.23.4, es-toolkit 1.54. `npm audit`: 0.
+- **Cara.** Diuji dulu di salinan terpisah, lalu versi yang sama dipasang di folder asli. `package.json` dan `composer.json` tidak berubah, hanya berkas penguncinya.
+- **Lulus.** Di salinan dan di folder asli: 420 dari 420 tes Laravel dan tes alur belanja. Build kedua aplikasi berhasil, dan gaya kode lulus dengan Pint yang baru.
+- **Kecepatan.** JavaScript yang dimuat beranda naik 2%, dari 126,0 ke 128,5 kB setelah gzip, sekarang satu berkas, bukan empat. CSS sama persis. Waktu muat tidak diukur ulang.
+- **Perlu dilakukan pengguna.** Matikan lalu nyalakan lagi server toko (port 5183), karena yang sedang berjalan masih memakai Vite lama. Setelah itu folder sisa `react-larashop/node_modules/@rolldown/.binding-win32-x64-msvc-*` boleh dihapus.
 
 ### 30 Desember 2026 · Langkah 7 di-commit, log harian, dan tes alur belanja
 
