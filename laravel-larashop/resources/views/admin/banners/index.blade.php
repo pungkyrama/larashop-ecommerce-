@@ -1,5 +1,5 @@
 <x-layouts.admin title="Banner">
-    <x-page-header title="Banner" description="Slide promosi di halaman beranda aplikasi toko.">
+    <x-page-header title="Banner" description="Slide selebar layar di beranda toko. Kategori pada slide pertama juga tampil paling depan di beranda.">
         <x-slot:actions>
             <a href="{{ route('admin.banners.create') }}" class="btn btn-primary"><i data-lucide="plus" class="size-4"></i> Tambah Banner</a>
         </x-slot:actions>
@@ -8,7 +8,7 @@
     <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
         @forelse ($banners as $banner)
             <div class="card overflow-hidden">
-                <img src="{{ $banner->image_url }}" alt="" class="aspect-[16/7] w-full object-cover">
+                <img src="{{ $banner->image_url }}" alt="" class="aspect-video w-full object-cover">
                 <div class="space-y-3 p-5">
                     <div class="flex items-start justify-between gap-3">
                         <div>

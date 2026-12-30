@@ -42,7 +42,7 @@ export default function WishlistButton({ product, onChange, className = '' }) {
       aria-label={`Favorit: ${product.name}`}
       className={`grid size-11 shrink-0 place-items-center rounded-full transition disabled:opacity-60 ${className}`}
     >
-      <Heart className={`size-5 ${active ? 'fill-rose-500 text-rose-500' : ''}`} />
+      <Heart className={`size-5 ${active ? 'fill-brand text-brand' : ''}`} />
     </button>
   )
 }

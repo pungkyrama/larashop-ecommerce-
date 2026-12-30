@@ -1,6 +1,6 @@
 @props(['symbol' => false, 'variant' => null])
 
-{{-- variant "negative" untuk latar hijau tua, selain itu untuk latar terang --}}
+{{-- variant "negative" untuk latar gelap, selain itu untuk latar terang --}}
 @php
     $file = ($symbol ? 'symbol' : 'larashop').($variant === 'negative' ? '-negative' : '');
 @endphp

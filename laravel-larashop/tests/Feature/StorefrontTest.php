@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Banner;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
@@ -207,4 +208,60 @@ test('missing store build gives a clear message', function () {
     config(['shop.storefront_index' => base_path('tidak-ada.html')]);
 
     $this->get('/toko')->assertServiceUnavailable();
+});
+
+test('home page contains the first banner photo and the same banners as the API', function () {
+    Banner::create(['title' => 'Kedua', 'image' => 'banners/dua.webp', 'sort_order' => 2, 'is_active' => true]);
+    Banner::create(['title' => '</script><script>alert(1)', 'image' => 'banners/satu.webp', 'link' => '/products?category=elektronik', 'sort_order' => 1, 'is_active' => true]);
+    Banner::create(['title' => 'Mati', 'image' => 'banners/mati.webp', 'sort_order' => 0, 'is_active' => false]);
+
+    $html = $this->get('/toko')->assertOk()
+        ->assertSee('<div id="root"><div class="hero">', false)
+        ->assertSee('banners/satu.webp" alt="" fetchpriority="high"', false)
+        ->assertDontSee('<script>alert(1)', false)
+        ->assertDontSee('mati.webp')
+        ->getContent();
+
+    preg_match("~window\.storeBanners = JSON\.parse\('(.*?)'\)~", $html, $match);
+    $banners = json_decode(json_decode('"'.$match[1].'"'), true, flags: JSON_THROW_ON_ERROR);
+    expect($banners)->toBe($this->getJson('/api/v1/banners')->json());
+});
+
+test('home page shows the slide text and one product of its category before JavaScript', function () {
+    $category = Category::factory()->create(['name' => 'Olahraga', 'slug' => 'olahraga']);
+    Banner::create(['title' => 'Siap Bergerak', 'subtitle' => 'Untuk setiap hari', 'image' => 'banners/satu.webp', 'link' => '/products?category=olahraga', 'sort_order' => 1, 'is_active' => true]);
+    $product = fn (array $data) => Product::factory()->create(['category_id' => $category->id, 'is_featured' => true, 'stock' => 5, ...$data]);
+    $product(['name' => 'Matras Lama', 'created_at' => now()->subDays(2)]);
+    $product(['name' => 'Raket Karbon', 'slug' => 'raket-karbon', 'price' => 125000, 'created_at' => now()->subDay()]);
+    $product(['name' => 'Bola Habis', 'stock' => 0]);
+    $product(['name' => 'Sepeda Nonaktif', 'is_active' => false]);
+    $product(['name' => 'Bukan Unggulan', 'is_featured' => false]);
+
+    $this->getJson('/api/v1/banners')->assertOk()
+        ->assertJsonPath('data.0.category', ['name' => 'Olahraga', 'slug' => 'olahraga'])
+        ->assertJsonPath('data.0.product.slug', 'raket-karbon')
+        ->assertJsonPath('data.0.product.has_variants', false);
+
+    $this->get('/toko')->assertOk()->assertSeeInOrder(['Olahraga', 'Siap Bergerak', 'Untuk setiap hari', 'href="/products/raket-karbon"', 'Rp 125.000'], false)
+        ->assertDontSee('Matras Lama')->assertDontSee('Bola Habis')->assertDontSee('Sepeda Nonaktif')->assertDontSee('Bukan Unggulan');
+});
+
+test('banner without a category link has no product', function (?string $link) {
+    Category::factory()->create(['slug' => 'mati', 'is_active' => false]);
+    Banner::create(['title' => 'Promo', 'image' => 'banners/satu.webp', 'link' => $link, 'sort_order' => 1, 'is_active' => true]);
+
+    $this->getJson('/api/v1/banners')->assertOk()->assertJsonPath('data.0.category', null)->assertJsonPath('data.0.product', null);
+    $this->get('/toko')->assertOk()->assertSee('Promo');
+})->with([null, '/products', '/products?category[]=a', '/products?category=mati', '/products?category=tidak-ada']);
+
+test('home page still opens when there is no banner', function () {
+    $this->get('/toko')->assertOk()
+        ->assertDontSee('class="hero"', false)
+        ->assertSee('window.storeBanners', false);
+});
+
+test('only the home page carries banners', function () {
+    Banner::create(['title' => 'Promo', 'image' => 'banners/satu.webp', 'sort_order' => 1, 'is_active' => true]);
+
+    $this->get('/toko/products')->assertOk()->assertSee('<div id="root"></div>', false)->assertDontSee('storeBanners');
 });

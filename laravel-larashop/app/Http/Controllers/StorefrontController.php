@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Api\V1\CatalogController;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
@@ -24,6 +25,10 @@ class StorefrontController extends Controller
         $head = view('storefront.head', $page)->render();
         $html = preg_replace_callback('~<title>.*?</title>~s', fn () => $head, file_get_contents($index), 1);
 
+        if ($path === '') {
+            $html = str_replace('<div id="root">', '<div id="root">'.$this->hero(), $html);
+        }
+
         return response($html, $page['status']);
     }
 
@@ -34,6 +39,16 @@ class StorefrontController extends Controller
         abort_unless($photo !== null, 404);
 
         return response($photo, 200, ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'public, max-age=86400']);
+    }
+
+    /**
+     * Isinya sama persis dengan jawaban /api/v1/banners, jadi toko tidak perlu memintanya lagi.
+     */
+    private function hero(): string
+    {
+        $banners = app(CatalogController::class)->banners()->getData(true)['data'];
+
+        return trim(view('storefront.hero', ['banners' => $banners])->render());
     }
 
     public function sitemap(): Response

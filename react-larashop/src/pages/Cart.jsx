@@ -23,7 +23,7 @@ export default function Cart() {
 
   if (cartError) {
     return (
-      <div className="container-page py-8">
+      <div className="container-page pt-2 pb-8 md:pt-4">
         <ErrorState title="Keranjang gagal dimuat" error={cartError} onRetry={refreshCart} />
       </div>
     )
@@ -33,8 +33,8 @@ export default function Cart() {
   const hasIssue = cart.items.some((item) => item.issue)
 
   return (
-    <div className="container-page py-8">
-      <h1 className="mb-8 text-2xl font-bold tracking-tight sm:text-3xl">Keranjang Belanja</h1>
+    <div className="container-page pt-2 pb-8 md:pt-4">
+      <h1 className="section-title mb-8">Keranjang Belanja</h1>
 
       {mergeError && (
         <Notice className="mb-6 flex flex-wrap items-center justify-between gap-3">

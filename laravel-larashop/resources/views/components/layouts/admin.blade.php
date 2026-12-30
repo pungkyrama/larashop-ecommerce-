@@ -18,7 +18,7 @@
 
     {{-- ================= SIDEBAR ================= --}}
     {{-- visibility hanya dianimasikan saat menutup. Jika ikut saat membuka, tombol di dalamnya belum bisa difokus. --}}
-    <aside id="sidebar" aria-label="Menu panel" class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-brand text-white transition-[translate,visibility] duration-200 motion-reduce:transition-none max-lg:invisible max-lg:-translate-x-full max-lg:data-open:visible max-lg:data-open:translate-x-0 max-lg:data-open:transition-[translate] lg:mini:w-18">
+    <aside id="sidebar" aria-label="Menu panel" class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-night text-white transition-[translate,visibility] duration-200 motion-reduce:transition-none max-lg:invisible max-lg:-translate-x-full max-lg:data-open:visible max-lg:data-open:translate-x-0 max-lg:data-open:transition-[translate] lg:mini:w-18">
         <div class="flex h-16 shrink-0 items-center gap-2 border-b border-white/10 px-5 lg:mini:justify-center lg:mini:px-0">
             <a href="{{ route('admin.dashboard') }}" class="rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold">
                 <x-logo variant="negative" class="h-8 lg:mini:hidden" />
@@ -30,7 +30,7 @@
             </button>
         </div>
 
-        <nav aria-label="Utama" class="flex-1 space-y-6 overflow-x-hidden overflow-y-auto px-3 py-6 text-sm lg:mini:space-y-3">
+        <nav aria-label="Utama" class="flex-1 space-y-6 overflow-x-hidden overflow-y-auto [scrollbar-color:rgb(255_255_255/0.25)_transparent] [scrollbar-width:thin] px-3 py-6 text-sm lg:mini:space-y-3">
             <div class="space-y-1">
                 <x-sidebar-link :href="route('admin.dashboard')" icon="layout-dashboard" :active="request()->routeIs('admin.dashboard')">Dashboard</x-sidebar-link>
             </div>

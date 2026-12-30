@@ -11,7 +11,7 @@
 
         <x-form.input name="title" label="Judul" :value="$banner->title" required />
         <x-form.input name="subtitle" label="Sub Judul" :value="$banner->subtitle" />
-        <x-form.file name="image" label="Gambar Banner" :current="$banner->exists ? $banner->image_url : null" hint="Rasio 16:6 disarankan. Maks 4 MB." />
+        <x-form.file name="image" label="Gambar Banner" :current="$banner->exists ? $banner->image_url : null" hint="Tampil selebar layar di beranda. Pakai foto mendatar 1920 × 1080, di bawah 300 kB supaya cepat (maks 4 MB). Letakkan objeknya di sisi kanan, karena tulisan ada di kiri dan ponsel hanya menampilkan bagian kanan foto." />
         <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <x-form.input name="link" label="Link Tujuan" :value="$banner->link" placeholder="/products?category=elektronik" />
             <x-form.input name="sort_order" type="number" label="Urutan" :value="$banner->sort_order" min="0" required />

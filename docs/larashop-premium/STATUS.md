@@ -2,7 +2,7 @@
 
 [Panduan](README.md) · [Rencana eksekusi](08-rencana-eksekusi.md) · [Data dummy](09-data-dummy.md)
 
-**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Langkah 3 selesai: database asli berisi 75 produk baru dan data contohnya, dan kodenya di-commit ke branch yang sama. Langkah 4 selesai, teruji di salinan database, dan di-commit ke branch yang sama. Langkah 5 selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Bagian pertama langkah 7, foto kecil kategori dan koleksi, selesai, teruji, dan di-commit ke branch yang sama. Percepatan pemuatan toko selesai, teruji, dan di-commit ke branch yang sama. SEO (judul, deskripsi, peta situs, pratinjau tautan) selesai, teruji, dan di-commit ke branch yang sama. Varian produk (bagian pertama langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Ongkir simulasi (bagian kedua langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Pembayaran Midtrans mode uji (bagian ketiga langkah 6) selesai, teruji dengan Midtrans tiruan, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Retur (bagian terakhir langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama.
+**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Langkah 3 selesai: database asli berisi 75 produk baru dan data contohnya, dan kodenya di-commit ke branch yang sama. Langkah 4 selesai, teruji di salinan database, dan di-commit ke branch yang sama. Langkah 5 selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Bagian pertama langkah 7, foto kecil kategori dan koleksi, selesai, teruji, dan di-commit ke branch yang sama. Percepatan pemuatan toko selesai, teruji, dan di-commit ke branch yang sama. SEO (judul, deskripsi, peta situs, pratinjau tautan) selesai, teruji, dan di-commit ke branch yang sama. Varian produk (bagian pertama langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Ongkir simulasi (bagian kedua langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Pembayaran Midtrans mode uji (bagian ketiga langkah 6) selesai, teruji dengan Midtrans tiruan, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Tampilan Anggur Lembut (K-15) untuk toko, akun pelanggan, dan panel selesai, teruji, dan di-commit ke branch yang sama. Foto banner di toko asli sudah diganti. Retur (bagian terakhir langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama.
 
 ## Aturan pencatatan
 
@@ -46,9 +46,19 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | K-12 | Setiap pekerjaan dicatat | **Disetujui pengguna** | Berlaku sekarang |
 | K-13 | Tenggat baru setelah bukti transfer ditolak | **Menunggu konfirmasi.** Sementara sama dengan tenggat awal, 24 jam sejak ditolak | Pertahankan |
 | K-14 | Sumber foto tambahan (Pexels) | **Tidak diperlukan lagi**, karena 75 foto produk sudah lengkap dari Wikimedia Commons | — |
-| K-15 | Tampilan toko dirombak | **Diminta pengguna** pada 30 Desember 2026. Hero selebar layar seperti proyek TIKETING SISTEM, berkesan modern, fleksibel, menyenangkan, dan mewah. **Hijau zamrud ditolak sebagai warna utama**, dan tema usahawan dihapus. Sasaran utamanya pembeli wanita. Warna belum dipilih | Usulan: [Anggur Lembut](bukti/tampilan/warna-4-anggur-lembut.jpg). Alternatif: [Rubi dan Emas](bukti/tampilan/warna-1-rubi-emas.jpg), [Ungu dan Emas](bukti/tampilan/warna-2-ungu-emas.jpg), [Onyx dan Fuchsia](bukti/tampilan/warna-3-onyx-fuchsia.jpg) |
+| K-15 | Tampilan toko dirombak | **Disetujui pengguna** pada 30 Desember 2026: Anggur Lembut (`#2A1418`, `#8C2F48`, `#EFBF82`, `#FAF1EA`) dengan hero selebar layar, untuk toko, akun pelanggan, dan panel admin. Sasaran utamanya pembeli wanita. Hijau zamrud ditolak dan tema usahawan dihapus | Selesai, teruji, dan di-commit ke branch lokal `tahap-1-kecepatan`. Lihat [toko](bukti/tampilan/toko-anggur-lembut.jpg) dan [panel](bukti/tampilan/panel-anggur-lembut.jpg). Foto banner di toko asli sudah diganti atas izin pengguna |
 
 ## Catatan kerja
+
+### 30 Desember 2026 · Foto banner toko asli diganti, tampilan Anggur Lembut di-commit
+
+- **Izin.** Pengguna menyetujui penggantian empat foto banner dan urutannya di toko asli, pembuatan ulang salinan kecil banner dan kategori, dan commit lokal tanpa push.
+- **Cadangan.** `LARASHOP-cadangan/banner-sebelum-anggur-lembut-20261230-153954` berisi `banners.sql` (tabel `banners`), folder `banners`, dan folder `small`. Salinan fotonya dibandingkan dan sama persis. Pemulihannya belum dicoba.
+- **Database `larashop`.** Hanya kolom `image` dan `sort_order` pada empat baris `banners`. Urutan baru: Fashion Wanita, Rumah Tangga, Olahraga, Spare Part Motor. Judul, tulisan, dan tautannya tidak berubah.
+- **Foto.** `banners/{kategori}.webp` 1920 × 1080. Dua belas salinan kecil dibuat ulang. Foto lama `banner-1` sampai `banner-4` dihapus dari toko setelah dicadangkan.
+- **Bukti.** Toko di port 5183 dibuka di 1366 dan 390 px: foto dan urutan benar, tidak ada galat, tidak melebar. Tes penuh di atas kode gabungan dengan retur: 403 dari 403 lulus. Aset panel dan toko dibangun ulang.
+- **Belum diperiksa.** Kontras di halaman retur yang baru, serta Safari, Firefox, dan ponsel sungguhan.
+- **Commit.** Lokal di `tahap-1-kecepatan`, tanpa push.
 
 ### 30 Desember 2026 · Retur dipasang di toko asli
 
@@ -73,6 +83,28 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 - **Belum diuji.** Safari, Firefox, ponsel sungguhan, dan pengiriman email ke kotak masuk yang sebenarnya.
 - **Belum dikerjakan.** Resi pengiriman balik, tukar barang, dan pengembalian dana otomatis lewat Midtrans. Kuota kupon tidak kembali karena retur.
 - **Berikutnya.** Menunggu izin pengguna: cadangan baru, migrasi database asli, pemasangan kode, lalu commit lokal bersama akun demo.
+
+### 30 Desember 2026 · Tampilan Anggur Lembut selesai diuji
+
+- **Kecepatan beranda di ponsel** (simulasi 1,6 Mbps dan prosesor 4x lebih lambat, versi lama dan baru bergantian, 3 putaran, nilai tengah):
+
+| | Lama | Baru |
+|---|---|---|
+| Tampil pertama | 2,71 detik | 1,39 detik |
+| Foto utama (LCP) | 3,12 detik | 1,65 detik |
+| Harga pertama terlihat | 3,05 detik | 1,33 detik |
+| Siap diklik | 2,46 detik | 2,57 detik, masih dalam rentang goyangan |
+| Pergeseran tampilan (CLS) | 0,021 | 0,000 |
+
+- **Perbaikan setelah pengukuran pertama.** Versi awal memperlambat harga sekitar 0,5 detik, karena foto hero berebut unduhan dengan JavaScript. Kini tulisan slide dan satu kartu produk ikut ditulis di HTML. `GET /banners` membawa `category` dan `product`, jadi pilihan produknya hanya ditentukan di server. Foto slide lain baru diunduh setelah 2,5 detik.
+- **Cacat yang ditemukan dan dibetulkan.** Tulisan tombol di email tidak terlihat karena sewarna dengan latarnya. Usap ke kanan di ponsel terbaca sebagai "kembali". Beberapa teks abu-abu dan bintang ulasan kurang kontras.
+- **Foto banner.** Salinan ponsel 34–64 kB, foto besar 101–134 kB. Gambar pratinjau tautan (`public/share.png`) sudah digambar ulang.
+- **Lulus.** Seluruh tes Laravel: 359 dari 361 saat dijalankan penuh. Dua yang gagal adalah tes email baru yang keliru ditulis, sudah dibetulkan dan lulus saat diulang. Uji browser hero, navigasi, katalog, detail, keranjang tamu, masuk, checkout, favorit, dan judul halaman lulus. Kontras minimal 4,5:1 lulus di 36 tampilan toko dan 22 halaman panel, di luar tulisan di atas foto hero. Tampilan sebelum dan sesudah JavaScript sama persis di 390, 768, 1366, dan 1920 px.
+- **Uji lama yang disesuaikan.** Beberapa langkah memakai hero lama atau produk yang kini bervarian. Yang diubah hanya langkah ujinya.
+- **Belum diuji.** Safari, Firefox, dan ponsel sungguhan. Hasil ukur di atas adalah simulasi di laptop.
+- **Toko asli.** `public/build` dan `react-larashop/dist` sudah dibangun ulang. Database dan foto banner belum diubah, jadi hero di sana masih memakai foto lama 1600 × 600. Menunggu izin pengguna.
+- **Area uji.** Database `larashop_uji_l2` dan `larashop_uji_l3` sudah dihapus.
+- **Commit.** Belum, menunggu izin pengguna.
 
 ### 30 Desember 2026 · Akun demo terisi sekali klik di halaman masuk
 
@@ -114,6 +146,18 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 - **Belum diuji.** Midtrans Sandbox yang sebenarnya, karena kuncinya belum diisi di `.env`.
 - **Kendala.** Midtrans tidak bisa mengirim notifikasi ke localhost. Status ditanyakan saat pembeli membuka pesanan, menekan "Cek status", dan setelah tenggat habis (butuh queue worker).
 - **Berikutnya.** Lihat entri di atas.
+
+### 30 Desember 2026 · Tampilan Anggur Lembut dipasang (belum selesai diuji)
+
+- **Izin.** Pengguna menyetujui perubahan kode tampilan toko, akun pelanggan, dan panel admin, tanpa commit. Beranda baru tidak boleh lebih lambat daripada yang lama.
+- **Toko.** Warna baru diatur lewat token di `src/index.css`, termasuk abu-abu dan merah galat yang disesuaikan. Font judul kini Plus Jakarta Sans (9,6 kB, sebelumnya 38 kB). Beranda memakai `components/Hero.jsx`: slide dari banner panel admin, putar otomatis 7 detik, tombol jeda, panah, usap, dan keyboard. Kategori pada slide pertama tampil paling depan. Jarak atas semua halaman disamakan.
+- **Laravel.** `/toko` menulis foto slide pertama dan isi banner langsung di HTML (`storefront/hero.blade.php`). Salinan kecil banner kini potongan tegak 9:16 untuk ponsel, dan salinan kategori 240 px. Panel, logo, ikon, avatar, dan email (`resources/views/mail/larashop.css`) ikut berganti warna.
+- **Foto contoh.** `database/seeders/assets/banners` kini berisi empat foto 1920 × 1080 bernama sesuai kategori. Slide pembuka memakai selendang sutra berwarna anggur dan emas. Sumbernya ada di `data/sumber-foto.csv`.
+- **Lulus.** 61 tes Laravel yang terkait (foto kecil, HTML toko, logo, data contoh). Uji hero di browser lulus, dijalankan sebelum foto selendang dipasang: foto sesuai layar, ukuran tetap 320–1920 px, putar otomatis, jeda, usap, keyboard, kurangi gerak, tanpa banner, dan foto gagal dimuat.
+- **Belum diuji.** Kecepatan lama dan baru, seluruh tes Laravel, uji browser lama (`e2e3`–`e2e7`, sebagian perlu disesuaikan dengan beranda baru), tampilan email, dan kontras semua halaman.
+- **Belum dikerjakan.** `public/share.png` masih hijau. Bagian identitas di dokumen 03 masih menyebut warna dan font lama. Foto handuk 310 kB (131 kB di ponsel), di atas sasaran 80 kB untuk ponsel.
+- **Toko asli.** Database dan foto belum diubah, jadi hero di sana masih memakai foto lama 1600 × 600 dengan urutan lama. Aset panel di `public/build` sudah dibangun ulang, `react-larashop/dist` belum.
+- **Area uji.** Database `larashop_uji_l2` masih ada dan boleh dihapus setelah pengujian selesai.
 
 ### 30 Desember 2026 · Ongkir dipasang di database asli, folder cadangan masuk proyek
 

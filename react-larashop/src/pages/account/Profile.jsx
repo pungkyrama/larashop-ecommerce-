@@ -62,9 +62,9 @@ export default function Profile() {
   })
 
   return (
-    <div className="container-page max-w-5xl py-8">
+    <div className="container-page max-w-5xl pt-2 pb-8 md:pt-4">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Profil Saya</h1>
+        <h1 className="section-title">Profil Saya</h1>
         <Link to="/account/addresses" className="btn btn-secondary">Kelola Alamat</Link>
       </div>
 

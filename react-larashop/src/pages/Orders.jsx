@@ -27,10 +27,10 @@ export default function Orders() {
   const orders = data?.data
 
   return (
-    <div className="container-page py-8">
-      <h1 className="mb-6 text-2xl font-bold tracking-tight sm:text-3xl">Pesanan Saya</h1>
+    <div className="container-page pt-2 pb-8 md:pt-4">
+      <h1 className="section-title mb-6">Pesanan Saya</h1>
 
-      <div className="mb-6 flex gap-2 overflow-x-auto pb-1">
+      <div className="no-scrollbar -mx-1 mb-5 flex gap-2 overflow-x-auto p-1">
         {tabs.map((tab) => (
           <button
             key={tab.value}

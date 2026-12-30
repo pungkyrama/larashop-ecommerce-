@@ -98,7 +98,7 @@ class CatalogSeeder extends Seeder
         return [
             ...array_map(fn (array $row) => "products/{$row['slug']}.webp", self::rows()),
             ...array_map(fn (string $name) => 'categories/'.Str::slug($name).'.webp', array_keys(self::CATEGORIES)),
-            ...array_map(fn (int $number) => "banners/banner-{$number}.webp", range(1, 4)),
+            ...array_map(fn (array $banner) => "banners/{$banner['category']}.webp", BannerSeeder::BANNERS),
         ];
     }
 

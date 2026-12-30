@@ -44,7 +44,7 @@ export default function Addresses() {
 
   if (error) {
     return (
-      <div className="container-page max-w-4xl py-8">
+      <div className="container-page max-w-4xl pt-2 pb-8 md:pt-4">
         <ErrorState title="Alamat gagal dimuat" error={error} onRetry={loadAddresses} />
       </div>
     )
@@ -54,9 +54,9 @@ export default function Addresses() {
   const addresses = data.data
 
   return (
-    <div className="container-page max-w-4xl py-8">
+    <div className="container-page max-w-4xl pt-2 pb-8 md:pt-4">
       <div className="mb-8 flex items-center justify-between">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Alamat Saya</h1>
+        <h1 className="section-title">Alamat Saya</h1>
         {!editing && (
           <button onClick={() => setEditing('new')} className="btn btn-primary"><Plus className="size-4" /> Tambah Alamat</button>
         )}

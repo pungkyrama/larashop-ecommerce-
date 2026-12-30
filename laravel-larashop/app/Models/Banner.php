@@ -24,6 +24,16 @@ class Banner extends Model
         $query->where('is_active', true);
     }
 
+    /** Kategori yang dituju tautannya, misalnya "olahraga" dari /products?category=olahraga. */
+    protected function categorySlug(): Attribute
+    {
+        return Attribute::get(function () {
+            parse_str((string) parse_url((string) $this->link, PHP_URL_QUERY), $query);
+
+            return is_string($query['category'] ?? null) ? $query['category'] : null;
+        });
+    }
+
     protected function imageUrl(): Attribute
     {
         return Attribute::get(fn () => str_starts_with($this->image, 'http')

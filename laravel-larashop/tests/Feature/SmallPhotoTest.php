@@ -36,14 +36,14 @@ function jpegWithOrientation(int $width, int $height, int $orientation): string
     return substr($jpeg, 0, 2)."\xFF\xE1".pack('n', strlen($tiff) + 8)."Exif\0\0".$tiff.substr($jpeg, 2);
 }
 
-test('an uploaded banner gets a small copy that follows the banner', function () {
+test('an uploaded banner gets an upright phone copy that follows the banner', function () {
     $data = ['title' => 'Promo', 'sort_order' => 1, 'is_active' => 1];
 
-    $this->post(route('admin.banners.store'), [...$data, 'image' => UploadedFile::fake()->image('a.jpg', 1600, 600)])->assertRedirect(route('admin.banners.index'));
+    $this->post(route('admin.banners.store'), [...$data, 'image' => UploadedFile::fake()->image('a.jpg', 1920, 1080)])->assertRedirect(route('admin.banners.index'));
 
     $banner = Banner::first();
     $first = SmallPhoto::path($banner->image);
-    expect(photoSize($first))->toBe([960, 360]);
+    expect(photoSize($first))->toBe([608, 1080]);
     expect($this->getJson('/api/v1/banners')->json('data.0.image_small_url'))->toBe($this->disk->url($first));
 
     $this->put(route('admin.banners.update', $banner), [...$data, 'image' => UploadedFile::fake()->image('b.png', 1200, 450)])->assertRedirect(route('admin.banners.index'));
@@ -57,11 +57,24 @@ test('an uploaded banner gets a small copy that follows the banner', function ()
     expect($this->disk->allFiles())->toBe([]);
 });
 
+test('the phone copy of a large banner is 720 pixels wide and shows the right side of the photo', function () {
+    $image = imagecreatetruecolor(3200, 1800);
+    imagefilledrectangle($image, 2000, 0, 2400, 1800, imagecolorallocate($image, 255, 0, 0));
+    ob_start();
+    imagejpeg($image);
+    $this->disk->put('banners/lebar.jpg', ob_get_clean());
+    SmallPhoto::make('banners/lebar.jpg');
+
+    expect(photoSize('small/banners/lebar.webp'))->toBe([720, 1279]);
+    $small = imagecreatefromstring($this->disk->get('small/banners/lebar.webp'));
+    expect(imagecolorsforindex($small, imagecolorat($small, 360, 640))['red'])->toBeGreaterThan(200);
+});
+
 test('an uploaded category photo gets a small copy', function () {
     $this->post(route('admin.categories.store'), ['name' => 'Taman', 'is_active' => 1, 'image' => UploadedFile::fake()->image('a.png', 400, 400)])->assertRedirect(route('admin.categories.index'));
 
     $small = SmallPhoto::path(Category::first()->image);
-    expect(photoSize($small))->toBe([120, 120]);
+    expect(photoSize($small))->toBe([240, 240]);
     expect($this->getJson('/api/v1/categories')->json('data.0.image_small_url'))->toBe($this->disk->url($small));
 });
 
@@ -84,7 +97,7 @@ test('the original photo is used when there is no small copy', function () {
 test('phone photos are turned upright and transparency is kept', function () {
     $this->disk->put('banners/ponsel.jpg', jpegWithOrientation(2000, 1000, 6));
     SmallPhoto::make('banners/ponsel.jpg');
-    expect(photoSize('small/banners/ponsel.webp'))->toBe([960, 1920]);
+    expect(photoSize('small/banners/ponsel.webp'))->toBe([720, 1440]);
 
     $image = imagecreatetruecolor(400, 400);
     imagesavealpha($image, true);

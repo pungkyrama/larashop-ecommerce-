@@ -9,14 +9,14 @@ export default function ProductCard({ product, onWishlistChange }) {
 
   return (
     <article className="group relative">
-      <div className="relative aspect-square overflow-hidden rounded-2xl bg-white">
+      <div className="relative aspect-square overflow-hidden rounded-2xl bg-ivory">
         <img
           src={product.thumbnail_url}
           alt=""
           width="800"
           height="800"
           loading="lazy"
-          className={`size-full object-cover transition duration-300 group-hover:scale-103 ${soldOut ? 'opacity-60' : ''}`}
+          className={`size-full object-cover mix-blend-multiply transition duration-300 group-hover:scale-103 ${soldOut ? 'opacity-60' : ''}`}
         />
         {soldOut && <span className="absolute bottom-3 left-3 rounded-full bg-ink px-2.5 py-1 text-xs font-medium text-white">Stok habis</span>}
         <WishlistButton product={product} onChange={onWishlistChange} className="absolute top-2 right-2 z-10 bg-white text-ink shadow-sm hover:bg-ivory" />

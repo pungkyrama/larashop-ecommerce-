@@ -111,4 +111,17 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Tema Email
+    |--------------------------------------------------------------------------
+    |
+    | Warna email ada di resources/views/mail/larashop.css.
+    |
+    */
+
+    'markdown' => [
+        'theme' => 'larashop',
+    ],
+
 ];

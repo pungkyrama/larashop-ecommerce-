@@ -274,7 +274,7 @@ function CategoryTabs({ categories }) {
       >
         <img src={active.image_url} alt="" width="400" height="400" className="aspect-square w-full rounded-2xl bg-white/5 object-cover max-lg:aspect-video" />
         <div>
-          <p className="text-2xl font-bold tracking-tight lg:text-3xl">{active.name}</p>
+          <p className="font-display text-2xl font-bold tracking-tight lg:text-3xl">{active.name}</p>
           <p className="mt-2 text-ivory/80">{active.description}</p>
           <Link to={url} className="nav-cta mt-5">
             Lihat {active.products_count} produk <ArrowRight className="size-4" />
@@ -348,7 +348,7 @@ function SearchPanel({ open }) {
             setActive(-1)
           }}
           onKeyDown={handleKeyDown}
-          className="h-12 min-w-0 flex-1 rounded-full bg-ivory px-5 text-base text-ink placeholder:text-ink/60"
+          className="h-12 min-w-0 flex-1 rounded-full bg-ivory px-5 text-base text-ink placeholder:text-ink/70"
         />
         <button className="nav-cta h-12">Cari</button>
       </div>

@@ -17,7 +17,7 @@ class SmallPhoto
     /**
      * Lebar dalam piksel per folder, cukup tajam untuk layar ponsel yang rapat.
      */
-    private const WIDTHS = ['categories' => 120, 'banners' => 960];
+    private const WIDTHS = ['categories' => 240, 'banners' => 720];
 
     /**
      * Foto yang lebih besar dilewati karena bisa menghabiskan memori server.
@@ -41,7 +41,8 @@ class SmallPhoto
      */
     public static function make(string $path): bool
     {
-        $width = self::WIDTHS[Str::before($path, '/')] ?? null;
+        $folder = Str::before($path, '/');
+        $width = self::WIDTHS[$folder] ?? null;
         $contents = $width ? Storage::disk('public')->get($path) : null;
         $size = $contents ? @getimagesizefromstring($contents) : false;
         $image = $size && $size[0] > $width ? self::open($contents, $size) : null;
@@ -50,8 +51,11 @@ class SmallPhoto
             return false;
         }
 
+        // Foto hero tertutup lapisan gelap, jadi mutunya boleh lebih rendah
+        [$image, $quality] = $folder === 'banners' ? [self::portrait($image), 55] : [$image, 78];
+
         ob_start();
-        imagewebp(self::resize($image, $width), null, 78);
+        imagewebp(self::resize($image, min($width, imagesx($image))), null, $quality);
 
         return Storage::disk('public')->put(self::path($path), ob_get_clean());
     }
@@ -100,6 +104,23 @@ class SmallPhoto
         }
 
         return $size[2] === IMAGETYPE_JPEG ? self::upright($image, $contents) : $image;
+    }
+
+    /**
+     * Potongan tegak 9:16 untuk hero di ponsel. Pada layar lebar tulisan ada di kiri,
+     * jadi objek foto diharapkan di kanan dan potongannya diambil agak ke kanan.
+     */
+    private static function portrait(GdImage $image): GdImage
+    {
+        $height = imagesy($image);
+        $width = min(imagesx($image), (int) round($height * 9 / 16));
+
+        return imagecrop($image, [
+            'x' => (int) round((imagesx($image) - $width) * 0.7),
+            'y' => 0,
+            'width' => $width,
+            'height' => $height,
+        ]);
     }
 
     private static function resize(GdImage $image, int $width): GdImage

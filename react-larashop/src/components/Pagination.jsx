@@ -19,8 +19,8 @@ export default function Pagination({ meta, onChange }) {
           aria-label={`Halaman ${page}`}
           aria-current={page === meta.current_page ? 'page' : undefined}
           onClick={() => onChange(page)}
-          className={`hidden size-11 rounded-xl text-sm font-semibold transition sm:block ${
-            page === meta.current_page ? 'bg-brand text-white' : 'text-ink/70 hover:bg-white'
+          className={`hidden size-11 rounded-full text-sm font-semibold transition sm:block ${
+            page === meta.current_page ? 'bg-brand text-white' : 'text-ink/70 hover:bg-brand/8'
           }`}
         >
           {page}

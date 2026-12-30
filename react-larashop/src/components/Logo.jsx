@@ -1,4 +1,4 @@
-// variant "negative" untuk latar hijau tua, selain itu untuk latar terang
+// variant "negative" untuk latar gelap, selain itu untuk latar terang
 export default function Logo({ symbol = false, variant, alt = 'LaraShop', className = '' }) {
   const file = `${symbol ? 'symbol' : 'larashop'}${variant === 'negative' ? '-negative' : ''}`
 

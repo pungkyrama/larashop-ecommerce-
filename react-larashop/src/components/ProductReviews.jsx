@@ -51,7 +51,7 @@ export default function ProductReviews({ slug, canReview, onReviewed }) {
 
   return (
     <section id="reviews" className="card p-5 sm:p-6">
-      <h2 className="text-lg font-semibold">Ulasan Pembeli {meta && <span className="text-ink/60">({meta.total})</span>}</h2>
+      <h2 className="text-lg font-semibold">Ulasan Pembeli {meta && <span className="text-ink/70">({meta.total})</span>}</h2>
 
       {canReview && (
         <form onSubmit={handleSubmit} className="mt-5 space-y-3 rounded-xl bg-brand/5 p-4">
@@ -59,7 +59,7 @@ export default function ProductReviews({ slug, canReview, onReviewed }) {
           <div className="flex gap-1">
             {[1, 2, 3, 4, 5].map((star) => (
               <button type="button" key={star} aria-label={`${star} bintang`} aria-pressed={star === form.rating} onClick={() => setForm({ ...form, rating: star })} className="size-11 text-2xl leading-none">
-                <span className={star <= form.rating ? 'text-amber-400' : 'text-ink/25'}>★</span>
+                <span className={star <= form.rating ? 'text-amber-600' : 'text-ink/25'}>★</span>
               </button>
             ))}
           </div>
@@ -86,7 +86,7 @@ export default function ProductReviews({ slug, canReview, onReviewed }) {
               <p className="text-sm font-semibold">{review.user.name}</p>
               <div className="mt-1 flex items-center gap-2">
                 <Rating value={review.rating} size="size-3.5" />
-                <span className="text-xs text-ink/60">{formatDate(review.created_at, false)}</span>
+                <span className="text-xs text-ink/70">{formatDate(review.created_at, false)}</span>
               </div>
               {review.comment && <p className="mt-2 text-sm text-ink/70">{review.comment}</p>}
             </div>

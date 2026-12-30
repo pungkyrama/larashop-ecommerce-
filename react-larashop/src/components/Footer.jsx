@@ -18,7 +18,7 @@ export default function Footer() {
   const { user } = useAuth()
 
   return (
-    <footer className="mt-16 bg-brand text-ivory">
+    <footer className="mt-16 bg-night text-ivory">
       <div className="container-page grid gap-8 py-10 sm:grid-cols-[2fr_1fr_1fr]">
         <div>
           <Logo variant="negative" className="h-9" />

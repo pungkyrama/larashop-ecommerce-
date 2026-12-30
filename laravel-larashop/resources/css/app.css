@@ -8,10 +8,31 @@
 
 @theme {
     /* Warna identitas. Nama yang sama dipakai di src/index.css toko */
-    --color-brand: #153b32;
-    --color-ivory: #faf8f2;
-    --color-gold: #e1c49b;
-    --color-ink: #1c3029;
+    --color-brand: #8c2f48; /* tombol, tautan, pilihan aktif */
+    --color-night: #2a1418; /* hero, navbar, footer, sidebar panel */
+    --color-gold: #efbf82;
+    --color-ivory: #faf1ea;
+    --color-ink: #2e181c;
+
+    /* Abu-abu dan merah bawaan Tailwind dihangatkan supaya serasi. Merah galat dibuat lebih terang dan jingga
+       agar tidak tertukar dengan warna anggur. Isinya sama di toko dan panel. */
+    --color-slate-50: #faf7f5;
+    --color-slate-100: #f4efec;
+    --color-slate-200: #e8e0dc;
+    --color-slate-300: #d6cbc6;
+    --color-slate-400: #a89a95;
+    --color-slate-500: #776863;
+    --color-slate-600: #5a4c48;
+    --color-slate-700: #453936;
+    --color-slate-800: #2f2624;
+    --color-slate-900: #211918;
+    --color-rose-50: #fef2f0;
+    --color-rose-100: #fee3df;
+    --color-rose-200: #fdccc5;
+    --color-rose-500: #ef4a30;
+    --color-rose-600: #d92d12;
+    --color-rose-700: #b3240e;
+    --color-rose-800: #92200f;
 
     --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';

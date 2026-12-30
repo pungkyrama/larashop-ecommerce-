@@ -15,6 +15,7 @@ export default function Layout() {
   const { user } = useAuth()
   const location = useLocation()
   const { pathname } = location
+  const showVerify = user && !user.email_verified
   const [panel, setPanel] = useState(null) // panel navbar yang terbuka: 'menu', 'search', 'account'
   const triggerRef = useRef(null)
   const restoreFocus = useRef(false)
@@ -48,13 +49,14 @@ export default function Layout() {
   }, [panel])
 
   return (
-    <div className="flex min-h-screen flex-col bg-ivory pt-26 pb-18 font-sans text-ink antialiased md:pt-28 md:pb-0">
+    // Foto beranda mulai dari tepi atas layar, di belakang navbar. Halaman lain memberi jarak.
+    <div className={`flex min-h-screen flex-col bg-white pb-18 font-sans text-ink antialiased md:pb-0 ${pathname === '/' && !showVerify ? '' : 'pt-26 md:pt-28'}`}>
       <a href="#konten" className="sr-only z-[70] rounded-lg bg-white px-4 py-2 font-semibold focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Lewati ke konten
       </a>
       <Navbar panel={panel} onOpen={openPanel} onClose={closePanel} />
       <div inert={panel !== null} className="flex flex-1 flex-col">
-        {user && !user.email_verified && <VerifyEmailBanner />}
+        {showVerify && <VerifyEmailBanner />}
         <main id="konten" tabIndex={-1} className="flex-1 outline-none">
           <Suspense fallback={<PageLoader />}>
             <Outlet />

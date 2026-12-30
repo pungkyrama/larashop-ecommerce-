@@ -33,14 +33,16 @@ Sertakan master vektor asli bila tersedia, SVG bersih dengan `viewBox`, PNG tran
 
 | Peran | Nilai awal | Pemakaian |
 |---|---|---|
-| Hijau zamrud | `#153B32` | Latar utama kampanye, navigasi, aksi primer, status terpilih |
-| Ivory | `#FAF8F2` | Latar etalase, area bernapas, CTA di atas hijau |
-| Emas champagne | `#E1C49B` | Detail kecil, simbol atau garis pada bidang gelap. Hindari teks emas kecil di atas ivory. |
-| Karbon | `#1C3029` | Judul, harga dan isi utama pada latar terang |
-| Putih | `#FFFFFF` | Logo negatif, teks di atas hijau dan permukaan admin |
+| Anggur | `#8C2F48` | Tombol utama, tautan, status terpilih |
+| Anggur tua | `#2A1418` | Hero, navbar, footer, sidebar panel |
+| Emas lembut | `#EFBF82` | Tombol utama dan detail di atas bidang gelap. Hindari sebagai teks di atas latar terang. |
+| Ivory | `#FAF1EA` | Latar foto produk dan bidang lembut |
+| Cokelat tinta | `#2E181C` | Judul, harga dan isi utama pada latar terang |
+| Putih | `#FFFFFF` | Latar halaman, kartu dan permukaan admin |
 | Warna status | Tentukan turunan aksesibel untuk sukses, peringatan, informasi dan kesalahan | Selalu sertakan kata atau ikon. Pisahkan status dari warna promosi. |
 
-- **Tipografi.** Uji Playfair Display atau Cormorant Garamond untuk judul kampanye. Pertahankan Inter untuk navigasi, harga dan form. Manrope alternatif bila ada alasan desain. Pilih satu keluarga judul dan satu keluarga isi, batasi ketebalan. Fallback serif dan sans-serif lokal. Hindari teks penting di dalam gambar.
+- **Tipografi.** Plus Jakarta Sans tebal untuk judul, Inter untuk navigasi, harga, isi dan form. Keduanya disimpan di toko sendiri. Logo tetap memakai bentuk huruf aslinya. Hindari teks penting di dalam gambar.
+- **Riwayat.** Warna awal hijau zamrud dan judul Playfair Display diganti atas permintaan pengguna pada 30 Desember 2026 (keputusan K-15 di [STATUS](STATUS.md)).
 - **Skala usulan.** Judul utama 48–64 px desktop dan 28–36 px mobile. Judul bagian 28–36 / 22–26. Isi 16 px dengan jarak baris sekitar 1,5. Label 13–14 px. Nama produk 14–16 px. Harga memiliki tinggi angka stabil dan mudah dipindai. Uji judul panjang serta rupiah jutaan.
 - **Tata letak.** Gunakan satuan jarak 4, 8, 12, 16, 24, 32 dan 48 px. Konten desktop maksimal sekitar 1.280 px, tepi 32 px desktop dan 16 px mobile. Grid daftar produk 2 kolom ponsel, 3 tablet, 4 desktop jika lebar mencukupi. Kurangi kolom bila teks/tombol tidak muat. Foto netral, rasio konsisten, produk tidak terpotong. Gunakan foto editorial hanya untuk kampanye.
 - **Bentuk.** Radius 8–16 px untuk kartu, kontrol dan panel. Navbar mengacu ukuran khusus di bawah. Batasi bayangan pada elemen mengambang. Sediakan ruang putih, hindari bersamaan banyak badge atau animasi.

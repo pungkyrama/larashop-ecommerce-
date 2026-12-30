@@ -73,7 +73,7 @@ function DirectCheckout({ productId, variantId, quantity }) {
     const canFix = ['stock', 'variant'].includes(line.issue.code)
 
     return (
-      <div className="container-page py-8">
+      <div className="container-page pt-2 pb-8 md:pt-4">
         <EmptyState
           icon={ShoppingCart}
           title={line.product?.name ?? 'Barang tidak ditemukan'}
@@ -97,7 +97,7 @@ function CheckoutLoader({ cart, cartError, onRetry, ...formProps }) {
       if (addresses.error) addresses.retry()
     }
     return (
-      <div className="container-page py-8">
+      <div className="container-page pt-2 pb-8 md:pt-4">
         <ErrorState title="Checkout gagal dimuat" error={error} onRetry={retry} />
       </div>
     )
@@ -194,8 +194,8 @@ function CheckoutForm({ cart, direct, onOrdered, onChanged, savedAddresses }) {
   }
 
   return (
-    <div className="container-page py-8">
-      <h1 className="mb-8 text-2xl font-bold tracking-tight sm:text-3xl">Checkout</h1>
+    <div className="container-page pt-2 pb-8 md:pt-4">
+      <h1 className="section-title mb-8">Checkout</h1>
 
       <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
         <div className="min-w-0 space-y-6">
@@ -277,7 +277,7 @@ function CheckoutForm({ cart, direct, onOrdered, onChanged, savedAddresses }) {
 
           <dl className="space-y-2 border-t border-slate-100 pt-4 text-sm">
             <Row label="Subtotal" value={formatRupiah(cart.subtotal)} />
-            {discount > 0 && <Row label="Diskon" value={`-${formatRupiah(discount)}`} className="text-emerald-600" />}
+            {discount > 0 && <Row label="Diskon" value={`-${formatRupiah(discount)}`} className="text-emerald-700" />}
             <Row label={shipping ? `Ongkos kirim (${shipping.kilograms} kg)` : 'Ongkos kirim'} value={option ? formatRupiah(option.cost) : '-'} />
             <Row label="Total Bayar" value={option ? formatRupiah(total) : '-'} className="border-t border-slate-100 pt-3 text-base font-bold" />
           </dl>

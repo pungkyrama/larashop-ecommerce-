@@ -13,8 +13,8 @@
 <body class="h-full bg-slate-50 font-sans text-slate-900 antialiased">
     <div class="flex min-h-full">
         {{-- Panel kiri (dekorasi) --}}
-        <div class="relative hidden w-1/2 overflow-hidden bg-brand lg:block">
-            <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(255,255,255,0.18),_transparent_55%)]"></div>
+        <div class="relative hidden w-1/2 overflow-hidden bg-night lg:block">
+            <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(140,47,72,0.75),_transparent_55%)]"></div>
             <div class="relative flex h-full flex-col justify-between p-12 text-white">
                 <a href="{{ route('home') }}" class="self-start"><x-logo variant="negative" class="h-10" /></a>
                 <div>

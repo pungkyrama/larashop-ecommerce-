@@ -48,7 +48,7 @@ export default function OrderDetail() {
   if ([403, 404].includes(error?.response?.status)) return <NotFound />
   if (error) {
     return (
-      <div className="container-page py-8">
+      <div className="container-page pt-2 pb-8 md:pt-4">
         <ErrorState title="Pesanan gagal dimuat" error={error} onRetry={retry} />
       </div>
     )
@@ -58,11 +58,11 @@ export default function OrderDetail() {
   const currentStep = steps.findIndex((step) => step.value === order.status)
 
   return (
-    <div className="container-page max-w-5xl space-y-6 py-8">
+    <div className="container-page max-w-5xl space-y-6 pt-2 pb-8 md:pt-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <Link to="/orders" className="text-sm text-ink/70 hover:text-brand">&larr; Pesanan Saya</Link>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight">{order.invoice_number}</h1>
+          <h1 className="section-title mt-1 break-words">{order.invoice_number}</h1>
           <p className="text-sm text-ink/70">Dibuat {formatDate(order.created_at)}</p>
         </div>
         <StatusBadge status={order.status} label={order.status_label} />
@@ -79,10 +79,10 @@ export default function OrderDetail() {
             {steps.map((step, index) => (
               <li key={step.value} className="relative flex flex-col items-center gap-2 text-center">
                 {index > 0 && <span className={`absolute top-4 right-1/2 h-0.5 w-full ${index <= currentStep ? 'bg-brand' : 'bg-ink/15'}`} />}
-                <span className={`relative z-10 grid size-8 place-items-center rounded-full text-xs font-bold ${index <= currentStep ? 'bg-brand text-white' : 'bg-ink/5 text-ink/60'}`}>
+                <span className={`relative z-10 grid size-8 place-items-center rounded-full text-xs font-bold ${index <= currentStep ? 'bg-brand text-white' : 'bg-ink/5 text-ink/70'}`}>
                   {index < currentStep ? <CircleCheck className="size-4" /> : index + 1}
                 </span>
-                <span className={`text-xs font-medium ${index <= currentStep ? 'text-ink' : 'text-ink/60'}`}>{step.label}</span>
+                <span className={`text-xs font-medium ${index <= currentStep ? 'text-ink' : 'text-ink/70'}`}>{step.label}</span>
               </li>
             ))}
           </ol>
@@ -113,7 +113,7 @@ export default function OrderDetail() {
             <dl className="space-y-2 p-5 text-sm">
               <div className="flex justify-between"><dt className="text-ink/70">Subtotal</dt><dd>{formatRupiah(order.subtotal)}</dd></div>
               {order.discount > 0 && (
-                <div className="flex justify-between text-emerald-600"><dt>Diskon {order.coupon_code && `(${order.coupon_code})`}</dt><dd>-{formatRupiah(order.discount)}</dd></div>
+                <div className="flex justify-between text-emerald-700"><dt>Diskon {order.coupon_code && `(${order.coupon_code})`}</dt><dd>-{formatRupiah(order.discount)}</dd></div>
               )}
               <div className="flex justify-between"><dt className="text-ink/70">Ongkir {order.courier_name}</dt><dd>{formatRupiah(order.shipping_cost)}</dd></div>
               <div className="flex justify-between border-t border-ink/10 pt-3 text-base font-bold"><dt>Total</dt><dd>{formatRupiah(order.total)}</dd></div>
@@ -154,7 +154,7 @@ export default function OrderDetail() {
                   <span className="absolute top-1.5 -left-[21px] size-2 rounded-full bg-brand ring-4 ring-white" />
                   <p className="font-medium">{history.status_label}</p>
                   <p className="text-ink/70">{history.note}</p>
-                  <p className="text-xs text-ink/60">{formatDate(history.created_at)}</p>
+                  <p className="text-xs text-ink/70">{formatDate(history.created_at)}</p>
                 </li>
               ))}
             </ol>

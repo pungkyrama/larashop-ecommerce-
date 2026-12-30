@@ -108,6 +108,6 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return Attribute::get(fn () => $this->avatar
             ? Storage::disk('public')->url($this->avatar)
-            : 'https://ui-avatars.com/api/?background=153b32&color=fff&name='.urlencode($this->name));
+            : 'https://ui-avatars.com/api/?background=8c2f48&color=fff&name='.urlencode($this->name));
     }
 }

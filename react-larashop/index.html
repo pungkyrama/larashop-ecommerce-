@@ -5,9 +5,10 @@
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#153B32" />
+    <meta name="theme-color" content="#2A1418" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/plus-jakarta-sans-bold.woff2" as="font" type="font/woff2" crossorigin />
     <script>
       // Data halaman toko dan foto utamanya diambil bersamaan dengan JavaScript, bukan sesudahnya. Dipakai oleh useApi.
       {
@@ -27,8 +28,9 @@
           })
           window.earlyRequest = { key: JSON.stringify(request), data }
           data.then(({ data }) => {
-            const product = Array.isArray(data) ? data.find(({ stock }) => stock > 0) : data
-            if (product) Object.assign(new Image(), { fetchPriority: 'high', src: product.thumbnail_url })
+            const product = Array.isArray(data) ? data[0] : data
+            // Foto utama beranda sudah ada di HTML dari Laravel
+            if (product && pathname !== '/') Object.assign(new Image(), { fetchPriority: 'high', src: product.thumbnail_url })
           }, () => {})
         }
       }

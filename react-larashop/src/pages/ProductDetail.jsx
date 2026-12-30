@@ -90,7 +90,7 @@ function ProductView({ slug, product, related, canReview: initialCanReview }) {
           <div className="space-y-6">
             <div>
               <p className="text-sm font-semibold text-brand">{product.brand?.name ?? product.category.name}</p>
-              <h1 className="mt-1 font-display text-3xl leading-tight font-semibold lg:text-4xl">{product.name}</h1>
+              <h1 className="mt-1 font-display text-3xl leading-tight font-bold tracking-tight lg:text-4xl">{product.name}</h1>
               <a href="#reviews" className="mt-3 flex w-fit items-center gap-3 text-sm text-ink/70 hover:underline">
                 <Rating value={review.rating} />
                 {review.count > 0 ? `${formatNumber(review.rating)} · ${review.count} ulasan` : 'Belum ada ulasan'}
@@ -175,16 +175,16 @@ function Gallery({ product, active, onSelect }) {
 
   return (
     <div className="space-y-3 md:sticky md:top-28 md:self-start">
-      <button type="button" onClick={() => dialogRef.current.showModal()} aria-label="Perbesar foto" className="group relative block w-full overflow-hidden rounded-3xl bg-white">
-        <img src={active} alt={product.name} width="800" height="800" fetchPriority="high" className="aspect-square w-full object-cover" />
+      <button type="button" onClick={() => dialogRef.current.showModal()} aria-label="Perbesar foto" className="group relative block w-full overflow-hidden rounded-3xl bg-ivory">
+        <img src={active} alt={product.name} width="800" height="800" fetchPriority="high" className="aspect-square w-full object-cover mix-blend-multiply" />
         <span className="absolute right-3 bottom-3 grid size-11 place-items-center rounded-full bg-white shadow-sm group-hover:bg-ivory"><ZoomIn className="size-5" /></span>
       </button>
 
       {photos.length > 1 && (
         <div className="grid grid-cols-5 gap-3">
           {photos.map((url, index) => (
-            <button key={url} type="button" aria-label={`Foto ${index + 1}`} aria-pressed={active === url} onClick={() => onSelect(url)} className={`overflow-hidden rounded-xl ring-2 transition ${active === url ? 'ring-brand' : 'ring-transparent hover:ring-ink/20'}`}>
-              <img src={url} alt="" className="aspect-square w-full object-cover" />
+            <button key={url} type="button" aria-label={`Foto ${index + 1}`} aria-pressed={active === url} onClick={() => onSelect(url)} className={`overflow-hidden rounded-xl bg-ivory ring-2 transition ${active === url ? 'ring-brand' : 'ring-transparent hover:ring-ink/20'}`}>
+              <img src={url} alt="" className="aspect-square w-full object-cover mix-blend-multiply" />
             </button>
           ))}
         </div>

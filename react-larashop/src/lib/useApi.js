@@ -6,16 +6,17 @@ const kosong = { data: null, error: null }
 /**
  * Ambil data GET untuk satu bagian halaman.
  * path null = belum perlu mengambil apa pun.
+ * initialData = isi yang sudah dibawa HTML dari Laravel. Jika ada, tidak ada permintaan ke server.
  * Hasil lama langsung diabaikan saat path / params berubah, jadi data halaman sebelumnya tidak ikut tampil.
  */
-export function useApi(path, params) {
+export function useApi(path, params, initialData = null) {
   const key = JSON.stringify([path, params ?? {}])
   const [attempt, setAttempt] = useState(0)
-  const [state, setState] = useState({ key, ...kosong })
+  const [state, setState] = useState({ key, data: initialData, error: null })
 
   useEffect(() => {
     const [url, query] = JSON.parse(key)
-    if (!url) return
+    if (!url || initialData) return
     const controller = new AbortController()
     const { signal } = controller
     const load = () => api.get(url, { params: query, signal }).then((response) => response.data)
@@ -33,7 +34,7 @@ export function useApi(path, params) {
       })
 
     return () => controller.abort()
-  }, [key, attempt])
+  }, [key, attempt, initialData])
 
   const { data, error } = state.key === key ? state : kosong
 

@@ -24,7 +24,7 @@
                     <div class="flex-1">
                         <div class="flex flex-wrap items-center gap-2">
                             <p class="font-medium">{{ $review->user->name }}</p>
-                            <span class="text-amber-500">{{ str_repeat('★', $review->rating) }}<span class="text-slate-300">{{ str_repeat('★', 5 - $review->rating) }}</span></span>
+                            <span class="text-amber-600" role="img" aria-label="{{ $review->rating }} dari 5 bintang">{{ str_repeat('★', $review->rating) }}<span class="text-slate-300" aria-hidden="true">{{ str_repeat('★', 5 - $review->rating) }}</span></span>
                             @unless ($review->is_approved)
                                 <x-badge>Disembunyikan</x-badge>
                             @endunless
