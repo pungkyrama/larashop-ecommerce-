@@ -17,6 +17,8 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
+    // Alamat panel admin, dipakai tab "Admin" di halaman masuk
+    define: { 'import.meta.env.VITE_ADMIN_URL': JSON.stringify(env.VITE_ADMIN_URL || laravel.target) },
     server: {
       port: 5183, // harus sama dengan FRONTEND_URL di .env Laravel
       strictPort: true,

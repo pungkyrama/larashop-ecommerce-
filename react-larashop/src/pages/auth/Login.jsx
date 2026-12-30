@@ -1,3 +1,4 @@
+import { LayoutDashboard, Store } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import AuthCard from '../../components/AuthCard'
@@ -7,6 +8,8 @@ import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { usePageTitle } from '../../lib/usePageTitle'
 import { useSubmit } from '../../lib/useSubmit'
+
+const TAB = 'flex min-h-11 items-center justify-center gap-2 rounded-full text-sm font-semibold transition'
 
 export default function Login() {
   usePageTitle('Masuk')
@@ -27,6 +30,17 @@ export default function Login() {
       subtitle="Masuk untuk melanjutkan belanja"
       footer={<>Belum punya akun? <Link to="/register" state={state} className="font-semibold text-brand underline-offset-2 hover:underline">Daftar sekarang</Link></>}
     >
+      {/* Admin dan staf masuk lewat panel Laravel, bukan lewat toko */}
+      <nav aria-label="Masuk sebagai" className="mb-6">
+        <p className="mb-2 text-sm font-medium">Masuk sebagai</p>
+        <div className="grid grid-cols-2 gap-1 rounded-full bg-ink/5 p-1">
+          <span aria-current="page" className={`${TAB} bg-brand text-white`}><Store className="size-4" /> Pembeli</span>
+          <a href={`${import.meta.env.VITE_ADMIN_URL}/login`} className={`${TAB} text-ink/70 hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-brand`}>
+            <LayoutDashboard className="size-4" /> Admin
+          </a>
+        </div>
+      </nav>
+
       {searchParams.get('verified') && <Notice tone="success" className="mb-5">Email berhasil diverifikasi. Silakan masuk.</Notice>}
       {sessionExpired && <Notice className="mb-5">Sesi Anda sudah berakhir. Masuk lagi untuk melanjutkan.</Notice>}
       <form onSubmit={submit} className="space-y-5">

@@ -50,6 +50,16 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 
 ## Catatan kerja
 
+### 30 Desember 2026 · Tab Pembeli dan Admin di halaman masuk, dua akun demo
+
+- **Permintaan.** Pengguna ingin memeriksa perubahan sampai dashboard pembeli dan admin.
+- **Halaman masuk.** Login toko dan login panel mendapat tab "Masuk sebagai: Pembeli / Admin" yang saling menautkan. Alamat panel diambil dari `LARASHOP_API_TARGET`, atau `VITE_ADMIN_URL` jika diisi. Aset panel dibangun ulang.
+- **Akun di database `larashop`.** `pembeli.demo@larashop.test` (pembeli, satu alamat di Bandung) dan `admin.demo@larashop.test` (admin). Sandinya hanya diberikan ke pengguna, tidak ditulis di sini. Akun lama tidak diubah.
+- **Bukti.** 16 tes terkait lulus, satu di antaranya baru. Di toko dan panel yang sedang menyala: kedua tab, masuk, dashboard, dan keluar berhasil, lebar 320 sampai 1440 tidak melebar. Gambar: `bukti/langkah-6/masuk-pembeli.jpg`, `masuk-admin.jpg`. Tes penuh tidak diulang.
+- **Perhatian.** `php artisan demo:refresh` menghapus kedua akun ini, karena hanya akun di `UserSeeder::LOGIN_ACCOUNTS` yang dipertahankan. Hapus akun admin demo sebelum toko dipasang di internet.
+- **Commit.** Di-commit lokal atas izin pengguna, tanpa push.
+- **Berikutnya.** Menunggu kunci Midtrans Sandbox dari pengguna.
+
 ### 30 Desember 2026 · Pembayaran Midtrans dipasang di toko asli
 
 - **Izin.** Pengguna menyetujui penggantian cadangan, tabel baru di database `larashop`, pemasangan kode, dan commit lokal tanpa push.

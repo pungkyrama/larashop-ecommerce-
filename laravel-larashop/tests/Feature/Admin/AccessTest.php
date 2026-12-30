@@ -106,3 +106,9 @@ test('web registration creates an inactive staff account that cannot open the pa
     $user->markEmailAsVerified();
     expect($this->actingAs($user)->get(route('admin.dashboard'))->isOk())->toBeFalse();
 });
+
+test('the panel login page sends buyers to the store login page', function () {
+    config(['shop.frontend_url' => 'https://toko.test']);
+
+    $this->get(route('login'))->assertOk()->assertSee('Masuk sebagai')->assertSee('href="https://toko.test/login"', false);
+});

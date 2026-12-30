@@ -1,6 +1,19 @@
 <x-layouts.auth title="Masuk ke Panel Admin">
     <x-slot:subtitle>Gunakan akun admin atau staff Anda.</x-slot:subtitle>
 
+    {{-- Pembeli masuk lewat aplikasi toko, bukan lewat panel --}}
+    <nav aria-label="Masuk sebagai" class="mb-6">
+        <p class="mb-2 text-sm font-medium text-slate-700">Masuk sebagai</p>
+        <div class="grid grid-cols-2 gap-1 rounded-xl bg-slate-200/70 p-1 text-sm font-semibold">
+            <a href="{{ config('shop.frontend_url') }}/login" class="flex min-h-11 items-center justify-center gap-2 rounded-lg text-slate-600 transition hover:bg-white hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-brand">
+                <i data-lucide="store" class="size-4"></i> Pembeli
+            </a>
+            <span aria-current="page" class="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand text-white">
+                <i data-lucide="layout-dashboard" class="size-4"></i> Admin
+            </span>
+        </div>
+    </nav>
+
     <form method="POST" action="{{ route('login') }}" class="space-y-5">
         @csrf
         <x-form.input name="email" type="email" label="Email" placeholder="admin@larashop.test" required autofocus />
