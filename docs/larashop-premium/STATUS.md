@@ -54,6 +54,17 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 
 ## Catatan kerja
 
+### 30 Desember 2026 · README halaman depan
+
+- **Permintaan.** Pengguna meminta pekerjaan lain diselesaikan dulu sambil menyiapkan server dan domain.
+- **Dibuat.** `README.md` di akar proyek: fitur, tampilan, teknologi, cara menjalankan, dan tes. Gambarnya di `docs/gambar/`, diambil dari salinan database.
+- **README Laravel.** Panduan 11.713 baris di `laravel-larashop/README.md` diganti README pendek tentang API dan panel admin, atas izin pengguna. Versi panjangnya tetap ada di riwayat Git.
+- **README lama di GitHub.** `main` punya README yang dibuat pengguna lewat GitHub pada 14 Desember 2026 (`5c79158`) dan belum ada di komputer ini. Riwayatnya digabung tanpa menimpa, dan isi yang dipakai adalah README baru.
+- **Lulus.** Langkah pemasangan dicoba di salinan bersih repo dengan SQLite: `composer run setup`, isi data, tautan penyimpanan, server Laravel, dan toko mode pengembangan. Hasilnya 75 produk, 150 pesanan, foto tampil, dan akun contoh bisa masuk.
+- **Pemeriksaan sebelum push.** Tidak ada `.env`, sandi demo, kunci, atau cadangan database di commit yang dikirim. Tes alur belanja di browser lulus.
+- **Belum diuji.** `queue:work` di salinan bersih.
+- **Commit dan push.** Ke `main` di GitHub atas izin pengguna.
+
 ### 30 Desember 2026 · Akun demo terisi dan tanggal contoh ikut maju
 
 - **Izin.** Pengguna menyetujui tanda contoh pada rekening, pengisian akun pembeli demo di database asli, tanggal contoh yang maju otomatis, dan penggantian sandi `customer@larashop.test`.
