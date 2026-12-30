@@ -61,6 +61,7 @@ class StorefrontController extends Controller
                 PageMeta::catalogUrl(),
                 ...Category::query()->active()->whereHas('products', $hasProducts)->orderBy('id')->pluck('slug')->map(fn ($slug) => PageMeta::catalogUrl(['category' => $slug])),
                 ...Brand::query()->whereHas('products', $hasProducts)->orderBy('id')->pluck('slug')->map(fn ($slug) => PageMeta::catalogUrl(['brand' => $slug])),
+                ...array_map(fn (string $path) => PageMeta::storeUrl("/{$path}"), array_keys(PageMeta::INFO_PAGES)),
             ],
             'products' => Product::query()->active()->orderBy('id')->get(['slug', 'updated_at']),
         ])->header('Content-Type', 'application/xml');

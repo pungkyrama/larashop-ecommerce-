@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['role_id', 'name', 'email', 'phone', 'avatar', 'is_active', 'password'])]
@@ -108,6 +109,20 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return Attribute::get(fn () => $this->avatar
             ? Storage::disk('public')->url($this->avatar)
-            : 'https://ui-avatars.com/api/?background=8c2f48&color=fff&name='.urlencode($this->name));
+            : $this->initialsAvatar());
+    }
+
+    /**
+     * Gambar inisial nama, dibuat di sini supaya nama pengguna tidak dikirim ke situs lain.
+     */
+    private function initialsAvatar(): string
+    {
+        $initials = Str::of($this->name)->squish()->explode(' ')->take(2)
+            ->map(fn (string $word) => Str::upper(Str::substr($word, 0, 1)))->implode('');
+
+        return 'data:image/svg+xml;base64,'.base64_encode(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#8c2f48"/>'
+            .'<text x="40" y="41" fill="#fff" font-family="sans-serif" font-size="32" font-weight="600" text-anchor="middle" dominant-baseline="central">'.e($initials).'</text></svg>'
+        );
     }
 }

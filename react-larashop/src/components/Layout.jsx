@@ -7,6 +7,7 @@ import api from '../lib/api'
 import { errorMessage } from '../lib/format'
 import { useScrollPosition } from '../lib/useScrollPosition'
 import BottomNav from './BottomNav'
+import ErrorBoundary from './ErrorBoundary'
 import Footer from './Footer'
 import Navbar from './Navbar'
 import { PageLoader } from './Spinner'
@@ -58,9 +59,11 @@ export default function Layout() {
       <div inert={panel !== null} className="flex flex-1 flex-col">
         {showVerify && <VerifyEmailBanner />}
         <main id="konten" tabIndex={-1} className="flex-1 outline-none">
-          <Suspense fallback={<PageLoader />}>
-            <Outlet />
-          </Suspense>
+          <ErrorBoundary resetKey={pathname}>
+            <Suspense fallback={<PageLoader />}>
+              <Outlet />
+            </Suspense>
+          </ErrorBoundary>
         </main>
         <Footer />
       </div>

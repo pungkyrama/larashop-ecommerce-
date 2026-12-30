@@ -90,7 +90,7 @@ function ReturnCard({ item, onUpdated }) {
         </p>
       )}
       {item.can_cancel && (
-        <button type="button" onClick={cancel} disabled={busy} className="font-semibold text-rose-700 underline underline-offset-2">
+        <button type="button" onClick={cancel} disabled={busy} className="min-h-11 font-semibold text-rose-700 underline underline-offset-2">
           {busy ? 'Membatalkan...' : 'Batalkan pengajuan'}
         </button>
       )}

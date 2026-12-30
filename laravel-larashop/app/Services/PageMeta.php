@@ -20,6 +20,15 @@ class PageMeta
      */
     private const PRIVATE_PAGES = '~^(cart|checkout|orders(/[^/]+)?|wishlist|account(/addresses)?|login|register|forgot-password|reset-password)$~';
 
+    /**
+     * Halaman informasi. Isinya di react-larashop/src/pages/info.
+     */
+    public const INFO_PAGES = [
+        'syarat-ketentuan' => ['title' => 'Syarat dan Ketentuan', 'description' => 'Aturan akun, pemesanan, pembayaran, pengiriman, pembatalan, dan retur di LaraShop.'],
+        'kebijakan-privasi' => ['title' => 'Kebijakan Privasi', 'description' => 'Data yang disimpan LaraShop, kegunaannya, siapa yang bisa melihatnya, dan pilihan Anda.'],
+        'kredit-foto' => ['title' => 'Kredit Foto', 'description' => 'Pembuat, lisensi, dan sumber setiap foto yang dipakai di LaraShop.'],
+    ];
+
     private const FILTERS = ['search', 'category', 'brand', 'tag', 'min_price', 'max_price', 'featured'];
 
     /**
@@ -33,6 +42,7 @@ class PageMeta
             $path === '' => ['url' => self::storeUrl('/')],
             $path === 'products' => $this->catalog(array_filter($query, fn ($value) => is_string($value) && $value !== '')),
             preg_match('~^products/[^/]+$~', $path) === 1 => $this->product(Str::after($path, 'products/')),
+            isset(self::INFO_PAGES[$path]) => [...self::INFO_PAGES[$path], 'url' => self::storeUrl("/{$path}")],
             preg_match(self::PRIVATE_PAGES, $path) === 1 => [],
             default => ['status' => 404, 'title' => 'Halaman tidak ditemukan'],
         };

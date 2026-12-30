@@ -158,6 +158,9 @@ test('sitemap lists active products and only categories and brands that have the
         'https://toko.test/products',
         'https://toko.test/products?category=elektronik',
         'https://toko.test/products?brand=sonar',
+        'https://toko.test/syarat-ketentuan',
+        'https://toko.test/kebijakan-privasi',
+        'https://toko.test/kredit-foto',
         'https://toko.test/products/teko-listrik',
     ]);
 
@@ -265,3 +268,16 @@ test('only the home page carries banners', function () {
 
     $this->get('/toko/products')->assertOk()->assertSee('<div id="root"></div>', false)->assertDontSee('storeBanners');
 });
+
+test('information pages are public and listed in the sitemap', function (string $path, string $title) {
+    config(['shop.frontend_url' => 'https://toko.test']);
+
+    $this->get("/toko/{$path}")->assertOk()
+        ->assertSee("<title>{$title} - ", false)
+        ->assertSee("<link rel=\"canonical\" href=\"https://toko.test/{$path}\" />", false);
+    $this->get('/toko/sitemap.xml')->assertOk()->assertSee("<loc>https://toko.test/{$path}</loc>", false);
+})->with([
+    ['syarat-ketentuan', 'Syarat dan Ketentuan'],
+    ['kebijakan-privasi', 'Kebijakan Privasi'],
+    ['kredit-foto', 'Kredit Foto'],
+]);

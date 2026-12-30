@@ -1,0 +1,15 @@
+# Pekerja antrean: email, pembatalan pesanan yang lewat batas, dan pemeriksaan pembayaran online.
+# Simpan di /etc/systemd/system/, lalu: systemctl enable --now larashop-antrean
+[Unit]
+Description=Antrean LaraShop
+After=network.target mysql.service
+
+[Service]
+User=www-data
+WorkingDirectory=/var/www/larashop/laravel-larashop
+ExecStart=/usr/bin/php artisan queue:work --tries=3 --max-time=3600
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

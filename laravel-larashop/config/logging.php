@@ -54,7 +54,7 @@ return [
 
         'stack' => [
             'driver' => 'stack',
-            'channels' => explode(',', (string) env('LOG_STACK', 'single')),
+            'channels' => explode(',', (string) env('LOG_STACK', 'daily')),
             'ignore_exceptions' => false,
         ],
 
@@ -79,6 +79,14 @@ return [
             'level' => env('LOG_LEVEL', 'debug'),
             'max_files' => 3,
             'replace_placeholders' => true,
+        ],
+
+        // Galat JavaScript yang dikirim browser pengunjung, lihat ClientErrorController
+        'storefront' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/storefront.log'),
+            'level' => 'debug',
+            'max_files' => env('LOG_DAILY_DAYS', 14),
         ],
 
         'slack' => [

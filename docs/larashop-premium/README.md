@@ -44,6 +44,7 @@ Untuk langkah lain, ganti nomornya.
 | [07 · Pengujian dan rilis](07-pengujian.md) | Cara verifikasi, perangkat, pemeriksaan negatif, kriteria penerimaan bernomor dan bukti yang perlu disimpan |
 | [08 · Rencana eksekusi](08-rencana-eksekusi.md) | **Urutan kerja yang berlaku**, rincian perbaikan per berkas, kriteria selesai, dan aturan kerja agen |
 | [09 · Data dummy](09-data-dummy.md) | Langkah 3: hapus data lama, 75 produk baru, foto, dan penjualan contoh |
+| [10 · Persiapan online](10-persiapan-online.md) | Langkah 7: server, Nginx, antrean, cadangan harian, pemantauan, dan daftar periksa sebelum dibuka |
 | [Status pekerjaan](STATUS.md) | Catatan keputusan, progres tiap tahap, templat laporan dan daftar bukti |
 
 ## Peta tahap lama
@@ -101,6 +102,8 @@ Folder `LARASHOP-cadangan/` di akar proyek menyimpan **satu** salinan terbaru da
 - **Jangan dimasukkan ke Git atau dibagikan.** Isinya data pengguna, sedangkan repositori GitHub proyek ini publik. `.gitignore` sudah mengabaikan folder ini.
 - **Cadangan ikut hilang** jika folder proyek dihapus atau `git clean -fdx` dijalankan.
 - **Foto tidak termasuk.** Foto toko ada di `laravel-larashop/storage/app/public`.
+
+**Di server**, cadangan harian dibuat otomatis oleh `php artisan shop:backup`. Lihat [10 · Persiapan online](10-persiapan-online.md#6-cadangan-dan-pemulihan). Langkah di bawah ini untuk komputer pengembangan.
 
 Buat cadangan baru sebelum setiap migrasi atau penghapusan data di database asli. Jalankan di PowerShell dari akar proyek. Password diminta lewat prompt.
 

@@ -274,6 +274,8 @@ Ikuti [06](06-transaksi.md) bagian 3, 5, dan 6. Urutannya varian → ongkir → 
 
 ## Langkah 7 · SEO dan persiapan online
 
+**Bagian yang tidak membutuhkan server selesai** pada 30 Desember 2026. Hasilnya di [STATUS.md](STATUS.md), dan cara memasangnya di [10 · Persiapan online](10-persiapan-online.md). Yang belum: tes alur belanja di browser, dan pemasangan di server sungguhan.
+
 | Bagian | Yang harus ada |
 |---|---|
 | SEO | Judul dan deskripsi per halaman, `sitemap.xml`, `robots.txt`, alamat kanonik, data terstruktur Product. Periksa HTML yang diterima mesin pencari, karena toko dirender di browser. |

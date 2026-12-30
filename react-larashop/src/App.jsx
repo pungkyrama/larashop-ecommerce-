@@ -17,6 +17,9 @@ const ForgotPassword = page(() => import('./pages/auth/ForgotPassword.jsx'))
 const Login = page(() => import('./pages/auth/Login.jsx'))
 const Register = page(() => import('./pages/auth/Register.jsx'))
 const ResetPassword = page(() => import('./pages/auth/ResetPassword.jsx'))
+const PhotoCredits = page(() => import('./pages/info/PhotoCredits.jsx'))
+const Privacy = page(() => import('./pages/info/Privacy.jsx'))
+const Terms = page(() => import('./pages/info/Terms.jsx'))
 const Cart = page(() => import('./pages/Cart.jsx'))
 const Checkout = page(() => import('./pages/Checkout.jsx'))
 const OrderDetail = page(() => import('./pages/OrderDetail.jsx'))
@@ -32,6 +35,9 @@ export default function App() {
         <Route path="products" element={<Products />} />
         <Route path="products/:slug" element={<ProductDetail />} />
         <Route path="cart" element={<Cart />} />
+        <Route path="syarat-ketentuan" element={<Terms />} />
+        <Route path="kebijakan-privasi" element={<Privacy />} />
+        <Route path="kredit-foto" element={<PhotoCredits />} />
 
         {/* Hanya untuk tamu (belum login) */}
         <Route element={<GuestRoute />}>

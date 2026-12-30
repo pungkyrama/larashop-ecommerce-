@@ -38,6 +38,9 @@ export default function Register() {
         <Input label="No. HP (opsional)" type="tel" autoComplete="tel" {...field('phone')} />
         <Input label="Password" type="password" autoComplete="new-password" required hint="Minimal 8 karakter." {...field('password')} />
         <Input label="Konfirmasi Password" type="password" autoComplete="new-password" required {...field('password_confirmation')} />
+        <p className="text-sm text-ink/70">
+          Dengan mendaftar, Anda menyetujui <Link to="/syarat-ketentuan" className="text-brand underline underline-offset-2">Syarat dan Ketentuan</Link> serta <Link to="/kebijakan-privasi" className="text-brand underline underline-offset-2">Kebijakan Privasi</Link>.
+        </p>
         <button disabled={loading} className="btn btn-primary w-full py-3">{loading ? 'Memproses...' : 'Daftar'}</button>
       </form>
     </AuthCard>

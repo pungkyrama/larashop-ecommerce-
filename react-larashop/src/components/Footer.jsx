@@ -14,13 +14,19 @@ const accountLinks = [
   ['/cart', 'Keranjang'],
 ]
 
+const infoLinks = [
+  ['/syarat-ketentuan', 'Syarat dan ketentuan'],
+  ['/kebijakan-privasi', 'Kebijakan privasi'],
+  ['/kredit-foto', 'Kredit foto'],
+]
+
 export default function Footer() {
   const { user } = useAuth()
 
   return (
     <footer className="mt-16 bg-night text-ivory">
-      <div className="container-page grid gap-8 py-10 sm:grid-cols-[2fr_1fr_1fr]">
-        <div>
+      <div className="container-page grid gap-8 py-10 sm:grid-cols-3 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+        <div className="sm:col-span-full lg:col-span-1">
           <Logo variant="negative" className="h-9" />
           <p className="mt-4 max-w-sm text-sm text-ivory/80">
             Toko ini adalah proyek portofolio. Produk, harga, dan ulasannya hanya contoh.
@@ -28,6 +34,7 @@ export default function Footer() {
         </div>
         <LinkList title="Belanja" links={shopLinks} />
         <LinkList title="Akun" links={[...accountLinks, user ? ['/account', 'Profil'] : ['/login', 'Masuk']]} />
+        <LinkList title="Informasi" links={infoLinks} />
       </div>
       <p className="container-page border-t border-white/10 py-5 text-sm text-ivory/80">&copy; {new Date().getFullYear()} LaraShop</p>
     </footer>

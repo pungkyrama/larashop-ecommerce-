@@ -107,7 +107,7 @@ test('admin can remove existing avatar', function () {
 
     expect($admin->avatar)->toBeNull();
     Storage::disk('public')->assertMissing($oldPath);
-    expect($admin->avatar_url)->toContain('ui-avatars.com');
+    expect($admin->avatar_url)->toStartWith('data:image/svg+xml;base64,');
 });
 
 test('admin can change password', function () {

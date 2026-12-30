@@ -19,6 +19,14 @@ return [
     // Provinsi asal menentukan alamat mana yang memakai tarif "dalam provinsi". Namanya harus ada di ShippingZone.
     'shipping_origin' => ['city' => 'Jakarta', 'province' => 'DKI Jakarta'],
 
+    // Cadangan harian database dan unggahan, dibuat oleh perintah shop:backup.
+    'backup' => [
+        'path' => env('BACKUP_PATH', storage_path('app/backups')),
+        'keep_days' => (int) env('BACKUP_KEEP_DAYS', 14),
+        // Folder mysqldump dan mysql. Kosong jika keduanya sudah ada di PATH.
+        'mysql_bin' => env('MYSQL_BIN', ''),
+    ],
+
     'bank_accounts' => [
         ['bank' => 'BCA', 'number' => '1234567890', 'name' => 'PT LaraShop Indonesia'],
         ['bank' => 'Mandiri', 'number' => '1370012345678', 'name' => 'PT LaraShop Indonesia'],

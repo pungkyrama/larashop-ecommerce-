@@ -2,7 +2,7 @@
 
 [Panduan](README.md) · [Rencana eksekusi](08-rencana-eksekusi.md) · [Data dummy](09-data-dummy.md)
 
-**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Langkah 3 selesai: database asli berisi 75 produk baru dan data contohnya, dan kodenya di-commit ke branch yang sama. Langkah 4 selesai, teruji di salinan database, dan di-commit ke branch yang sama. Langkah 5 selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Bagian pertama langkah 7, foto kecil kategori dan koleksi, selesai, teruji, dan di-commit ke branch yang sama. Percepatan pemuatan toko selesai, teruji, dan di-commit ke branch yang sama. SEO (judul, deskripsi, peta situs, pratinjau tautan) selesai, teruji, dan di-commit ke branch yang sama. Varian produk (bagian pertama langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Ongkir simulasi (bagian kedua langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Pembayaran Midtrans mode uji (bagian ketiga langkah 6) selesai, teruji dengan Midtrans tiruan, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Tampilan Anggur Lembut (K-15) untuk toko, akun pelanggan, dan panel selesai, teruji, dan di-commit ke branch yang sama. Foto banner di toko asli sudah diganti. Retur (bagian terakhir langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama.
+**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Langkah 3 selesai: database asli berisi 75 produk baru dan data contohnya, dan kodenya di-commit ke branch yang sama. Langkah 4 selesai, teruji di salinan database, dan di-commit ke branch yang sama. Langkah 5 selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Bagian pertama langkah 7, foto kecil kategori dan koleksi, selesai, teruji, dan di-commit ke branch yang sama. Percepatan pemuatan toko selesai, teruji, dan di-commit ke branch yang sama. SEO (judul, deskripsi, peta situs, pratinjau tautan) selesai, teruji, dan di-commit ke branch yang sama. Varian produk (bagian pertama langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Ongkir simulasi (bagian kedua langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Pembayaran Midtrans mode uji (bagian ketiga langkah 6) selesai, teruji dengan Midtrans tiruan, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Tampilan Anggur Lembut (K-15) untuk toko, akun pelanggan, dan panel selesai, teruji, dan di-commit ke branch yang sama. Foto banner di toko asli sudah diganti. Retur (bagian terakhir langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Bagian langkah 7 yang tidak butuh server (halaman hukum, cadangan harian, catatan galat, pengaman, panduan server) selesai dan teruji, **belum di-commit**.
 
 ## Aturan pencatatan
 
@@ -25,7 +25,7 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | 4 | Logo, navbar, beranda, katalog, detail | **Selesai dan teruji di salinan database**, 30 Desember 2026. Branch lokal `tahap-1-kecepatan`. Sasaran LCP ponsel 2,5 detik belum tercapai. |
 | 5 | Keranjang tamu, autentikasi, admin inti | **Selesai dan teruji**, 30 Desember 2026. Database asli sudah dimigrasi. Branch lokal `tahap-1-kecepatan`. |
 | 6 | Varian, pembayaran otomatis, ongkir, retur | **Selesai, kecuali satu percobaan.** Varian selesai, teruji, dan sudah dimigrasi di database asli. Branch lokal `tahap-1-kecepatan`. Ongkir simulasi juga selesai, teruji, dan sudah dimigrasi. Pembayaran Midtrans mode uji juga selesai dan sudah dimigrasi, belum dicoba di Sandbox yang sebenarnya. Retur selesai, teruji, dan sudah dimigrasi. |
-| 7 | SEO dan persiapan online | **Sebagian.** Foto kecil kategori dan koleksi percepatan pemuatan toko, dan SEO selesai. Branch lokal `tahap-1-kecepatan`. |
+| 7 | SEO dan persiapan online | **Selesai, kecuali yang butuh server atau izin.** Foto kecil, percepatan pemuatan toko, dan SEO sudah di-commit. Halaman hukum, cadangan, catatan galat, pengaman, alur GitHub, dan [panduan server](10-persiapan-online.md) teruji, belum di-commit. Tes alur belanja di browser menunggu izin memasang Playwright. |
 | 8 | CMS sederhana dan fitur tambahan | Belum mulai |
 
 ## Keputusan
@@ -47,8 +47,36 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | K-13 | Tenggat baru setelah bukti transfer ditolak | **Menunggu konfirmasi.** Sementara sama dengan tenggat awal, 24 jam sejak ditolak | Pertahankan |
 | K-14 | Sumber foto tambahan (Pexels) | **Tidak diperlukan lagi**, karena 75 foto produk sudah lengkap dari Wikimedia Commons | — |
 | K-15 | Tampilan toko dirombak | **Disetujui pengguna** pada 30 Desember 2026: Anggur Lembut (`#2A1418`, `#8C2F48`, `#EFBF82`, `#FAF1EA`) dengan hero selebar layar, untuk toko, akun pelanggan, dan panel admin. Sasaran utamanya pembeli wanita. Hijau zamrud ditolak dan tema usahawan dihapus | Selesai, teruji, dan di-commit ke branch lokal `tahap-1-kecepatan`. Lihat [toko](bukti/tampilan/toko-anggur-lembut.jpg) dan [panel](bukti/tampilan/panel-anggur-lembut.jpg). Foto banner di toko asli sudah diganti atas izin pengguna |
+| K-16 | Toko portofolio boleh muncul di Google atau tidak | **Menunggu pengguna.** Sekarang boleh, karena SEO langkah 7 dibuat untuk itu | Boleh, karena halaman syarat menyebutnya toko contoh |
 
 ## Catatan kerja
+
+### 30 Desember 2026 · Langkah 7, persiapan online (bagian yang tidak butuh server)
+
+- **Izin.** Pengguna meminta langkah 7 dikerjakan. Belum di-commit. `.env`, database asli, dan paket tidak diubah.
+- **Avatar (F27).** Inisial nama dibuat sendiri oleh Laravel. Nama pelanggan tidak lagi dikirim ke ui-avatars.com.
+- **Galat di browser pembeli.** Halaman yang bermasalah menampilkan pesan dan tombol muat ulang, bukan layar kosong. Galatnya dicatat di `storefront-TANGGAL.log`. Email, token, nomor panjang, dan parameter alamat disamarkan. Paling banyak 5 laporan per kunjungan dan 20 per menit per alamat.
+- **Keamanan.** Hanya alamat toko yang boleh membaca API dari situs lain. Tiga header pengaman dipasang di semua jawaban Laravel.
+- **Log harian.** Menjadi nilai bawaan di `config/logging.php` dan `.env.example`. `.env` lokal masih `single`, dan `laravel.log` 68 MB belum disentuh.
+- **Cadangan harian.** `php artisan shop:backup` menyimpan database, foto toko, dan berkas pribadi, lalu menghapus cadangan yang lebih tua dari 14 hari. Terjadwal pukul 02.00, hanya di production. `--verify` memulihkannya ke database sementara.
+- **Halaman baru.** `/syarat-ketentuan`, `/kebijakan-privasi`, dan `/kredit-foto`, dengan tautan di footer, halaman daftar, dan peta situs. Gambar: [halaman informasi](bukti/langkah-7/halaman-informasi.jpg). Daftar 87 foto dibuat oleh `alat/kredit-foto.mjs` dari `data/sumber-foto.csv`. Satu foto CC BY-SA yang kosong pembuatnya kini menyebut pengunggahnya.
+- **Server.** Contoh Nginx, layanan antrean, daftar `.env`, cara memulihkan, dan daftar periksa ada di [10 · Persiapan online](10-persiapan-online.md).
+- **Tes otomatis.** `.github/workflows/tests.yml`. Baru berjalan setelah ada push.
+- **Retur.** Tombol "Batalkan pengajuan" ditinggikan dari 20 menjadi 44 px.
+
+**Lulus:**
+
+- Seluruh tes Laravel: 420 dari 420, di folder asli dan di salinan bersih yang mengikuti langkah alur GitHub (pasang paket, build, gaya kode, tes). Build kedua aplikasi berhasil.
+- Cadangan sungguhan di database uji: 31 tabel sama persis setelah dipulihkan, dan 95 berkas unggahan sama persis dengan aslinya.
+- Browser, toko: 40 pemeriksaan. Tiga halaman baru di enam lebar layar, footer di lima lebar, halaman galat, dan pencatatannya.
+- Browser, retur: keenam status di toko dan panel, formulir, dan pesan salahnya, di 1366 dan 390 px. Kontras tulisan minimal 4,5:1. Ini menutup catatan "belum diperiksa" sebelumnya.
+- Contoh Nginx dijalankan dengan Nginx 1.22 di komputer ini: 32 pemeriksaan, termasuk HTTPS, HTTP/2, gzip, cache, judul halaman, 404, dan berkas yang harus tertutup.
+
+**Keliru lalu diperbaiki, di skrip uji:** logo panel terhitung sebagai avatar, catatan galat dibaca sebelum sempat masuk, dan `curl` Windows tidak mendukung HTTP/2 (dibuktikan lewat `openssl`).
+
+**Belum diuji:** server sungguhan, `systemd`, cron, alur GitHub di GitHub, Safari, Firefox, dan ponsel sungguhan.
+
+**Menunggu pengguna:** izin commit, `LOG_STACK=daily` di `.env` dan nasib log 68 MB, Playwright untuk tes alur belanja, tinjauan syarat dan kebijakan privasi, dan apakah toko portofolio ini boleh muncul di Google (K-16).
 
 ### 30 Desember 2026 · Foto banner toko asli diganti, tampilan Anggur Lembut di-commit
 
