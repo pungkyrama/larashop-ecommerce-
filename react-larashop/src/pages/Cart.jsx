@@ -1,13 +1,14 @@
 import { Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
 import EmptyState from '../components/EmptyState'
+import ErrorState from '../components/ErrorState'
 import { PageLoader } from '../components/Spinner'
 import { useCart } from '../context/CartContext'
 import { useToast } from '../context/ToastContext'
 import { errorMessage, formatRupiah } from '../lib/format'
 
 export default function Cart() {
-  const { cart, updateItem, removeItem } = useCart()
+  const { cart, cartError, refreshCart, updateItem, removeItem } = useCart()
   const toast = useToast()
 
   const changeQuantity = async (item, quantity) => {
@@ -19,6 +20,21 @@ export default function Cart() {
     }
   }
 
+  const remove = async (item) => {
+    try {
+      await removeItem(item.id)
+    } catch (error) {
+      toast.error(errorMessage(error))
+    }
+  }
+
+  if (cartError) {
+    return (
+      <div className="container-page py-8">
+        <ErrorState title="Keranjang gagal dimuat" error={cartError} onRetry={refreshCart} />
+      </div>
+    )
+  }
   if (!cart) return <PageLoader />
 
   return (
@@ -50,7 +66,7 @@ export default function Cart() {
                       <button onClick={() => changeQuantity(item, item.quantity + 1)} className="p-2 text-slate-500 hover:text-indigo-600"><Plus className="size-4" /></button>
                     </div>
                     <p className="w-28 text-right font-semibold">{formatRupiah(item.subtotal)}</p>
-                    <button onClick={() => removeItem(item.id)} className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="size-4" /></button>
+                    <button onClick={() => remove(item)} className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="size-4" /></button>
                   </div>
                 </div>
               </div>

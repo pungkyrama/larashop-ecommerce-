@@ -2,7 +2,7 @@
 
 return [
 
-    'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
+    'frontend_url' => env('FRONTEND_URL', 'http://localhost:5183'),
 
     'payment_deadline_minutes' => (int) env('ORDER_PAYMENT_DEADLINE_MINUTES', 1440),
 

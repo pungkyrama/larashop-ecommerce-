@@ -1,21 +1,18 @@
 import { MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import AddressForm from '../../components/AddressForm'
 import EmptyState from '../../components/EmptyState'
+import ErrorState from '../../components/ErrorState'
 import { PageLoader } from '../../components/Spinner'
 import { useToast } from '../../context/ToastContext'
 import api from '../../lib/api'
+import { errorMessage } from '../../lib/format'
+import { useApi } from '../../lib/useApi'
 
 export default function Addresses() {
   const toast = useToast()
-  const [addresses, setAddresses] = useState(null)
+  const { data, error, retry: loadAddresses } = useApi('/addresses')
   const [editing, setEditing] = useState(null) // null = tutup, 'new' = tambah, objek = edit
-
-  const loadAddresses = () => api.get('/addresses').then(({ data }) => setAddresses(data.data))
-
-  useEffect(() => {
-    loadAddresses()
-  }, [])
 
   const handleSaved = () => {
     setEditing(null)
@@ -24,18 +21,35 @@ export default function Addresses() {
 
   const remove = async (address) => {
     if (!window.confirm(`Hapus alamat "${address.label}"?`)) return
-    const { data } = await api.delete(`/addresses/${address.id}`)
-    toast.success(data.message)
-    loadAddresses()
+    try {
+      const { data: response } = await api.delete(`/addresses/${address.id}`)
+      toast.success(response.message)
+      loadAddresses()
+    } catch (failure) {
+      toast.error(errorMessage(failure))
+    }
   }
 
   const makeDefault = async (address) => {
-    await api.put(`/addresses/${address.id}`, { ...address, is_default: true })
-    toast.success('Alamat utama diperbarui.')
-    loadAddresses()
+    try {
+      await api.put(`/addresses/${address.id}`, { ...address, is_default: true })
+      toast.success('Alamat utama diperbarui.')
+      loadAddresses()
+    } catch (failure) {
+      toast.error(errorMessage(failure))
+    }
   }
 
-  if (!addresses) return <PageLoader />
+  if (error) {
+    return (
+      <div className="container-page max-w-4xl py-8">
+        <ErrorState title="Alamat gagal dimuat" error={error} onRetry={loadAddresses} />
+      </div>
+    )
+  }
+  if (!data) return <PageLoader />
+
+  const addresses = data.data
 
   return (
     <div className="container-page max-w-4xl py-8">

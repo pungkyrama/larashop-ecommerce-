@@ -119,9 +119,9 @@
 
 ```mermaid
 flowchart LR
-    C["👤 Customer"] --> R["⚛️ larashop-web<br/>React + Tailwind<br/>localhost:5173"]
+    C["👤 Customer"] --> R["⚛️ larashop-web<br/>React + Tailwind<br/>localhost:5183"]
     R -- "JSON + Bearer Token" --> API["🔌 RESTful API<br/>/api/v1/*"]
-    A["🧑‍💼 Admin & Staff"] --> W["🖥️ Panel Admin<br/>Blade + Tailwind<br/>127.0.0.1:8000/admin"]
+    A["🧑‍💼 Admin & Staff"] --> W["🖥️ Panel Admin<br/>Blade + Tailwind<br/>127.0.0.1:8100/admin"]
     API --> L["🟥 Laravel 13<br/>Eloquent ORM"]
     W --> L
     L --> DB[("🗄️ MySQL")]
@@ -382,7 +382,8 @@ Semua email di proyek ini (verifikasi akun, reset password, invoice, update stat
 
 ```ini
 APP_NAME=LaraShop
-APP_URL=http://127.0.0.1:8000
+APP_URL=http://127.0.0.1:8100
+SERVER_PORT=8100
 
 APP_LOCALE=id
 APP_FALLBACK_LOCALE=en
@@ -408,15 +409,16 @@ MAIL_FROM_ADDRESS="noreply@larashop.test"
 MAIL_FROM_NAME="${APP_NAME}"
 
 # Tambahkan 2 baris ini di paling bawah
-FRONTEND_URL=http://localhost:5173
+FRONTEND_URL=http://localhost:5183
 ORDER_PAYMENT_DEADLINE_MINUTES=1440
 ```
 
 | Variabel | Fungsi |
 |---|---|
 | `APP_URL` | **Wajib sama** dengan alamat `php artisan serve`, karena dipakai untuk membuat URL gambar upload & link di email |
+| `SERVER_PORT` | Port yang dipakai `php artisan serve`, supaya tidak bentrok dengan proyek Laravel lain di port 8000 |
 | `APP_FAKER_LOCALE=id_ID` | Data dummy (nama, alamat, no. HP) bergaya Indonesia |
-| `QUEUE_CONNECTION=database` | Job disimpan di tabel `jobs`, dijalankan oleh `php artisan queue:work` |
+| `QUEUE_CONNECTION=database` | Job disimpan di tabel `jobs`, dijalankan oleh `php artisan queue:work`. Email verifikasi, invoice, dan status pesanan **tidak terkirim** jika perintah ini mati |
 | `MAIL_MAILER=smtp` | Email dikirim memakai protokol SMTP |
 | `MAIL_HOST`, `MAIL_PORT` | Server SMTP sandbox Mailtrap. Port `2525` (alternatif: `587`) otomatis memakai enkripsi STARTTLS |
 | `MAIL_SCHEME=null` | Biarkan `null` untuk port 2525/587. (Laravel 13 memakai `MAIL_SCHEME`, bukan `MAIL_ENCRYPTION` seperti tutorial lama) |
@@ -1170,7 +1172,7 @@ php artisan make:config shop
 return [
 
     // URL aplikasi React (dipakai untuk link reset password & redirect verifikasi email customer)
-    'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
+    'frontend_url' => env('FRONTEND_URL', 'http://localhost:5183'),
 
     // Batas waktu pembayaran (menit) sebelum pesanan otomatis dibatalkan oleh Queue Job
     'payment_deadline_minutes' => (int) env('ORDER_PAYMENT_DEADLINE_MINUTES', 1440),
@@ -4149,7 +4151,7 @@ Laravel 13 sudah membawa **TailwindCSS 4** melalui plugin Vite `@tailwindcss/vit
 
 ### 14.1 Vite, CSS & JavaScript
 
-Ganti **`vite.config.js`** (mengganti font bawaan menjadi *Inter* dan memindahkan port Vite ke **5174**, karena port 5173 akan dipakai aplikasi React di Bagian B):
+Ganti **`vite.config.js`** (mengganti font bawaan menjadi *Inter* dan memindahkan port Vite ke **5184**, karena port 5183 akan dipakai aplikasi React di Bagian B):
 
 📄 **`vite.config.js`**
 
@@ -4173,8 +4175,8 @@ export default defineConfig({
         tailwindcss(),
     ],
     server: {
-        // Port 5174 agar tidak bentrok dengan aplikasi React (port 5173)
-        port: 5174,
+        // Port 5184 agar tidak bentrok dengan aplikasi React (port 5183)
+        port: 5184,
         strictPort: true,
         watch: {
             ignored: ['**/storage/framework/views/**'],
@@ -5165,7 +5167,7 @@ php artisan serve
 npm run dev
 ```
 
-1. Buka `http://127.0.0.1:8000/register`, daftar akun baru → diarahkan ke halaman **Verifikasi Email**.
+1. Buka `http://127.0.0.1:8100/register`, daftar akun baru → diarahkan ke halaman **Verifikasi Email**.
 2. Buka inbox **Mailtrap** → buka email **Verifikasi Alamat Email** → klik tombol **Verifikasi Email** (buka di browser yang sama dengan tempat Anda mendaftar).
 3. Karena akun staff baru **belum aktif**, Anda otomatis di-*logout* dengan pesan *"Akun Anda belum aktif..."* (middleware `active` bekerja ✅).
 4. Coba **Lupa password?** dengan email `staff@larashop.test` → buka email **Reset Password** di Mailtrap → klik tombol **Reset Password** → buat password baru.
@@ -5464,7 +5466,7 @@ Buat **`resources/views/admin/profile/edit.blade.php`**:
 
 1. Login sebagai **admin** (`admin@larashop.test` / `password`) → dashboard menampilkan statistik, grafik 7 hari, produk terlaris, dan stok menipis.
 2. Logout, lalu login sebagai **staff** (`staff@larashop.test`) → menu **Kupon, Banner, Pengguna tidak muncul**.
-3. Sebagai staff, buka paksa `http://127.0.0.1:8000/admin/coupons` → muncul halaman **403 Akses Ditolak** (Gate bekerja ✅).
+3. Sebagai staff, buka paksa `http://127.0.0.1:8100/admin/coupons` → muncul halaman **403 Akses Ditolak** (Gate bekerja ✅).
 4. Buka menu **Profil Saya**, ganti foto & bio, lalu coba ubah password.
 
 ## Langkah 17: CRUD Master Data (dengan Upload File)
@@ -5522,7 +5524,7 @@ trait HandlesUploads
 }
 ```
 
-> 📘 `$request->file('image')->store('categories', 'public')` menyimpan file ke `storage/app/public/categories/namaacak.jpg` dan mengembalikan path `categories/namaacak.jpg` untuk disimpan di database. Berkat `php artisan storage:link`, file bisa dibuka di `http://127.0.0.1:8000/storage/categories/namaacak.jpg`.
+> 📘 `$request->file('image')->store('categories', 'public')` menyimpan file ke `storage/app/public/categories/namaacak.jpg` dan mengembalikan path `categories/namaacak.jpg` untuk disimpan di database. Berkat `php artisan storage:link`, file bisa dibuka di `http://127.0.0.1:8100/storage/categories/namaacak.jpg`.
 
 ### 17.2 Form Request (validasi)
 
@@ -8817,7 +8819,7 @@ Route::prefix('v1')->group(function () {
 
 ### 21.4 Dokumentasi Endpoint
 
-Base URL: `http://127.0.0.1:8000/api/v1` · Header wajib: `Accept: application/json` · 🔒 = wajib header `Authorization: Bearer {token}`
+Base URL: `http://127.0.0.1:8100/api/v1` · Header wajib: `Accept: application/json` · 🔒 = wajib header `Authorization: Bearer {token}`
 
 | Method | Endpoint | Keterangan | |
 |---|---|---|:---:|
@@ -8889,16 +8891,16 @@ Base URL: `http://127.0.0.1:8000/api/v1` · Header wajib: `Accept: application/j
 
 ```bash
 # 1. Login, salin nilai "token" dari response
-curl -X POST http://127.0.0.1:8000/api/v1/login \
+curl -X POST http://127.0.0.1:8100/api/v1/login \
   -H "Accept: application/json" -H "Content-Type: application/json" \
   -d '{"email":"customer@larashop.test","password":"password"}'
 
 # 2. Pakai token untuk endpoint yang dilindungi
-curl http://127.0.0.1:8000/api/v1/me \
+curl http://127.0.0.1:8100/api/v1/me \
   -H "Accept: application/json" -H "Authorization: Bearer TOKEN_ANDA"
 
 # 3. Tambah produk ke keranjang
-curl -X POST http://127.0.0.1:8000/api/v1/cart/items \
+curl -X POST http://127.0.0.1:8100/api/v1/cart/items \
   -H "Accept: application/json" -H "Content-Type: application/json" \
   -H "Authorization: Bearer TOKEN_ANDA" -d '{"product_id":1,"quantity":2}'
 ```
@@ -8992,15 +8994,26 @@ Hapus file bawaan yang tidak dipakai: **`src/App.css`** dan folder **`src/assets
 ```js
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  server: {
-    port: 5173, // harus sama dengan FRONTEND_URL di .env Laravel
-    strictPort: true,
-  },
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+
+  // Browser cukup mengenal satu alamat. Vite meneruskan /api ke Laravel, jadi tidak ada request CORS tambahan.
+  const proxy = {
+    '/api': { target: env.LARASHOP_API_TARGET || 'http://127.0.0.1:8100', changeOrigin: true },
+  }
+
+  return {
+    plugins: [react(), tailwindcss()],
+    server: {
+      port: 5183, // harus sama dengan FRONTEND_URL di .env Laravel
+      strictPort: true,
+      proxy,
+    },
+    preview: { proxy },
+  }
 })
 ```
 
@@ -9009,7 +9022,10 @@ Buat file **`.env`** di root project React. Variabel yang bisa dibaca kode React
 📄 **`.env`**
 
 ```ini
-VITE_API_URL=http://127.0.0.1:8000/api/v1
+VITE_API_URL=/api/v1
+
+# Alamat Laravel. Vite meneruskan /api ke sini.
+LARASHOP_API_TARGET=http://127.0.0.1:8100
 ```
 
 📄 **`index.html`**
@@ -10614,7 +10630,7 @@ export default function ResetPassword() {
 }
 ```
 
-> 📘 Link reset password di email customer berbentuk `http://localhost:5173/reset-password?token=...&email=...` (diatur di `AppServiceProvider`, Langkah 10).
+> 📘 Link reset password di email customer berbentuk `http://localhost:5183/reset-password?token=...&email=...` (diatur di `AppServiceProvider`, Langkah 10).
 
 ### 28.3 Halaman belanja
 
@@ -11580,10 +11596,10 @@ createRoot(document.getElementById('root')).render(
 
 | Terminal | Folder | Perintah | Alamat |
 |---|---|---|---|
-| 1 | `larashop` | `php artisan serve` | http://127.0.0.1:8000 |
-| 2 | `larashop` | `npm run dev` | port 5174 (aset CSS/JS panel admin) |
+| 1 | `larashop` | `php artisan serve` | http://127.0.0.1:8100 |
+| 2 | `larashop` | `npm run dev` | port 5184 (aset CSS/JS panel admin) |
 | 3 | `larashop` | `php artisan queue:work` | (queue worker) |
-| 4 | `larashop-web` | `npm run dev` | http://localhost:5173 |
+| 4 | `larashop-web` | `npm run dev` | http://localhost:5183 |
 
 > 💡 Agar data kembali bersih seperti awal: `php artisan migrate:fresh --seed`.
 
@@ -11631,8 +11647,8 @@ npm run preview
 | Masalah | Penyebab & Solusi |
 |---|---|
 | `Vite manifest not found` | `npm run dev` di folder `larashop` belum dijalankan (atau jalankan `npm run build`) |
-| Gambar upload tidak muncul (404) | Jalankan `php artisan storage:link`. Pastikan `APP_URL` di `.env` **sama persis** dengan alamat server (`http://127.0.0.1:8000`) |
-| Error CORS di console browser | Pastikan URL di `larashop-web/.env` benar (`/api/v1`), jalankan `php artisan config:clear`, restart `npm run dev` React setelah mengubah `.env` |
+| Gambar upload tidak muncul (404) | Jalankan `php artisan storage:link`. Pastikan `APP_URL` di `.env` **sama persis** dengan alamat server (`http://127.0.0.1:8100`) |
+| Error CORS di console browser | Pastikan `VITE_API_URL=/api/v1` dan `LARASHOP_API_TARGET` di `larashop-web/.env` benar, jalankan `php artisan config:clear`, restart `npm run dev` React setelah mengubah `.env` |
 | `401 Unauthenticated` | Header `Authorization: Bearer {token}` tidak terkirim atau token sudah dihapus (logout). Login ulang |
 | `403` saat akses API | Ditolak Policy (misal bukan pemilik pesanan) atau akun nonaktif |
 | `419 Page Expired` (Blade) | Form tidak memiliki `@csrf`, atau session kedaluwarsa. Refresh halaman |
@@ -11641,7 +11657,7 @@ npm run preview
 | Seeder error kolom `slug` | Trait `WithoutModelEvents` di `DatabaseSeeder` belum dihapus |
 | Error *foreign key* saat migrate | Urutan file migration salah. Cek urutan timestamp sesuai Langkah 5 |
 | `SQLSTATE[HY000] [1045]` / `[2002]` | Username/password/port database di `.env` salah, atau MySQL belum dijalankan |
-| Email tidak masuk ke Mailtrap | Cek `MAIL_*` di `.env` lalu `php artisan config:clear`. Email pesanan (invoice & status) dikirim lewat queue, jadi pastikan `php artisan queue:work` berjalan. Cek job gagal dengan `php artisan queue:failed` |
+| Email tidak masuk ke Mailtrap | Cek `MAIL_*` di `.env` lalu `php artisan config:clear`. Email verifikasi dan email pesanan (invoice & status) dikirim lewat queue, jadi pastikan `php artisan queue:work` berjalan. Cek job gagal dengan `php artisan queue:failed` |
 | `535 5.7.0 Invalid credentials` / `Connection to "sandbox.smtp.mailtrap.io:2525" has been closed unexpectedly` | Username/password Mailtrap salah. Salin ulang dari *Integration → SMTP*, lalu `php artisan config:clear` (dan restart `queue:work`) |
 | `Connection could not be established` / *timed out* | Port 2525 diblokir jaringan (misal Wi-Fi kampus/kantor). Ganti `MAIL_PORT=587`, atau coba jaringan lain |
 | Error seperti `550 5.7.0 Too many emails per second` | Batas kirim paket gratis Mailtrap. Tunggu sebentar; job email pesanan akan dicoba ulang otomatis (`#[Tries]` + `#[Backoff]`) |

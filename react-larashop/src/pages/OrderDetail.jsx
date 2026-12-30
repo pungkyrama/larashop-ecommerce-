@@ -1,12 +1,14 @@
 import { CircleCheck, Clock, Landmark, Upload } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
+import ErrorState from '../components/ErrorState'
 import Input from '../components/Input'
 import { PageLoader } from '../components/Spinner'
 import StatusBadge from '../components/StatusBadge'
 import { useToast } from '../context/ToastContext'
 import api from '../lib/api'
 import { errorMessage, formatDate, formatRupiah, validationErrors } from '../lib/format'
+import { useApi } from '../lib/useApi'
 import NotFound from './NotFound'
 
 const steps = [
@@ -20,15 +22,9 @@ const steps = [
 export default function OrderDetail() {
   const { id } = useParams()
   const toast = useToast()
-  const [order, setOrder] = useState(null)
-  const [notFound, setNotFound] = useState(false)
-
-  useEffect(() => {
-    api
-      .get(`/orders/${id}`)
-      .then(({ data }) => setOrder(data.data))
-      .catch(() => setNotFound(true))
-  }, [id])
+  const { data: response, error, retry, setData } = useApi(`/orders/${id}`)
+  const order = response?.data
+  const setOrder = (updated) => setData((current) => ({ ...current, data: updated }))
 
   // Aksi tombol: cancel / complete
   const runAction = async (action, confirmText) => {
@@ -42,7 +38,15 @@ export default function OrderDetail() {
     }
   }
 
-  if (notFound) return <NotFound />
+  // Hanya 404 / 403 yang berarti pesanan tidak ada. Gangguan jaringan bisa dicoba lagi.
+  if ([403, 404].includes(error?.response?.status)) return <NotFound />
+  if (error) {
+    return (
+      <div className="container-page py-8">
+        <ErrorState title="Pesanan gagal dimuat" error={error} onRetry={retry} />
+      </div>
+    )
+  }
   if (!order) return <PageLoader />
 
   const currentStep = steps.findIndex((step) => step.value === order.status)

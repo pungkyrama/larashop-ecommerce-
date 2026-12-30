@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react'
 import { useToast } from '../context/ToastContext'
 import api from '../lib/api'
 import { errorMessage, formatDate } from '../lib/format'
+import ErrorState from './ErrorState'
 import Rating from './Rating'
+import { Spinner } from './Spinner'
 
 export default function ProductReviews({ slug, canReview, onReviewed }) {
   const toast = useToast()
@@ -11,15 +13,23 @@ export default function ProductReviews({ slug, canReview, onReviewed }) {
   const [meta, setMeta] = useState(null)
   const [form, setForm] = useState({ rating: 5, comment: '' })
   const [submitting, setSubmitting] = useState(false)
+  const [loadError, setLoadError] = useState(null)
 
-  const loadReviews = async (page = 1) => {
-    const { data } = await api.get(`/products/${slug}/reviews`, { params: { page } })
-    setReviews((current) => (page === 1 ? data.data : [...current, ...data.data]))
-    setMeta(data.meta)
+  const loadReviews = async (page = 1, signal) => {
+    setLoadError(null)
+    try {
+      const { data } = await api.get(`/products/${slug}/reviews`, { params: { page }, signal })
+      setReviews((current) => (page === 1 ? data.data : [...current, ...data.data]))
+      setMeta(data.meta)
+    } catch (error) {
+      if (!signal?.aborted) setLoadError(error)
+    }
   }
 
   useEffect(() => {
-    loadReviews(1)
+    const controller = new AbortController()
+    loadReviews(1, controller.signal)
+    return () => controller.abort()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug])
 
@@ -58,7 +68,12 @@ export default function ProductReviews({ slug, canReview, onReviewed }) {
       )}
 
       <div className="mt-5 divide-y divide-slate-100">
-        {reviews.length === 0 && (
+        {!meta && !loadError && (
+          <p role="status" className="flex items-center gap-2 py-6 text-sm text-slate-500">
+            <Spinner className="size-4" /> Memuat ulasan...
+          </p>
+        )}
+        {meta && reviews.length === 0 && (
           <p className="flex items-center gap-2 py-6 text-sm text-slate-500">
             <MessageSquare className="size-4" /> Belum ada ulasan untuk produk ini.
           </p>
@@ -78,7 +93,11 @@ export default function ProductReviews({ slug, canReview, onReviewed }) {
         ))}
       </div>
 
-      {meta && meta.current_page < meta.last_page && (
+      {loadError && (
+        <ErrorState title="Ulasan gagal dimuat" error={loadError} onRetry={() => loadReviews(meta ? meta.current_page + 1 : 1)} className="mt-2 py-8" />
+      )}
+
+      {meta && !loadError && meta.current_page < meta.last_page && (
         <button onClick={() => loadReviews(meta.current_page + 1)} className="btn btn-secondary mt-2 w-full">Lihat ulasan lainnya</button>
       )}
     </section>

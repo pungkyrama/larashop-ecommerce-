@@ -1,42 +1,54 @@
 import { MapPin, Plus, TicketPercent, Truck } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import AddressForm from '../components/AddressForm'
+import ErrorState from '../components/ErrorState'
 import { PageLoader } from '../components/Spinner'
 import { useCart } from '../context/CartContext'
 import { useToast } from '../context/ToastContext'
 import api from '../lib/api'
 import { errorMessage, formatRupiah } from '../lib/format'
+import { useApi } from '../lib/useApi'
 
 export default function Checkout() {
-  const { cart, refreshCart } = useCart()
+  const { cart, cartError, refreshCart } = useCart()
+  const addresses = useApi('/addresses')
+  const couriers = useApi('/couriers')
+
+  const error = cartError ?? addresses.error ?? couriers.error
+  if (error) {
+    const retry = () => {
+      if (cartError) refreshCart()
+      if (addresses.error) addresses.retry()
+      if (couriers.error) couriers.retry()
+    }
+    return (
+      <div className="container-page py-8">
+        <ErrorState title="Checkout gagal dimuat" error={error} onRetry={retry} />
+      </div>
+    )
+  }
+
+  if (!cart || !addresses.data || !couriers.data) return <PageLoader />
+  if (cart.items.length === 0) return <Navigate to="/cart" replace />
+
+  return <CheckoutForm cart={cart} refreshCart={refreshCart} savedAddresses={addresses.data.data} couriers={couriers.data.data} />
+}
+
+function CheckoutForm({ cart, refreshCart, savedAddresses, couriers }) {
   const toast = useToast()
   const navigate = useNavigate()
 
-  const [addresses, setAddresses] = useState(null)
-  const [couriers, setCouriers] = useState([])
-  const [form, setForm] = useState({ address_id: null, courier_id: null, notes: '' })
-  const [showAddressForm, setShowAddressForm] = useState(false)
+  const [addresses, setAddresses] = useState(savedAddresses)
+  const [form, setForm] = useState({
+    address_id: savedAddresses.find((address) => address.is_default)?.id ?? savedAddresses[0]?.id ?? null,
+    courier_id: couriers[0]?.id ?? null,
+    notes: '',
+  })
+  const [showAddressForm, setShowAddressForm] = useState(savedAddresses.length === 0)
   const [couponCode, setCouponCode] = useState('')
   const [coupon, setCoupon] = useState(null)
   const [submitting, setSubmitting] = useState(false)
-
-  useEffect(() => {
-    Promise.all([api.get('/addresses'), api.get('/couriers')]).then(([addressRes, courierRes]) => {
-      const list = addressRes.data.data
-      setAddresses(list)
-      setCouriers(courierRes.data.data)
-      setForm((current) => ({
-        ...current,
-        address_id: list.find((address) => address.is_default)?.id ?? list[0]?.id ?? null,
-        courier_id: courierRes.data.data[0]?.id ?? null,
-      }))
-      setShowAddressForm(list.length === 0)
-    })
-  }, [])
-
-  if (!cart || !addresses) return <PageLoader />
-  if (cart.items.length === 0) return <Navigate to="/cart" replace />
 
   const courier = couriers.find((item) => item.id === form.courier_id)
   const discount = coupon?.discount ?? 0

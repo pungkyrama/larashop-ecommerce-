@@ -6,8 +6,16 @@ export const formatDate = (value, withTime = true) =>
     ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', ...(withTime && { timeStyle: 'short' }) }).format(new Date(value))
     : '-'
 
-// Ambil pesan error dari response Laravel
-export const errorMessage = (error) => error.response?.data?.message ?? 'Terjadi kesalahan, silakan coba lagi.'
+// Ambil pesan error dari response Laravel. Jaringan putus dan server bermasalah punya pesan sendiri.
+export const errorMessage = (error) => {
+  const { status, data } = error.response ?? {}
+
+  if (!status) return 'Tidak dapat terhubung ke server. Periksa koneksi Anda, lalu coba lagi.'
+  if (status >= 500) return 'Server sedang bermasalah. Silakan coba lagi sebentar lagi.'
+  if (status === 429) return 'Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.'
+
+  return data?.message || 'Terjadi kesalahan, silakan coba lagi.'
+}
 
 // Ambil error validasi (422) dari Laravel: { field: ['pesan'] }
 export const validationErrors = (error) => error.response?.data?.errors ?? {}

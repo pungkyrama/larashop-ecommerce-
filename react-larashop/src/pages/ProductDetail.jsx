@@ -1,6 +1,7 @@
 import { Heart, Minus, Plus, ShoppingCart } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import ErrorState from '../components/ErrorState'
 import ProductCard from '../components/ProductCard'
 import ProductReviews from '../components/ProductReviews'
 import Rating from '../components/Rating'
@@ -10,36 +11,39 @@ import { useCart } from '../context/CartContext'
 import { useToast } from '../context/ToastContext'
 import api from '../lib/api'
 import { errorMessage, formatRupiah } from '../lib/format'
+import { useApi } from '../lib/useApi'
 import NotFound from './NotFound'
 
 export default function ProductDetail() {
   const { slug } = useParams()
+  // Token sudah ikut di request pertama, jadi produk tidak perlu diambil lagi setelah data akun datang
+  const { data, error, retry } = useApi(`/products/${slug}`)
+
+  if (error?.response?.status === 404) return <NotFound />
+  if (error) {
+    return (
+      <div className="container-page py-8">
+        <ErrorState title="Produk gagal dimuat" error={error} onRetry={retry} />
+      </div>
+    )
+  }
+  if (!data) return <PageLoader />
+
+  // key: jumlah dan gambar terpilih kembali ke awal saat pindah produk
+  return <ProductView key={slug} slug={slug} product={data.data} related={data.related} canReview={data.can_review} />
+}
+
+function ProductView({ slug, product, related, canReview: initialCanReview }) {
   const { user } = useAuth()
   const { addToCart } = useCart()
   const toast = useToast()
   const navigate = useNavigate()
 
-  const [product, setProduct] = useState(null)
-  const [related, setRelated] = useState([])
-  const [canReview, setCanReview] = useState(false)
-  const [activeImage, setActiveImage] = useState(null)
+  const [wishlisted, setWishlisted] = useState(product.is_wishlisted)
+  const [canReview, setCanReview] = useState(initialCanReview)
+  const [activeImage, setActiveImage] = useState(product.thumbnail_url)
   const [quantity, setQuantity] = useState(1)
   const [adding, setAdding] = useState(false)
-  const [notFound, setNotFound] = useState(false)
-
-  useEffect(() => {
-    setProduct(null)
-    setQuantity(1)
-    api
-      .get(`/products/${slug}`)
-      .then(({ data }) => {
-        setProduct(data.data)
-        setRelated(data.related)
-        setCanReview(data.can_review)
-        setActiveImage(data.data.thumbnail_url)
-      })
-      .catch(() => setNotFound(true))
-  }, [slug, user])
 
   // Arahkan ke login jika belum login, lalu kembali ke halaman ini
   const requireLogin = () => {
@@ -62,13 +66,14 @@ export default function ProductDetail() {
 
   const toggleWishlist = async () => {
     if (requireLogin()) return
-    const { data } = await api.post(`/wishlist/${product.id}`)
-    setProduct({ ...product, is_wishlisted: data.is_wishlisted })
-    toast.success(data.message)
+    try {
+      const { data } = await api.post(`/wishlist/${product.id}`)
+      setWishlisted(data.is_wishlisted)
+      toast.success(data.message)
+    } catch (error) {
+      toast.error(errorMessage(error))
+    }
   }
-
-  if (notFound) return <NotFound />
-  if (!product) return <PageLoader />
 
   const gallery = [product.thumbnail_url, ...product.images.map((image) => image.url)]
 
@@ -145,10 +150,10 @@ export default function ProductDetail() {
               </button>
               <button
                 onClick={toggleWishlist}
-                className={`btn btn-secondary p-3 ${product.is_wishlisted ? 'text-rose-500' : ''}`}
+                className={`btn btn-secondary p-3 ${wishlisted ? 'text-rose-500' : ''}`}
                 title="Wishlist"
               >
-                <Heart className={`size-5 ${product.is_wishlisted ? 'fill-rose-500' : ''}`} />
+                <Heart className={`size-5 ${wishlisted ? 'fill-rose-500' : ''}`} />
               </button>
             </div>
           </div>

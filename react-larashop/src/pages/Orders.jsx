@@ -1,12 +1,12 @@
 import { Receipt } from 'lucide-react'
-import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import EmptyState from '../components/EmptyState'
+import ErrorState from '../components/ErrorState'
 import Pagination from '../components/Pagination'
 import { PageLoader } from '../components/Spinner'
 import StatusBadge from '../components/StatusBadge'
-import api from '../lib/api'
 import { formatDate, formatRupiah } from '../lib/format'
+import { useApi } from '../lib/useApi'
 
 const tabs = [
   { value: '', label: 'Semua' },
@@ -20,17 +20,9 @@ const tabs = [
 
 export default function Orders() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const [orders, setOrders] = useState(null)
-  const [meta, setMeta] = useState(null)
   const status = searchParams.get('status') ?? ''
-
-  useEffect(() => {
-    setOrders(null)
-    api.get('/orders', { params: Object.fromEntries(searchParams) }).then(({ data }) => {
-      setOrders(data.data)
-      setMeta(data.meta)
-    })
-  }, [searchParams])
+  const { data, error, retry } = useApi('/orders', Object.fromEntries(searchParams))
+  const orders = data?.data
 
   return (
     <div className="container-page py-8">
@@ -50,7 +42,9 @@ export default function Orders() {
         ))}
       </div>
 
-      {!orders ? (
+      {error ? (
+        <ErrorState title="Pesanan gagal dimuat" error={error} onRetry={retry} />
+      ) : !orders ? (
         <PageLoader />
       ) : orders.length === 0 ? (
         <EmptyState icon={Receipt} title="Belum ada pesanan" description="Pesanan yang Anda buat akan muncul di sini." action={<Link to="/products" className="btn btn-primary">Belanja Sekarang</Link>} />
@@ -78,7 +72,7 @@ export default function Orders() {
               </div>
             </Link>
           ))}
-          <Pagination meta={meta} onChange={(page) => setSearchParams({ ...Object.fromEntries(searchParams), page })} />
+          <Pagination meta={data.meta} onChange={(page) => setSearchParams({ ...Object.fromEntries(searchParams), page })} />
         </div>
       )}
     </div>

@@ -8,6 +8,11 @@ const api = axios.create({
 
 // Sisipkan token Sanctum ke setiap request
 api.interceptors.request.use((config) => {
+  // Pengambilan data yang menggantung dianggap gagal, supaya tombol "Coba lagi" muncul
+  if (config.method === 'get' && !config.timeout) {
+    config.timeout = 20000
+  }
+
   const token = localStorage.getItem('token')
   if (token) {
     config.headers.Authorization = `Bearer ${token}`

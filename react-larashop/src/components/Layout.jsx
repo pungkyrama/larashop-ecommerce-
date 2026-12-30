@@ -4,6 +4,7 @@ import { Outlet, useLocation } from 'react-router'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import api from '../lib/api'
+import { errorMessage } from '../lib/format'
 import Footer from './Footer'
 import Navbar from './Navbar'
 
@@ -37,6 +38,8 @@ function VerifyEmailBanner() {
     try {
       const { data } = await api.post('/email/verification-notification')
       toast.success(data.message)
+    } catch (error) {
+      toast.error(errorMessage(error))
     } finally {
       setSending(false)
     }

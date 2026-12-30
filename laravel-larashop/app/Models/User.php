@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\QueuedVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -71,6 +72,11 @@ class User extends Authenticatable implements MustVerifyEmail
     public function usedCoupons(): BelongsToMany
     {
         return $this->belongsToMany(Coupon::class)->withPivot('order_id')->withTimestamps();
+    }
+
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->notify(new QueuedVerifyEmail);
     }
 
     public function hasRole(string ...$roles): bool
