@@ -15,6 +15,7 @@ class CategoryResource extends JsonResource
             'slug' => $this->slug,
             'description' => $this->description,
             'image_url' => $this->image_url,
+            'image_small_url' => $this->image_small_url,
             'products_count' => $this->whenCounted('products'),
         ];
     }

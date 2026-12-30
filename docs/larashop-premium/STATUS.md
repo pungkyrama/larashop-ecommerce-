@@ -2,7 +2,7 @@
 
 [Panduan](README.md) · [Rencana eksekusi](08-rencana-eksekusi.md) · [Data dummy](09-data-dummy.md)
 
-**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Langkah 3 selesai: database asli berisi 75 produk baru dan data contohnya, dan kodenya di-commit ke branch yang sama. Langkah 4 selesai, teruji di salinan database, dan di-commit ke branch yang sama. Langkah 5 selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama.
+**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Langkah 3 selesai: database asli berisi 75 produk baru dan data contohnya, dan kodenya di-commit ke branch yang sama. Langkah 4 selesai, teruji di salinan database, dan di-commit ke branch yang sama. Langkah 5 selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Bagian pertama langkah 7, foto kecil kategori dan koleksi, selesai, teruji, dan di-commit ke branch yang sama.
 
 ## Aturan pencatatan
 
@@ -25,7 +25,7 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | 4 | Logo, navbar, beranda, katalog, detail | **Selesai dan teruji di salinan database**, 30 Desember 2026. Branch lokal `tahap-1-kecepatan`. Sasaran LCP ponsel 2,5 detik belum tercapai. |
 | 5 | Keranjang tamu, autentikasi, admin inti | **Selesai dan teruji**, 30 Desember 2026. Database asli sudah dimigrasi. Branch lokal `tahap-1-kecepatan`. |
 | 6 | Varian, pembayaran otomatis, ongkir, retur | Belum mulai |
-| 7 | SEO dan persiapan online | Belum mulai |
+| 7 | SEO dan persiapan online | **Sebagian.** Foto kecil kategori dan koleksi selesai. Branch lokal `tahap-1-kecepatan`. |
 | 8 | CMS sederhana dan fitur tambahan | Belum mulai |
 
 ## Keputusan
@@ -48,6 +48,24 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | K-14 | Sumber foto tambahan (Pexels) | **Tidak diperlukan lagi**, karena 75 foto produk sudah lengkap dari Wikimedia Commons | — |
 
 ## Catatan kerja
+
+### 30 Desember 2026 · Foto kecil kategori dan koleksi (bagian langkah 7)
+
+- **Permintaan.** Pengguna menyetujui pembuatan versi kecil foto kategori dan koleksi, tanpa commit dan tanpa mengubah database asli.
+- **Hasil.** Beranda memakai salinan kecil: kategori 120 px dan koleksi 960 px, format WebP. Dua belas foto turun dari 661 kB menjadi 248 kB. Foto asli tidak berubah dan tetap dipakai di menu dan panel admin.
+- **Cara kerja.** Salinan dibuat saat foto diunggah di panel, dan terhapus bersama foto aslinya. Letaknya di `storage/app/public/small`. API mengirim `image_small_url`. Jika salinan tidak ada, isinya alamat foto asli.
+- **Dilewati.** Foto yang sudah lebih kecil, rusak, atau lebih dari 20 megapiksel tetap memakai foto asli. Batas itu mencegah server kehabisan memori. Foto ponsel yang tersimpan miring ditegakkan.
+- **Perintah baru.** `php artisan photos:small` membuat salinan yang belum ada dan menghapus yang tidak terpakai. Aman diulang. Jalankan sekali di server baru yang fotonya sudah ada, dan setelah `demo:refresh` jika sebelumnya ada foto unggahan.
+- **Di komputer ini.** Perintah itu sudah dijalankan: 12 berkas baru di `storage`. Database hanya dibaca.
+- **Dibuat.** `SmallPhoto.php`, `MakeSmallPhotos.php`, dan `SmallPhotoTest.php`. **Diubah.** `HandlesUploads`, `Category`, `Banner`, `CategoryResource`, `CatalogController`, `CatalogSeeder`, dan `Home.jsx`.
+- **Tes otomatis.** Semua 192 tes dengan 1.401 pemeriksaan lulus, termasuk 5 tes baru. Pint lulus.
+- **Browser, salinan database.** 36 pemeriksaan beranda, detail, dan keranjang tamu lulus. Ketajaman dibandingkan pada layar 390 px dengan kerapatan 3×: foto koleksi sedikit lebih lembut, tetapi tetap jelas.
+- **Kecepatan beranda.** Syarat uji sama dengan entri langkah 4, median 3 kali, bergantian. Unduhan 1.058 → 645 kB. LCP 4,14 → 3,91 detik, selisihnya kecil. Sasaran 2,5 detik tetap belum tercapai.
+- **Gagal di tengah jalan.** Dua tes baru sempat gagal karena data perannya belum diisi, bukan karena kodenya.
+- **Belum diuji.** Unggah foto lewat panel di browser. Alurnya baru diperiksa lewat tes otomatis.
+- **Cara membatalkan.** Kembalikan berkas dari Git, lalu hapus folder `storage/app/public/small`.
+- **Commit.** Pengguna mengizinkan commit lokal tanpa push.
+- **Berikutnya.** Cari penyebab LCP yang masih 3,9 detik.
 
 ### 30 Desember 2026 · Commit langkah 5
 

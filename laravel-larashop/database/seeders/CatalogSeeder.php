@@ -6,6 +6,7 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Tag;
+use App\Services\SmallPhoto;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -118,6 +119,8 @@ class CatalogSeeder extends Seeder
             if (! Storage::disk('public')->put($path, file_get_contents(database_path("seeders/assets/{$path}")))) {
                 throw new RuntimeException("Foto {$path} gagal disalin.");
             }
+
+            SmallPhoto::make($path);
         }
     }
 

@@ -21,6 +21,7 @@ class CatalogController extends Controller
             'title' => $banner->title,
             'subtitle' => $banner->subtitle,
             'image_url' => $banner->image_url,
+            'image_small_url' => $banner->image_small_url,
             'link' => $banner->link,
         ]);
 

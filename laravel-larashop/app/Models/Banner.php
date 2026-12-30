@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\SmallPhoto;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,5 +29,12 @@ class Banner extends Model
         return Attribute::get(fn () => str_starts_with($this->image, 'http')
             ? $this->image
             : Storage::disk('public')->url($this->image));
+    }
+
+    protected function imageSmallUrl(): Attribute
+    {
+        return Attribute::get(fn () => str_starts_with($this->image, 'http')
+            ? $this->image
+            : SmallPhoto::url($this->image));
     }
 }

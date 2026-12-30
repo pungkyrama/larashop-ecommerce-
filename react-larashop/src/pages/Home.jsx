@@ -93,7 +93,7 @@ function Categories() {
         .filter((category) => category.products_count > 0)
         .map((category) => (
           <Link key={category.id} to={`/products?category=${category.slug}`} className="chip">
-            <img src={category.image_url} alt="" width="40" height="40" className="size-10 rounded-full object-cover" />
+            <img src={category.image_small_url} alt="" width="40" height="40" className="size-10 rounded-full object-cover" />
             {category.name}
           </Link>
         ))}
@@ -116,7 +116,7 @@ function Collections() {
           {!data && Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="aspect-[2/1] rounded-3xl lg:aspect-[8/3]" />)}
           {data?.data.map((banner) => (
             <Link key={banner.id} to={banner.link || '/products'} className="group relative aspect-[2/1] overflow-hidden rounded-3xl bg-brand text-ivory lg:aspect-[8/3]">
-              <img src={banner.image_url} alt="" width="1600" height="600" loading="lazy" className="size-full object-cover transition duration-300 group-hover:scale-103" />
+              <img src={banner.image_small_url} alt="" width="960" height="360" loading="lazy" className="size-full object-cover transition duration-300 group-hover:scale-103" />
               <div className="absolute inset-0 flex flex-col justify-end bg-linear-to-t from-ink/90 via-ink/40 to-transparent p-5 sm:p-6">
                 <h3 className="font-display text-xl font-semibold sm:text-2xl">{banner.title}</h3>
                 <p className="mt-1 flex items-center justify-between gap-3 text-sm">

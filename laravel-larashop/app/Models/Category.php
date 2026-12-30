@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasSlug;
+use App\Services\SmallPhoto;
 use Database\Factories\CategoryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -40,5 +41,10 @@ class Category extends Model
         return Attribute::get(fn () => $this->image
             ? Storage::disk('public')->url($this->image)
             : config('app.url').'/images/tanpa-gambar.svg');
+    }
+
+    protected function imageSmallUrl(): Attribute
+    {
+        return Attribute::get(fn () => $this->image ? SmallPhoto::url($this->image) : $this->image_url);
     }
 }

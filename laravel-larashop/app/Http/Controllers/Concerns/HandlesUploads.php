@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Concerns;
 
+use App\Services\SmallPhoto;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -22,13 +23,17 @@ trait HandlesUploads
 
         $this->deleteFile($oldPath);
 
-        return $request->file($field)->store($folder, 'public');
+        $path = $request->file($field)->store($folder, 'public');
+        SmallPhoto::make($path);
+
+        return $path;
     }
 
     protected function deleteFile(?string $path): void
     {
         if ($path && Storage::disk('public')->exists($path)) {
             Storage::disk('public')->delete($path);
+            SmallPhoto::delete($path);
         }
     }
 }
