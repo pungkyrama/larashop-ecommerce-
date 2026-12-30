@@ -23,24 +23,26 @@ use Illuminate\Support\Facades\Notification;
  */
 class ShopNotifier
 {
+    public function __construct(private DemoLogin $demoLogin) {}
+
     public function orderPlaced(Order $order): void
     {
-        $this->tellStaff('Pesanan baru', "{$order->invoice_number} dari {$order->user->name}, ".rupiah($order->total).'.', $this->orderPage($order), $order->user);
+        $this->tellStaff('Pesanan baru', "{$order->invoice_number} dari {$order->user->name}, ".rupiah($order->total).'.', $this->orderPage($order), $order->user, $order->user);
     }
 
     public function proofSubmitted(Order $order): void
     {
-        $this->tellStaff('Bukti transfer masuk', "Periksa bukti untuk {$order->invoice_number}, ".rupiah($order->total).'.', $this->orderPage($order), $order->user);
+        $this->tellStaff('Bukti transfer masuk', "Periksa bukti untuk {$order->invoice_number}, ".rupiah($order->total).'.', $this->orderPage($order), $order->user, $order->user);
     }
 
     public function paidOnline(Order $order): void
     {
-        $this->tellStaff('Pesanan dibayar online', "{$order->invoice_number} siap diproses.", $this->orderPage($order));
+        $this->tellStaff('Pesanan dibayar online', "{$order->invoice_number} siap diproses.", $this->orderPage($order), buyer: $order->user);
     }
 
     public function onlinePaymentIssue(PaymentAttempt $attempt): void
     {
-        $this->tellStaff('Pembayaran online perlu ditindak', "{$attempt->order->invoice_number}: {$attempt->issue->label()}.", $this->orderPage($attempt->order));
+        $this->tellStaff('Pembayaran online perlu ditindak', "{$attempt->order->invoice_number}: {$attempt->issue->label()}.", $this->orderPage($attempt->order), buyer: $attempt->order->user);
     }
 
     public function statusChanged(Order $order, ?User $by): void
@@ -66,7 +68,7 @@ class ShopNotifier
 
     public function returnRequested(OrderReturn $return): void
     {
-        $this->tellStaff('Retur diajukan', "{$return->number} untuk {$return->order->invoice_number}.", $this->orderPage($return->order), $return->order->user);
+        $this->tellStaff('Retur diajukan', "{$return->number} untuk {$return->order->invoice_number}.", $this->orderPage($return->order), $return->order->user, $return->order->user);
     }
 
     public function returnUpdated(OrderReturn $return, ?User $by): void
@@ -110,11 +112,15 @@ class ShopNotifier
         }
     }
 
-    private function tellStaff(string $title, string $body, string $path, ?User $except = null): void
+    /**
+     * @param  User|null  $buyer  pemilik pesanannya. Admin demo tidak diberi tahu tentang pelanggan sungguhan.
+     */
+    private function tellStaff(string $title, string $body, string $path, ?User $except = null, ?User $buyer = null): void
     {
         $staff = User::where('is_active', true)
             ->whereRelation('role', fn (Builder $role) => $role->whereIn('slug', [Role::ADMIN, Role::STAFF]))
             ->when($except, fn (Builder $query) => $query->whereKeyNot($except->id))
+            ->when($buyer && $this->demoLogin->isPublic() && ! DemoLogin::isSample($buyer->email), fn (Builder $query) => $query->whereNotIn('email', $this->demoLogin->emails()))
             ->get();
 
         Notification::send($staff, new ShopNotification(ShopNotification::PANEL, $title, $body, $path));

@@ -7,6 +7,9 @@ return [
     // Hasil "npm run build" toko. Laravel menambahkan judul, deskripsi, dan data produk ke berkas ini.
     'storefront_index' => env('STOREFRONT_INDEX', base_path('../react-larashop/dist/index.html')),
 
+    // Buka akun demo untuk umum di server. Akunnya dibatasi, lihat ProtectSharedDemo.
+    'demo_login' => (bool) env('DEMO_LOGIN', false),
+
     'payment_deadline_minutes' => (int) env('ORDER_PAYMENT_DEADLINE_MINUTES', 1440),
 
     'low_stock_threshold' => 5,

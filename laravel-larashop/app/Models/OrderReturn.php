@@ -4,9 +4,11 @@ namespace App\Models;
 
 use App\Enums\ReturnReason;
 use App\Enums\ReturnStatus;
+use App\Models\Scopes\SampleDataOnly;
 use Database\Factories\OrderReturnFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -24,6 +26,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
     'refund_amount', 'shipping_refund', 'staff_note', 'reviewed_by', 'reviewed_at', 'received_by', 'received_at',
     'refunded_by', 'refunded_at', 'refund_reference',
 ])]
+#[ScopedBy(SampleDataOnly::class)]
 class OrderReturn extends Model
 {
     /** @use HasFactory<OrderReturnFactory> */

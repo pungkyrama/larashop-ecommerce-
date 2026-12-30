@@ -121,6 +121,9 @@
         </header>
 
         <main class="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+            @if ($isSharedDemo)
+                <p class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Anda memakai akun demo. Semua halaman bisa dibuka, tetapi perubahan tidak disimpan.</p>
+            @endif
             <x-flash />
             {{ $slot }}
         </main>

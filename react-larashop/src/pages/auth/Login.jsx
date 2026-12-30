@@ -25,7 +25,7 @@ export default function Login() {
     // Redirect ditangani oleh <GuestRoute> (kembali ke halaman asal)
   })
 
-  // Akun demo hanya dikirim server di komputer pengembangan
+  // Akun demo hanya dikirim server di komputer pengembangan, atau di toko contoh dengan DEMO_LOGIN=true
   const demo = useApi('/demo-login').data?.data
   const submitButton = useRef(null)
   const fillDemo = useCallback(() => {

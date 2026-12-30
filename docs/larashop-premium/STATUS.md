@@ -50,8 +50,20 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | K-16 | Toko portofolio boleh muncul di Google atau tidak | **Menunggu pengguna.** Sekarang boleh, karena SEO langkah 7 dibuat untuk itu | Boleh, karena halaman syarat menyebutnya toko contoh |
 | K-17 | Fitur tambahan langkah 8 yang dikerjakan | **Keempatnya**, karena pengguna meminta "kerjakan tahap 8" pada 30 Desember 2026. Draf, versi, poin, dan membership tetap ditunda | — |
 | K-18 | Siapa yang boleh mengelola konten dan mengunduh laporan | Diterapkan: banner, kategori, footer, dan CSV hanya untuk admin. Staf boleh menyetujui dan menghapus foto ulasan, seperti ulasan pada umumnya | Tambah hak staf hanya jika diminta |
+| K-19 | Akun demo pembeli dan admin saat toko online | **Tetap ada**, diminta pengguna pada 30 Desember 2026 supaya pengunjung bisa melihat isi toko dan panel | Admin demo hanya bisa melihat, dan hanya data contoh. Lihat [akun demo](10-persiapan-online.md#10-akun-demo-untuk-pengunjung) |
 
 ## Catatan kerja
+
+### 30 Desember 2026 · Akun demo bisa dibuka untuk pengunjung saat online
+
+- **Permintaan.** Pengguna menganggap fitur sudah cukup, akan membuka toko sebagai portofolio, dan ingin akun demo pembeli dan admin tetap seperti sekarang.
+- **Pengaturan baru.** `DEMO_LOGIN=true` di server. Bawaannya mati. Di komputer pengembangan tidak ada yang berubah.
+- **Pengaman.** Admin demo bisa membuka semua halaman, tetapi semua perubahan ditolak. Yang terbaca hanya data contoh, termasuk di pencarian, CSV, notifikasi, dan alamat langsung. Pembeli demo bisa berbelanja, tetapi tidak bisa mengubah profil, sandi, alamat, atau mengunggah berkas. Alamat baru di kode otomatis terkunci bagi akun demo.
+- **Email** ke alamat contoh tidak dikirim selama akun demo dibuka.
+- **Lulus.** 23 tes baru, termasuk mencoba semua alamat panel dan API yang mengubah data. Tes data pelanggan terbukti gagal saat penyaringnya dimatikan. Browser dengan `APP_ENV=production` di salinan database: 9 pemeriksaan pembeli dan 11 pemeriksaan panel. Tombol Beli Lagi tidak muncul di browser karena akun demo belum punya pesanan selesai, jadi hanya diuji lewat tes Laravel. Tes penuh: 520 dari 520.
+- **Tes yang kadang gagal.** `MailThemeTest` memakai stok acak yang bisa nol. Stoknya sekarang tetap, begitu juga di `VariantTest`.
+- **Diketahui.** Akun pembeli demo hampir kosong. Angka dashboard 7 hari akan menjadi nol setelah data contohnya berumur lebih dari seminggu. Nomor rekening di halaman pesanan belum diberi tanda contoh.
+- **Commit.** Lokal di `tahap-1-kecepatan` atas izin pengguna, tanpa push.
 
 ### 30 Desember 2026 · Tes tidak lagi menyentuh penyimpanan toko
 

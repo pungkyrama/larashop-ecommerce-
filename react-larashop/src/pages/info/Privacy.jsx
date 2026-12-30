@@ -29,6 +29,7 @@ export default function Privacy() {
           'Petugas toko, sebatas keperluan pesanan. Bukti transfer dan foto retur tidak bisa dibuka umum.',
           'Midtrans, jika Anda memilih pembayaran online. Yang dikirim adalah nomor transaksi, daftar barang, dan jumlahnya. Data pembayaran Anda isi langsung di halaman Midtrans.',
           'Layanan pengiriman email yang dipakai toko, sebatas alamat dan isi email.',
+          'Akun demo dipakai bersama oleh semua pengunjung, jadi jangan menulis data pribadi di sana, misalnya di catatan pesanan. Admin demo tidak bisa melihat data pelanggan yang mendaftar sendiri.',
         ]}
       />
       <Section

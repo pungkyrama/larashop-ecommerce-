@@ -15,7 +15,7 @@ test('email buttons use white text on the brand colour', function (string $html)
     expect($buttons[1])->not->toBeEmpty()
         ->each->toContain('background-color: #8c2f48')->toMatch('~(^|; )color: #fff~');
 })->with([
-    'invoice' => fn () => (new OrderInvoiceMail(placeOrder(User::factory()->create(), Product::factory()->create())))->render(),
-    'status' => fn () => (new OrderStatusUpdatedMail(placeOrder(User::factory()->create(), Product::factory()->create())))->render(),
+    'invoice' => fn () => (new OrderInvoiceMail(placeOrder(User::factory()->create(), Product::factory()->create(['stock' => 5]))))->render(),
+    'status' => fn () => (new OrderStatusUpdatedMail(placeOrder(User::factory()->create(), Product::factory()->create(['stock' => 5]))))->render(),
     'verification' => fn () => (string) (new QueuedVerifyEmail)->toMail(User::factory()->create())->render(),
 ]);

@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Enums\OrderStatus;
+use App\Models\Scopes\SampleDataOnly;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,6 +19,7 @@ use Illuminate\Support\Str;
     'invoice_number', 'checkout_id', 'user_id', 'courier_id', 'courier_name', 'coupon_id', 'recipient_name', 'phone',
     'shipping_address', 'subtotal', 'discount', 'shipping_cost', 'shipping_estimate', 'total', 'status', 'notes', 'paid_at', 'payment_due_at',
 ])]
+#[ScopedBy(SampleDataOnly::class)]
 class Order extends Model
 {
     protected function casts(): array

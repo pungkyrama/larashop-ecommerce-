@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\SampleDataOnly;
 use Database\Factories\ReviewFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['user_id', 'product_id', 'rating', 'comment', 'is_approved'])]
+#[ScopedBy(SampleDataOnly::class)]
 class Review extends Model
 {
     /** @use HasFactory<ReviewFactory> */

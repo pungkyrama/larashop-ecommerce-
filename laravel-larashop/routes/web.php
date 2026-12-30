@@ -47,7 +47,7 @@ Route::middleware('auth')->group(function () {
         ->name('verification.send');
 });
 
-Route::middleware(['auth', 'verified', 'active', 'role:admin,staff'])
+Route::middleware(['auth', 'verified', 'active', 'role:admin,staff', 'demo'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {

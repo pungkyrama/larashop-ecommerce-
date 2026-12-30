@@ -131,7 +131,7 @@ describe('cart', function () {
         $cart = $this->customer->cart()->create();
         $line = $withVariant
             ? ['product_id' => $this->product->id, 'variant_id' => $this->small->id, 'quantity' => 1]
-            : ['product_id' => Product::factory()->create()->id, 'quantity' => 1];
+            : ['product_id' => Product::factory()->create(['stock' => 5])->id, 'quantity' => 1];
         $cart->items()->create($line);
 
         expect(fn () => $cart->items()->create($line))->toThrow(UniqueConstraintViolationException::class);

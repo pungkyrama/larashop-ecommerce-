@@ -28,7 +28,7 @@ Route::prefix('v1')->group(function () {
 
     Route::post('client-errors', V1\ClientErrorController::class)->middleware('throttle:20,1,client-errors');
 
-    Route::middleware(['auth:sanctum', 'active'])->group(function () {
+    Route::middleware(['auth:sanctum', 'active', 'demo'])->group(function () {
         Route::post('logout', [V1\AuthController::class, 'logout']);
         Route::post('email/verification-notification', [V1\AuthController::class, 'resendVerification'])
             ->middleware('throttle:6,1');

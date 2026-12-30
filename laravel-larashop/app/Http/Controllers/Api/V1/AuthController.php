@@ -68,7 +68,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Isi formulir masuk untuk tab "Pembeli". Selalu null di luar komputer pengembangan.
+     * Isi formulir masuk untuk tab "Pembeli". Null jika akun demo tidak dibuka, lihat DemoLogin.
      */
     public function demoLogin(DemoLogin $demoLogin): JsonResponse
     {

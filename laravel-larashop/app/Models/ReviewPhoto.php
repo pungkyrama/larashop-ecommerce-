@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\SampleDataOnly;
 use Database\Factories\ReviewPhotoFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -17,6 +19,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * Foto dari pembeli. Sebelum disetujui petugas, berkasnya ada di disk privat dan tidak punya alamat publik.
  */
 #[Fillable(['path', 'is_approved'])]
+#[ScopedBy(SampleDataOnly::class)]
 class ReviewPhoto extends Model
 {
     /** @use HasFactory<ReviewPhotoFactory> */

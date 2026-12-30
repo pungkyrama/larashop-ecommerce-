@@ -9,19 +9,26 @@ use App\Models\ReviewPhoto;
 use App\Models\Role;
 use App\Models\User;
 use App\Notifications\ShopNotification;
+use App\Services\DemoLogin;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Symfony\Component\Mime\Address;
 
 class AppServiceProvider extends ServiceProvider
 {
     /**
      * Register any application services.
      */
-    public function register(): void {}
+    public function register(): void
+    {
+        $this->app->scoped(DemoLogin::class);
+    }
 
     /**
      * Bootstrap any application services.
@@ -30,12 +37,14 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->defineGates();
         $this->customizeAuthEmails();
+        $this->skipSampleRecipients();
 
         // Angka di menu dan lonceng, tampil di semua halaman panel.
         View::composer('components.layouts.admin', fn ($view) => $view->with([
             'waitingPayments' => Order::paymentState('review')->count() + PaymentAttempt::needsAttention()->count(),
             'waitingReturns' => OrderReturn::needsAction()->count(),
             'waitingPhotos' => ReviewPhoto::waiting()->count(),
+            'isSharedDemo' => app(DemoLogin::class)->isShared(auth()->user()),
             'unreadNotifications' => auth()->user()->unreadNotifications()->where('type', ShopNotification::PANEL)->count(),
         ]));
     }
@@ -47,6 +56,19 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-marketing', fn (User $user) => $user->isAdmin());
 
         Gate::define('export-reports', fn (User $user) => $user->isAdmin());
+    }
+
+    /**
+     * Di toko yang membuka akun demo, jangan mengirim email ke alamat contoh. Surat yang selalu gagal sampai merusak
+     * nama baik pengirim, sehingga email untuk pembeli sungguhan ikut masuk spam.
+     */
+    protected function skipSampleRecipients(): void
+    {
+        Event::listen(function (MessageSending $event): ?bool {
+            $isSample = collect($event->message->getTo())->every(fn (Address $to) => DemoLogin::isSample($to->getAddress()));
+
+            return $isSample && app(DemoLogin::class)->isPublic() ? false : null;
+        });
     }
 
     /**

@@ -4,9 +4,11 @@ namespace App\Models;
 
 use App\Enums\PaymentAttemptStatus;
 use App\Enums\PaymentIssue;
+use App\Models\Scopes\SampleDataOnly;
 use Database\Factories\PaymentAttemptFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -19,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'order_id', 'reference', 'amount', 'redirect_url', 'status', 'gateway_status', 'transaction_id', 'method',
     'issue', 'resolution', 'resolved_by', 'resolved_at', 'expires_at', 'paid_at', 'checked_at',
 ])]
+#[ScopedBy(SampleDataOnly::class)]
 class PaymentAttempt extends Model
 {
     /** @use HasFactory<PaymentAttemptFactory> */
