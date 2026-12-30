@@ -70,6 +70,11 @@ class Product extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
+    }
+
     // Many-to-Many: user yang menyimpan produk ini ke wishlist
     public function wishlistedBy(): BelongsToMany
     {
@@ -85,9 +90,32 @@ class Product extends Model
     }
 
     #[Scope]
+    protected function outOfStock(Builder $query): void
+    {
+        $query->where('stock', 0);
+    }
+
+    /**
+     * Menipis berarti masih ada, tetapi tidak lebih dari ambang. Yang sudah habis dihitung terpisah.
+     */
+    #[Scope]
     protected function lowStock(Builder $query): void
     {
-        $query->where('stock', '<=', config('shop.low_stock_threshold'));
+        $query->whereBetween('stock', [1, config('shop.low_stock_threshold')]);
+    }
+
+    /**
+     * Filter panel: ?stock=out|low|safe
+     */
+    #[Scope]
+    protected function stockState(Builder $query, ?string $state): void
+    {
+        match ($state) {
+            'out' => $query->outOfStock(),
+            'low' => $query->lowStock(),
+            'safe' => $query->where('stock', '>', config('shop.low_stock_threshold')),
+            default => null,
+        };
     }
 
     /**
@@ -112,6 +140,18 @@ class Product extends Model
             ->when($filters['tag'] ?? null, fn ($query, $slug) => $query->whereHas('tags', fn ($q) => $q->where('slug', $slug)))
             ->when($filters['min_price'] ?? null, fn ($query, $min) => $query->where('price', '>=', (int) $min))
             ->when($filters['max_price'] ?? null, fn ($query, $max) => $query->where('price', '<=', (int) $max));
+    }
+
+    /* ======================== HELPER ======================== */
+
+    /**
+     * Penanda isi formulir edit. Stok tidak ikut, karena berubah setiap ada pesanan dan tidak diedit di formulir.
+     */
+    public function formVersion(): string
+    {
+        return hash('sha256', json_encode($this->only([
+            'category_id', 'brand_id', 'name', 'sku', 'description', 'price', 'weight', 'thumbnail', 'is_active', 'is_featured',
+        ])));
     }
 
     /* ======================== ACCESSOR ======================== */

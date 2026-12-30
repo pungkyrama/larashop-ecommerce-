@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import api from '../lib/api'
+import { forgetAccount } from '../lib/guestCart'
 
 const AuthContext = createContext(null)
 
@@ -9,6 +10,7 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('token')))
   // error = akun belum bisa dicek (jaringan putus / server bermasalah). Token tetap disimpan.
   const [error, setError] = useState(null)
+  const [sessionExpired, setSessionExpired] = useState(false)
 
   const fetchUser = useCallback(async (signal) => {
     setLoading(true)
@@ -36,19 +38,56 @@ export function AuthProvider({ children }) {
     }
 
     // Dipicu oleh interceptor axios saat API membalas 401
-    const handleUnauthorized = () => setUser(null)
+    const handleUnauthorized = () => {
+      setUser(null)
+      setSessionExpired(true)
+    }
+
+    // Pengguna masuk, keluar, atau ganti akun di tab lain. Tab ini harus memakai akun yang sama.
+    const handleStorage = (event) => {
+      if (event.key !== 'token') return
+      if (event.newValue) {
+        setSessionExpired(false)
+        fetchUser()
+      } else {
+        setUser(null)
+        setError(null)
+      }
+    }
+
     window.addEventListener('auth:unauthorized', handleUnauthorized)
+    window.addEventListener('storage', handleStorage)
 
     return () => {
       controller.abort()
       window.removeEventListener('auth:unauthorized', handleUnauthorized)
+      window.removeEventListener('storage', handleStorage)
     }
   }, [fetchUser])
+
+  // Email biasanya diverifikasi di tab lain, jadi periksa lagi saat pengguna kembali ke tab ini
+  const awaitingVerification = Boolean(user) && !user.email_verified
+  useEffect(() => {
+    if (!awaitingVerification) return
+
+    const refresh = async () => {
+      if (document.visibilityState !== 'visible') return
+      try {
+        const { data } = await api.get('/me')
+        setUser((current) => (current?.id === data.data.id ? data.data : current))
+      } catch {
+        // Data lama tetap dipakai. Sesi yang ditolak sudah ditangani interceptor axios.
+      }
+    }
+    document.addEventListener('visibilitychange', refresh)
+    return () => document.removeEventListener('visibilitychange', refresh)
+  }, [awaitingVerification])
 
   const saveSession = (data) => {
     localStorage.setItem('token', data.token)
     setUser(data.user)
     setError(null)
+    setSessionExpired(false)
   }
 
   const login = async (credentials) => {
@@ -66,13 +105,18 @@ export function AuthProvider({ children }) {
   const logout = async () => {
     try {
       await api.post('/logout')
-    } finally {
-      localStorage.removeItem('token')
-      setUser(null)
+    } catch {
+      // Pengguna tetap dikeluarkan dari browser ini walau server tidak terjangkau
     }
+    if (user) forgetAccount(user.id)
+    localStorage.removeItem('token')
+    setUser(null)
+    setSessionExpired(false)
   }
 
-  return <AuthContext value={{ user, setUser, loading, error, login, register, logout, fetchUser }}>{children}</AuthContext>
+  return (
+    <AuthContext value={{ user, setUser, loading, error, sessionExpired, login, register, logout, fetchUser }}>{children}</AuthContext>
+  )
 }
 
 export const useAuth = () => useContext(AuthContext)

@@ -6,90 +6,104 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }} · {{ config('app.name') }} Admin</title>
+    <x-favicon />
+    {{-- Dijalankan sebelum halaman tampil, supaya sidebar tidak berubah lebar sesudahnya --}}
+    <script>document.documentElement.dataset.sidebar = localStorage.getItem('admin-sidebar') ?? 'full'</script>
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="h-full bg-slate-50 font-sans text-slate-900 antialiased">
     {{-- Backdrop untuk sidebar mobile --}}
-    <div id="sidebar-backdrop" data-sidebar-toggle class="fixed inset-0 z-30 hidden bg-slate-900/40 lg:hidden"></div>
+    <div id="sidebar-backdrop" data-sidebar-close class="fixed inset-0 z-30 hidden bg-ink/50 lg:hidden"></div>
 
     {{-- ================= SIDEBAR ================= --}}
-    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-slate-200 bg-white transition-transform lg:translate-x-0">
-        <div class="flex h-16 items-center gap-2 border-b border-slate-100 px-6">
-            <span class="grid size-8 place-items-center rounded-lg bg-indigo-600 text-white"><i data-lucide="shopping-bag" class="size-4"></i></span>
-            <span class="font-semibold">{{ config('app.name') }}</span>
-            <span class="ml-auto rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 uppercase">Admin</span>
+    {{-- visibility hanya dianimasikan saat menutup. Jika ikut saat membuka, tombol di dalamnya belum bisa difokus. --}}
+    <aside id="sidebar" aria-label="Menu panel" class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-brand text-white transition-[translate,visibility] duration-200 motion-reduce:transition-none max-lg:invisible max-lg:-translate-x-full max-lg:data-open:visible max-lg:data-open:translate-x-0 max-lg:data-open:transition-[translate] lg:mini:w-18">
+        <div class="flex h-16 shrink-0 items-center gap-2 border-b border-white/10 px-5 lg:mini:justify-center lg:mini:px-0">
+            <a href="{{ route('admin.dashboard') }}" class="rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold">
+                <x-logo variant="negative" class="h-8 lg:mini:hidden" />
+                <x-logo variant="negative" symbol class="hidden h-9 lg:mini:block" />
+            </a>
+            <span class="ml-auto rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-gold uppercase lg:mini:hidden">Admin</span>
+            <button type="button" data-sidebar-close aria-label="Tutup menu" class="-mr-2 rounded-lg p-2 text-white/80 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-gold lg:hidden">
+                <i data-lucide="x" class="size-5"></i>
+            </button>
         </div>
 
-        <nav class="flex-1 space-y-6 overflow-y-auto px-3 py-6 text-sm">
+        <nav aria-label="Utama" class="flex-1 space-y-6 overflow-x-hidden overflow-y-auto px-3 py-6 text-sm lg:mini:space-y-3">
             <div class="space-y-1">
                 <x-sidebar-link :href="route('admin.dashboard')" icon="layout-dashboard" :active="request()->routeIs('admin.dashboard')">Dashboard</x-sidebar-link>
             </div>
 
-            <div class="space-y-1">
-                <p class="px-3 pb-1 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">Katalog</p>
+            <x-sidebar-group title="Penjualan">
+                <x-sidebar-link :href="route('admin.orders.index')" icon="receipt" :active="request()->routeIs('admin.orders.*')">Pesanan</x-sidebar-link>
+                <x-sidebar-link :href="route('admin.payments.index')" icon="credit-card" :active="request()->routeIs('admin.payments.*')" :count="$waitingProofs" count-label="bukti menunggu diperiksa">Pembayaran</x-sidebar-link>
+                <x-sidebar-link :href="route('admin.reviews.index')" icon="star" :active="request()->routeIs('admin.reviews.*')">Ulasan</x-sidebar-link>
+                <x-sidebar-link :href="route('admin.couriers.index')" icon="truck" :active="request()->routeIs('admin.couriers.*')">Kurir</x-sidebar-link>
+            </x-sidebar-group>
+
+            <x-sidebar-group title="Katalog">
                 <x-sidebar-link :href="route('admin.products.index')" icon="package" :active="request()->routeIs('admin.products.*')">Produk</x-sidebar-link>
+                <x-sidebar-link :href="route('admin.inventory.index')" icon="boxes" :active="request()->routeIs('admin.inventory.*')">Stok</x-sidebar-link>
                 <x-sidebar-link :href="route('admin.categories.index')" icon="layers" :active="request()->routeIs('admin.categories.*')">Kategori</x-sidebar-link>
                 <x-sidebar-link :href="route('admin.brands.index')" icon="award" :active="request()->routeIs('admin.brands.*')">Brand</x-sidebar-link>
                 <x-sidebar-link :href="route('admin.tags.index')" icon="tags" :active="request()->routeIs('admin.tags.*')">Tag</x-sidebar-link>
-            </div>
-
-            <div class="space-y-1">
-                <p class="px-3 pb-1 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">Penjualan</p>
-                <x-sidebar-link :href="route('admin.orders.index')" icon="receipt" :active="request()->routeIs('admin.orders.*')">Pesanan</x-sidebar-link>
-                <x-sidebar-link :href="route('admin.reviews.index')" icon="star" :active="request()->routeIs('admin.reviews.*')">Ulasan</x-sidebar-link>
-                <x-sidebar-link :href="route('admin.couriers.index')" icon="truck" :active="request()->routeIs('admin.couriers.*')">Kurir</x-sidebar-link>
-            </div>
+            </x-sidebar-group>
 
             {{-- Menu ini hanya terlihat oleh admin (Gate "manage-marketing") --}}
             @can('manage-marketing')
-                <div class="space-y-1">
-                    <p class="px-3 pb-1 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">Marketing</p>
+                <x-sidebar-group title="Marketing">
                     <x-sidebar-link :href="route('admin.coupons.index')" icon="ticket-percent" :active="request()->routeIs('admin.coupons.*')">Kupon</x-sidebar-link>
                     <x-sidebar-link :href="route('admin.banners.index')" icon="image" :active="request()->routeIs('admin.banners.*')">Banner</x-sidebar-link>
-                </div>
+                </x-sidebar-group>
             @endcan
 
             {{-- Menu ini hanya terlihat jika lolos UserPolicy@viewAny --}}
             @can('viewAny', App\Models\User::class)
-                <div class="space-y-1">
-                    <p class="px-3 pb-1 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">Pengaturan</p>
+                <x-sidebar-group title="Pengaturan">
                     <x-sidebar-link :href="route('admin.users.index')" icon="users" :active="request()->routeIs('admin.users.*')">Pengguna</x-sidebar-link>
-                </div>
+                </x-sidebar-group>
             @endcan
         </nav>
 
-        <div class="border-t border-slate-100 p-4">
-            <a href="{{ config('shop.frontend_url') }}" target="_blank" class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-500 hover:bg-slate-50 hover:text-slate-700">
-                <i data-lucide="external-link" class="size-4"></i> Buka Toko (React)
-            </a>
+        <div class="border-t border-white/10 p-3 text-sm">
+            <x-sidebar-link :href="config('shop.frontend_url')" icon="external-link" target="_blank" rel="noopener">Buka Toko</x-sidebar-link>
         </div>
     </aside>
 
     {{-- ================= KONTEN ================= --}}
-    <div class="lg:pl-64">
-        <header class="sticky top-0 z-20 flex h-16 items-center gap-4 border-b border-slate-200 bg-white/80 px-4 backdrop-blur sm:px-6">
-            <button type="button" data-sidebar-toggle class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 lg:hidden">
+    <div id="page" class="lg:pl-64 lg:mini:pl-18">
+        <header class="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:gap-4 sm:px-6">
+            <button type="button" data-sidebar-open aria-label="Buka menu" aria-expanded="false" aria-controls="sidebar" class="icon-btn lg:hidden">
                 <i data-lucide="menu" class="size-5"></i>
             </button>
-            <h1 class="text-base font-semibold">{{ $title }}</h1>
+            <button type="button" data-sidebar-mini aria-label="Tampilkan nama menu" aria-expanded="true" aria-controls="sidebar" class="icon-btn hidden lg:inline-flex">
+                <i data-lucide="panel-left" class="size-5"></i>
+            </button>
+            <h1 class="min-w-0 truncate text-base font-semibold">{{ $title }}</h1>
 
-            <details class="relative ml-auto">
-                <summary class="flex cursor-pointer list-none items-center gap-3 rounded-lg p-1.5 hover:bg-slate-100">
+            <form action="{{ route('admin.search') }}" role="search" class="relative ml-auto hidden w-full max-w-xs md:block">
+                <i data-lucide="search" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500"></i>
+                <input type="search" name="q" value="{{ request()->routeIs('admin.search') ? request()->string('q') : '' }}" aria-label="Cari produk, pesanan, atau pengguna" placeholder="Cari produk atau pesanan" maxlength="100" class="form-input pl-9">
+            </form>
+            <a href="{{ route('admin.search') }}" aria-label="Cari" class="icon-btn ml-auto md:hidden"><i data-lucide="search" class="size-5"></i></a>
+
+            <details data-dropdown class="relative">
+                <summary aria-label="Menu akun {{ auth()->user()->name }}" class="flex cursor-pointer list-none items-center gap-3 rounded-lg p-1.5 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
                     <img src="{{ auth()->user()->avatar_url }}" alt="" class="size-8 rounded-full object-cover">
-                    <div class="hidden text-left sm:block">
-                        <p class="text-sm leading-tight font-medium">{{ auth()->user()->name }}</p>
-                        <p class="text-xs leading-tight text-slate-500">{{ auth()->user()->role?->name }}</p>
-                    </div>
-                    <i data-lucide="chevron-down" class="size-4 text-slate-400"></i>
+                    <span class="hidden max-w-40 text-left lg:block">
+                        <span class="block truncate text-sm leading-tight font-medium">{{ auth()->user()->name }}</span>
+                        <span class="block truncate text-xs leading-tight text-slate-500">{{ auth()->user()->role?->name }}</span>
+                    </span>
+                    <i data-lucide="chevron-down" class="size-4 text-slate-500 max-sm:hidden"></i>
                 </summary>
                 <div class="absolute right-0 mt-2 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lg">
-                    <a href="{{ route('admin.profile.edit') }}" class="flex items-center gap-2 px-4 py-2 hover:bg-slate-50">
-                        <i data-lucide="user" class="size-4 text-slate-400"></i> Profil Saya
+                    <a href="{{ route('admin.profile.edit') }}" class="flex items-center gap-2 px-4 py-2.5 hover:bg-slate-50">
+                        <i data-lucide="user" class="size-4 text-slate-500"></i> Profil Saya
                     </a>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
-                        <button class="flex w-full items-center gap-2 px-4 py-2 text-rose-600 hover:bg-rose-50">
+                        <button class="flex w-full items-center gap-2 px-4 py-2.5 text-rose-700 hover:bg-rose-50">
                             <i data-lucide="log-out" class="size-4"></i> Keluar
                         </button>
                     </form>

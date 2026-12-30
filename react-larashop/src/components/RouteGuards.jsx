@@ -1,5 +1,9 @@
+import { useEffect } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../context/AuthContext'
+import { useCart } from '../context/CartContext'
+import { useToast } from '../context/ToastContext'
+import { intendedPath } from '../lib/redirect'
 import ErrorState from './ErrorState'
 import { PageLoader } from './Spinner'
 
@@ -26,9 +30,23 @@ export function ProtectedRoute() {
 // Halaman khusus tamu (login, register, dst.)
 export function GuestRoute() {
   const { user, loading } = useAuth()
+  const { merging, conflicts, mergeError } = useCart()
+  const toast = useToast()
   const location = useLocation()
 
-  if (loading) return <PageLoader />
+  // Link verifikasi dari email selalu membuka /login?verified=1, juga saat pengguna sudah masuk
+  const justVerified = Boolean(user?.email_verified) && new URLSearchParams(location.search).get('verified') === '1'
+  useEffect(() => {
+    if (justVerified) toast.success('Email berhasil diverifikasi.')
+  }, [justVerified, toast])
 
-  return user ? <Navigate to={location.state?.from?.pathname ?? '/'} replace /> : <Outlet />
+  // Setelah masuk, keranjang tamu digabung dulu supaya checkout langsung berisi semua barang
+  if (loading || (user && merging)) return <PageLoader />
+
+  if (user) {
+    const needsReview = conflicts.length > 0 || mergeError
+    return <Navigate to={needsReview ? '/cart' : intendedPath(location.state)} replace />
+  }
+
+  return <Outlet />
 }

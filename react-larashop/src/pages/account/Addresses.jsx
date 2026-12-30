@@ -72,22 +72,22 @@ export default function Addresses() {
       ) : (
         <div className="grid gap-4">
           {addresses.map((address) => (
-            <div key={address.id} className={`card p-5 ${address.is_default ? 'ring-2 ring-indigo-600' : ''}`}>
+            <div key={address.id} className={`card p-5 ${address.is_default ? 'ring-2 ring-brand' : ''}`}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="text-sm">
                   <p className="flex items-center gap-2 font-semibold">
                     {address.label}
-                    {address.is_default && <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs text-indigo-700">Utama</span>}
+                    {address.is_default && <span className="rounded-full bg-brand/5 px-2 py-0.5 text-xs text-brand">Utama</span>}
                   </p>
                   <p className="mt-1">{address.recipient_name} · {address.phone}</p>
-                  <p className="mt-1 text-slate-500">{address.full_text}</p>
+                  <p className="mt-1 text-slate-600">{address.full_text}</p>
                 </div>
                 <div className="flex items-center gap-1">
                   {!address.is_default && (
                     <button onClick={() => makeDefault(address)} className="btn btn-secondary px-3 py-1.5 text-xs">Jadikan Utama</button>
                   )}
-                  <button onClick={() => setEditing(address)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-indigo-600"><Pencil className="size-4" /></button>
-                  <button onClick={() => remove(address)} className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="size-4" /></button>
+                  <button type="button" aria-label={`Edit alamat ${address.label}`} onClick={() => setEditing(address)} className="grid size-11 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-brand focus-visible:outline-2 focus-visible:outline-brand"><Pencil className="size-4" /></button>
+                  <button type="button" aria-label={`Hapus alamat ${address.label}`} onClick={() => remove(address)} className="grid size-11 place-items-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-2 focus-visible:outline-brand"><Trash2 className="size-4" /></button>
                 </div>
               </div>
             </div>

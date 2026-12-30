@@ -25,6 +25,7 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="products" element={<Products />} />
         <Route path="products/:slug" element={<ProductDetail />} />
+        <Route path="cart" element={<Cart />} />
 
         {/* Hanya untuk tamu (belum login) */}
         <Route element={<GuestRoute />}>
@@ -36,7 +37,6 @@ export default function App() {
 
         {/* Wajib login */}
         <Route element={<ProtectedRoute />}>
-          <Route path="cart" element={<Cart />} />
           <Route path="checkout" element={<Checkout />} />
           <Route path="orders" element={<Orders />} />
           <Route path="orders/:id" element={<OrderDetail />} />

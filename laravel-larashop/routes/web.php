@@ -41,18 +41,24 @@ Route::middleware(['auth', 'verified', 'active', 'role:admin,staff'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
+        Route::redirect('/', '/admin/dashboard')->name('home');
         Route::get('dashboard', Admin\DashboardController::class)->name('dashboard');
+        Route::get('search', Admin\SearchController::class)->name('search');
 
         Route::get('profile', [Admin\ProfileController::class, 'edit'])->name('profile.edit');
         Route::put('profile', [Admin\ProfileController::class, 'update'])->name('profile.update');
         Route::put('profile/password', [Admin\ProfileController::class, 'password'])->name('profile.password');
 
         Route::resource('products', Admin\ProductController::class)->except('show');
+        Route::get('inventory', [Admin\InventoryController::class, 'index'])->name('inventory.index');
+        Route::get('inventory/{product}', [Admin\InventoryController::class, 'show'])->name('inventory.show');
+        Route::post('inventory/{product}', [Admin\InventoryController::class, 'store'])->name('inventory.store');
         Route::resource('categories', Admin\CategoryController::class)->except('show');
         Route::resource('brands', Admin\BrandController::class)->except('show');
         Route::resource('tags', Admin\TagController::class)->except('show');
         Route::resource('couriers', Admin\CourierController::class)->except('show');
 
+        Route::get('payments', Admin\PaymentController::class)->name('payments.index');
         Route::get('orders', [Admin\OrderController::class, 'index'])->name('orders.index');
         Route::get('orders/{order}', [Admin\OrderController::class, 'show'])->name('orders.show');
         Route::patch('orders/{order}/status', [Admin\OrderController::class, 'updateStatus'])->name('orders.status');

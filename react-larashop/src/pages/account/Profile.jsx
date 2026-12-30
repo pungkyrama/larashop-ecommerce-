@@ -2,10 +2,12 @@ import { Camera } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import Input from '../../components/Input'
+import Notice from '../../components/Notice'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import api from '../../lib/api'
 import { errorMessage, validationErrors } from '../../lib/format'
+import { useSubmit } from '../../lib/useSubmit'
 
 export default function Profile() {
   const { user, setUser } = useAuth()
@@ -23,7 +25,6 @@ export default function Profile() {
   const [saving, setSaving] = useState(false)
 
   const [passwords, setPasswords] = useState({ current_password: '', password: '', password_confirmation: '' })
-  const [passwordErrors, setPasswordErrors] = useState({})
 
   const saveProfile = async (event) => {
     event.preventDefault()
@@ -47,17 +48,16 @@ export default function Profile() {
     }
   }
 
-  const savePassword = async (event) => {
-    event.preventDefault()
-    setPasswordErrors({})
-    try {
-      const { data } = await api.put('/me/password', passwords)
-      setPasswords({ current_password: '', password: '', password_confirmation: '' })
-      toast.success(data.message)
-    } catch (error) {
-      setPasswordErrors(validationErrors(error))
-    }
-  }
+  const {
+    submit: savePassword,
+    loading: savingPassword,
+    errors: passwordErrors,
+    message: passwordMessage,
+  } = useSubmit(async () => {
+    const { data } = await api.put('/me/password', passwords)
+    setPasswords({ current_password: '', password: '', password_confirmation: '' })
+    toast.success(data.message)
+  })
 
   return (
     <div className="container-page max-w-5xl py-8">
@@ -102,10 +102,11 @@ export default function Profile() {
 
         <form onSubmit={savePassword} className="card h-fit space-y-4 p-6">
           <h2 className="font-semibold">Ubah Password</h2>
-          <Input label="Password Saat Ini" type="password" value={passwords.current_password} onChange={(e) => setPasswords({ ...passwords, current_password: e.target.value })} error={passwordErrors.current_password} />
-          <Input label="Password Baru" type="password" value={passwords.password} onChange={(e) => setPasswords({ ...passwords, password: e.target.value })} error={passwordErrors.password} />
-          <Input label="Konfirmasi Password Baru" type="password" value={passwords.password_confirmation} onChange={(e) => setPasswords({ ...passwords, password_confirmation: e.target.value })} />
-          <button className="btn btn-primary w-full">Ubah Password</button>
+          {passwordMessage && <Notice tone="error">{passwordMessage}</Notice>}
+          <Input label="Password Saat Ini" type="password" autoComplete="current-password" value={passwords.current_password} onChange={(e) => setPasswords({ ...passwords, current_password: e.target.value })} error={passwordErrors.current_password} />
+          <Input label="Password Baru" type="password" autoComplete="new-password" value={passwords.password} onChange={(e) => setPasswords({ ...passwords, password: e.target.value })} error={passwordErrors.password} />
+          <Input label="Konfirmasi Password Baru" type="password" autoComplete="new-password" value={passwords.password_confirmation} onChange={(e) => setPasswords({ ...passwords, password_confirmation: e.target.value })} />
+          <button disabled={savingPassword} className="btn btn-primary w-full">{savingPassword ? 'Menyimpan...' : 'Ubah Password'}</button>
         </form>
       </div>
     </div>

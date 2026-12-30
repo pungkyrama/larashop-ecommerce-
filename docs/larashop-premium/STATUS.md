@@ -2,7 +2,7 @@
 
 [Panduan](README.md) · [Rencana eksekusi](08-rencana-eksekusi.md) · [Data dummy](09-data-dummy.md)
 
-**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Langkah 3 selesai: database asli berisi 75 produk baru dan data contohnya, dan kodenya di-commit ke branch yang sama. Langkah 4 selesai, teruji di salinan database, dan di-commit ke branch yang sama. Langkah 5 selesai, teruji, dan sudah dimigrasi di database `larashop`, tetapi belum di-commit.
+**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Langkah 3 selesai: database asli berisi 75 produk baru dan data contohnya, dan kodenya di-commit ke branch yang sama. Langkah 4 selesai, teruji di salinan database, dan di-commit ke branch yang sama. Langkah 5 selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama.
 
 ## Aturan pencatatan
 
@@ -23,7 +23,7 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | 2 | Bug transaksi dan keamanan | **Selesai**, 30 Desember 2026. Database asli sudah dimigrasi. Branch lokal `tahap-1-kecepatan`. |
 | 3 | Data dummy 75 produk | **Selesai**, 30 Desember 2026. Database asli sudah diisi. Branch lokal `tahap-1-kecepatan`. |
 | 4 | Logo, navbar, beranda, katalog, detail | **Selesai dan teruji di salinan database**, 30 Desember 2026. Branch lokal `tahap-1-kecepatan`. Sasaran LCP ponsel 2,5 detik belum tercapai. |
-| 5 | Keranjang tamu, autentikasi, admin inti | **Selesai dan teruji**, 30 Desember 2026. Database asli sudah dimigrasi. Belum di-commit. |
+| 5 | Keranjang tamu, autentikasi, admin inti | **Selesai dan teruji**, 30 Desember 2026. Database asli sudah dimigrasi. Branch lokal `tahap-1-kecepatan`. |
 | 6 | Varian, pembayaran otomatis, ongkir, retur | Belum mulai |
 | 7 | SEO dan persiapan online | Belum mulai |
 | 8 | CMS sederhana dan fitur tambahan | Belum mulai |
@@ -48,6 +48,13 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | K-14 | Sumber foto tambahan (Pexels) | **Tidak diperlukan lagi**, karena 75 foto produk sudah lengkap dari Wikimedia Commons | — |
 
 ## Catatan kerja
+
+### 30 Desember 2026 · Commit langkah 5
+
+- **Izin.** Pengguna menyetujui commit lokal tanpa push.
+- **Isi.** 108 berkas langkah 5 dan pembaruan catatan ini. Entri langkah 5 dan migrasinya di bawah masih menulis "belum di-commit" karena dibuat lebih dulu.
+- **Diperiksa sebelum commit.** 187 tes dengan 1.371 pemeriksaan lulus dalam 30 detik dengan empat proses, setelah kode langkah 4 dan 5 bersatu. Pint lulus dan toko bisa di-build.
+- **Berikutnya.** Langkah 6 mulai dari varian. Bagian langkah 7 yang tidak menyentuh halaman detail produk bisa berjalan bersamaan.
 
 ### 30 Desember 2026 · Migrasi langkah 5 di database asli
 

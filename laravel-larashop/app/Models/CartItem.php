@@ -23,4 +23,20 @@ class CartItem extends Model
     {
         return $this->belongsTo(Product::class);
     }
+
+    /**
+     * Masalah yang harus diselesaikan pembeli sebelum checkout, atau null jika barang siap dipesan.
+     *
+     * @return array{code:string, message:string}|null
+     */
+    public function issue(): ?array
+    {
+        return match (true) {
+            ! $this->product => ['code' => 'missing', 'message' => 'Barang ini sudah tidak ada di toko.'],
+            ! $this->product->is_active => ['code' => 'inactive', 'message' => 'Barang ini sedang tidak dijual.'],
+            $this->product->stock === 0 => ['code' => 'stock', 'message' => 'Stok barang ini habis.'],
+            $this->quantity > $this->product->stock => ['code' => 'stock', 'message' => "Stok hanya tersisa {$this->product->stock}."],
+            default => null,
+        };
+    }
 }

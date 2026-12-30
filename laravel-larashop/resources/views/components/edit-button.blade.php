@@ -1,5 +1,5 @@
 @props(['href'])
 
-<a href="{{ $href }}" class="inline-flex rounded-lg p-2 text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-600" title="Edit">
+<a href="{{ $href }}" class="icon-btn hover:bg-brand/5 hover:text-brand" title="Edit" aria-label="Edit">
     <i data-lucide="pencil" class="size-4"></i>
 </a>

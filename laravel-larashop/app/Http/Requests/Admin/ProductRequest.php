@@ -21,7 +21,9 @@ class ProductRequest extends FormRequest
             'sku' => ['required', 'string', 'max:50', Rule::unique('products')->ignore($this->route('product'))],
             'description' => ['nullable', 'string'],
             'price' => ['required', 'integer', 'min:0'],
-            'stock' => ['required', 'integer', 'min:0'],
+            // Setelah produk dibuat, stok hanya berubah lewat halaman Stok supaya selalu ada catatannya.
+            'stock' => [Rule::excludeIf($this->route('product') !== null), 'required', 'integer', 'min:0'],
+            'version' => ['nullable', 'string'],
             'weight' => ['required', 'integer', 'min:0'],
             'thumbnail' => ['nullable', 'image', 'max:2048'],
             'images' => ['nullable', 'array', 'max:5'],

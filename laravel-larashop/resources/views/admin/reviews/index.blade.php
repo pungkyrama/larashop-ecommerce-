@@ -45,6 +45,6 @@
                 <li class="p-10 text-center text-slate-500">Belum ada ulasan.</li>
             @endforelse
         </ul>
-        <div class="border-t border-slate-100 p-4">{{ $reviews->links() }}</div>
+        <div class="border-t border-slate-100 p-4">{{ $reviews->onEachSide(1)->links() }}</div>
     </div>
 </x-layouts.admin>

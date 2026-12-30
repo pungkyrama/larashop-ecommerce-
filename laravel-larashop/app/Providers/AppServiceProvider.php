@@ -2,12 +2,14 @@
 
 namespace App\Providers;
 
+use App\Models\Order;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -24,6 +26,9 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->defineGates();
         $this->customizeAuthEmails();
+
+        // Angka di menu Pembayaran, tampil di semua halaman panel.
+        View::composer('components.layouts.admin', fn ($view) => $view->with('waitingProofs', Order::paymentState('review')->count()));
     }
 
     protected function defineGates(): void

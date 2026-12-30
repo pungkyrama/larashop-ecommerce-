@@ -40,6 +40,6 @@
                 </tbody>
             </table>
         </div>
-        <div class="border-t border-slate-100 p-4">{{ $coupons->links() }}</div>
+        <div class="border-t border-slate-100 p-4">{{ $coupons->onEachSide(1)->links() }}</div>
     </div>
 </x-layouts.admin>

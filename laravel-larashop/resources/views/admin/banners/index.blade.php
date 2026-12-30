@@ -5,7 +5,7 @@
         </x-slot:actions>
     </x-page-header>
 
-    <div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
         @forelse ($banners as $banner)
             <div class="card overflow-hidden">
                 <img src="{{ $banner->image_url }}" alt="" class="aspect-[16/7] w-full object-cover">
@@ -31,5 +31,5 @@
         @endforelse
     </div>
 
-    {{ $banners->links() }}
+    {{ $banners->onEachSide(1)->links() }}
 </x-layouts.admin>

@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\OrderStatus;
+use App\Http\Controllers\Concerns\ReadsFilters;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\OrderService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -13,26 +15,54 @@ use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
+    use ReadsFilters;
+
+    public const PAYMENT_STATES = [
+        'review' => 'Menunggu diperiksa',
+        'unpaid' => 'Belum ada bukti',
+        'rejected' => 'Bukti ditolak',
+        'verified' => 'Terverifikasi',
+    ];
+
     public function __construct(protected OrderService $orderService) {}
 
     public function index(Request $request)
     {
         Gate::authorize('viewAny', Order::class);
 
-        $orders = Order::with(['user', 'payment'])
-            ->withCount('items')
-            ->when($request->status, fn ($query, $status) => $query->where('status', $status))
-            ->when($request->search, function ($query, $search) {
-                $query->where(fn ($q) => $q->where('invoice_number', 'like', "%{$search}%")
-                    ->orWhereRelation('user', 'name', 'like', "%{$search}%"));
-            })
-            ->latest()
-            ->paginate(10)
-            ->withQueryString();
+        $filters = [
+            'search' => $this->textFilter($request, 'search'),
+            'payment' => $this->choiceFilter($request, 'payment', array_keys(self::PAYMENT_STATES)),
+            'date_by' => $this->choiceFilter($request, 'date_by', ['created_at', 'paid_at'], 'created_at'),
+            'from' => $this->dateFilter($request, 'from'),
+            'to' => $this->dateFilter($request, 'to'),
+        ];
+        $status = $this->choiceFilter($request, 'status', ['sold', ...array_column(OrderStatus::cases(), 'value')]);
 
-        $statusCounts = Order::selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
+        $filtered = fn (): Builder => Order::query()
+            ->betweenDates($filters['from'], $filters['to'], $filters['date_by'])
+            ->when($filters['payment'], fn (Builder $query, string $state) => $query->paymentState($state))
+            ->when($filters['search'], function (Builder $query, string $search) {
+                $keyword = $this->likeKeyword($search);
 
-        return view('admin.orders.index', compact('orders', 'statusCounts'));
+                $query->where(fn (Builder $q) => $q->whereRaw("invoice_number like ? escape '!'", [$keyword])
+                    ->orWhereHas('user', fn (Builder $user) => $user->whereRaw("name like ? escape '!'", [$keyword])));
+            });
+
+        $listed = $filtered()
+            ->when($status === 'sold', fn (Builder $query) => $query->sold())
+            ->when($status && $status !== 'sold', fn (Builder $query) => $query->where('status', $status));
+
+        return view('admin.orders.index', [
+            'total' => (int) (clone $listed)->sum('total'),
+            'orders' => $listed->with(['user', 'payment'])->withCount('items')->latest()->latest('id')->paginate(10)->withQueryString(),
+            // Jumlah di setiap tab mengikuti filter yang sedang dipakai.
+            'statusCounts' => $filtered()->toBase()->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status'),
+            'soldCount' => $filtered()->sold()->count(),
+            'status' => $status,
+            'filters' => $filters,
+            'paymentStates' => self::PAYMENT_STATES,
+        ]);
     }
 
     public function show(Order $order)

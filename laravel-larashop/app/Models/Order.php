@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\OrderStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,7 +14,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 #[Fillable([
-    'invoice_number', 'user_id', 'courier_id', 'coupon_id', 'recipient_name', 'phone',
+    'invoice_number', 'checkout_id', 'user_id', 'courier_id', 'coupon_id', 'recipient_name', 'phone',
     'shipping_address', 'subtotal', 'discount', 'shipping_cost', 'total', 'status', 'notes', 'paid_at', 'payment_due_at',
 ])]
 class Order extends Model
@@ -65,6 +67,47 @@ class Order extends Model
     public function histories(): HasMany
     {
         return $this->hasMany(OrderStatusHistory::class)->latest('id');
+    }
+
+    /* ======================== SCOPE ======================== */
+
+    /**
+     * Pesanan yang uangnya sudah diterima dan tidak dibatalkan. Ini dasar angka pendapatan di panel.
+     */
+    #[Scope]
+    protected function sold(Builder $query): void
+    {
+        $query->whereNotNull('orders.paid_at')->where('orders.status', '!=', OrderStatus::Cancelled);
+    }
+
+    /**
+     * Keadaan pembayaran di antrean petugas: review, unpaid, rejected, verified.
+     */
+    #[Scope]
+    protected function paymentState(Builder $query, string $state): void
+    {
+        if ($state === 'verified') {
+            $query->whereRelation('payment', 'status', 'verified');
+
+            return;
+        }
+
+        $query->where('orders.status', OrderStatus::Pending)->whereHas('payment', fn (Builder $payment) => match ($state) {
+            'review' => $payment->where('status', 'pending')->whereNotNull('proof'),
+            'unpaid' => $payment->where('status', 'pending')->whereNull('proof'),
+            'rejected' => $payment->where('status', 'rejected'),
+        });
+    }
+
+    /**
+     * Rentang tanggal toko. Hari terakhir ikut dihitung penuh.
+     */
+    #[Scope]
+    protected function betweenDates(Builder $query, ?Carbon $from, ?Carbon $to, string $column = 'created_at'): void
+    {
+        $query
+            ->when($from, fn (Builder $query) => $query->where("orders.{$column}", '>=', $from->copy()->startOfDay()))
+            ->when($to, fn (Builder $query) => $query->where("orders.{$column}", '<', $to->copy()->addDay()->startOfDay()));
     }
 
     /* ======================== HELPER ======================== */

@@ -3,18 +3,38 @@
 
     <form method="POST" enctype="multipart/form-data"
         action="{{ $product->exists ? route('admin.products.update', $product) : route('admin.products.store') }}"
-        class="grid gap-6 lg:grid-cols-3">
+        class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         @csrf
         @if ($product->exists)
             @method('PUT')
+            <input type="hidden" name="version" value="{{ $product->formVersion() }}">
         @endif
+
+        @error('version')
+            @php
+                // Nilai terbaru dari petugas lain, supaya bisa dibandingkan dengan isian yang belum tersimpan.
+                $latest = collect(['name' => 'Nama', 'sku' => 'SKU', 'price' => 'Harga', 'weight' => 'Berat', 'description' => 'Deskripsi'])
+                    ->filter(fn ($label, $field) => (string) old($field) !== (string) $product->{$field});
+            @endphp
+            <div role="alert" class="rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-600/20 lg:col-span-3">
+                <p class="font-semibold">{{ $message }}</p>
+                @if ($latest->isNotEmpty())
+                    <p class="mt-2">Nilai yang tersimpan sekarang dan berbeda dari isian Anda:</p>
+                    <ul class="mt-1 list-disc space-y-1 pl-5">
+                        @foreach ($latest as $field => $label)
+                            <li>{{ $label }}: {{ $field === 'price' ? rupiah($product->price) : Str::limit((string) $product->{$field}, 200) }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+        @enderror
 
         {{-- Kolom kiri --}}
         <div class="space-y-6 lg:col-span-2">
             <div class="card space-y-5 p-6">
                 <h3 class="font-semibold">Informasi Produk</h3>
                 <x-form.input name="name" label="Nama Produk" :value="$product->name" required />
-                <div class="grid gap-5 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <x-form.input name="sku" label="SKU" :value="$product->sku" placeholder="SKU-0001" required />
                     <x-form.select name="category_id" label="Kategori" :options="$categories" :value="$product->category_id" placeholder="- Pilih Kategori -" required />
                     <x-form.select name="brand_id" label="Brand" :options="$brands" :value="$product->brand_id" placeholder="- Tanpa Brand -" />
@@ -39,8 +59,8 @@
                     </div>
                 @endif
 
-                <input type="file" name="images[]" multiple accept="image/*"
-                    class="block w-full text-sm text-slate-500 file:mr-4 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-medium file:text-indigo-700 hover:file:bg-indigo-100">
+                <input type="file" name="images[]" multiple accept="image/*" aria-label="Tambah foto galeri"
+                    class="block w-full text-sm text-slate-500 file:mr-4 file:rounded-lg file:border-0 file:bg-brand/5 file:px-4 file:py-2 file:text-sm file:font-medium file:text-brand hover:file:bg-brand/10">
                 @error('images')
                     <p class="form-error">{{ $message }}</p>
                 @enderror
@@ -55,7 +75,14 @@
             <div class="card space-y-5 p-6">
                 <h3 class="font-semibold">Harga & Stok</h3>
                 <x-form.input name="price" type="number" label="Harga (Rp)" :value="$product->price" min="0" required />
-                <x-form.input name="stock" type="number" label="Stok" :value="$product->stock ?? 0" min="0" required />
+                @if ($product->exists)
+                    <div class="flex items-center justify-between gap-3 text-sm">
+                        <p>Stok <strong>{{ $product->stock }}</strong></p>
+                        <a href="{{ route('admin.inventory.show', $product) }}" class="font-medium text-brand hover:underline">Ubah stok</a>
+                    </div>
+                @else
+                    <x-form.input name="stock" type="number" label="Stok awal" :value="0" min="0" required />
+                @endif
             </div>
 
             <div class="card space-y-5 p-6">
@@ -71,7 +98,7 @@
                     @foreach ($tags as $tag)
                         <label class="cursor-pointer">
                             <input type="checkbox" name="tags[]" value="{{ $tag->id }}" class="peer sr-only" @checked(in_array($tag->id, $selectedTags))>
-                            <span class="inline-block rounded-full px-3 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-300 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:ring-indigo-600">
+                            <span class="inline-block rounded-full px-3 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-300 peer-checked:bg-brand peer-checked:text-white peer-checked:ring-brand">
                                 {{ $tag->name }}
                             </span>
                         </label>

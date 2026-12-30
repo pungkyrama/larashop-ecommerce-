@@ -19,6 +19,8 @@ Route::prefix('v1')->group(function () {
     Route::get('products/{product:slug}', [V1\ProductController::class, 'show']);
     Route::get('products/{product:slug}/reviews', [V1\ReviewController::class, 'index']);
 
+    Route::post('cart/preview', [V1\CartController::class, 'preview'])->middleware('throttle:120,1,cart-preview');
+
     Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::post('logout', [V1\AuthController::class, 'logout']);
         Route::post('email/verification-notification', [V1\AuthController::class, 'resendVerification'])
@@ -31,6 +33,7 @@ Route::prefix('v1')->group(function () {
         Route::apiResource('addresses', V1\AddressController::class);
 
         Route::get('cart', [V1\CartController::class, 'index']);
+        Route::post('cart/merge', [V1\CartController::class, 'merge'])->middleware('throttle:30,1,cart-merge');
         Route::post('cart/items', [V1\CartController::class, 'store']);
         Route::patch('cart/items/{item}', [V1\CartController::class, 'update']);
         Route::delete('cart/items/{item}', [V1\CartController::class, 'destroy']);

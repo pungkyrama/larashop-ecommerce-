@@ -7,7 +7,7 @@
 
     <div class="card overflow-hidden">
         <form class="flex gap-3 border-b border-slate-100 p-4">
-            <input type="search" name="search" value="{{ request('search') }}" placeholder="Cari tag..." class="form-input max-w-xs">
+            <input type="search" name="search" value="{{ request('search') }}" aria-label="Cari tag" placeholder="Cari tag..." class="form-input max-w-xs">
             <button class="btn btn-secondary">Cari</button>
         </form>
 
@@ -19,7 +19,7 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($tags as $tag)
                         <tr>
-                            <td><x-badge color="indigo"># {{ $tag->name }}</x-badge></td>
+                            <td><x-badge color="brand"># {{ $tag->name }}</x-badge></td>
                             <td class="text-slate-500">{{ $tag->slug }}</td>
                             <td>{{ $tag->products_count }} produk</td>
                             <td class="text-right whitespace-nowrap">
@@ -33,6 +33,6 @@
                 </tbody>
             </table>
         </div>
-        <div class="border-t border-slate-100 p-4">{{ $tags->links() }}</div>
+        <div class="border-t border-slate-100 p-4">{{ $tags->onEachSide(1)->links() }}</div>
     </div>
 </x-layouts.admin>

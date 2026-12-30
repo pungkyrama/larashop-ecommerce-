@@ -3,51 +3,82 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\OrderStatus;
+use App\Http\Controllers\Concerns\ReadsFilters;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
-use App\Models\OrderItem;
+use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\SalesReport;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 class DashboardController extends Controller
 {
-    public function __invoke()
+    use ReadsFilters;
+
+    private const RANGES = ['today' => 'Hari Ini', '7' => '7 Hari Terakhir', '30' => '30 Hari Terakhir', '90' => '90 Hari Terakhir', 'month' => 'Bulan Ini'];
+
+    public function __invoke(Request $request)
     {
-        $paidStatuses = [OrderStatus::Paid, OrderStatus::Processing, OrderStatus::Shipped, OrderStatus::Completed];
+        [$range, $from, $to] = $this->range($request);
+        $report = new SalesReport($from, $to);
 
-        $stats = [
-            'revenue' => Order::whereIn('status', $paidStatuses)->sum('total'),
-            'orders' => Order::count(),
-            'pending_orders' => Order::where('status', OrderStatus::Pending)->count(),
-            'products' => Product::count(),
-            'low_stock' => Product::lowStock()->count(),
-            'customers' => User::whereRelation('role', 'slug', Role::CUSTOMER)->count(),
-        ];
+        return view('admin.dashboard', [
+            'ranges' => self::RANGES,
+            'range' => $range,
+            'from' => $from,
+            'to' => $to,
+            'title' => self::RANGES[$range] ?? $from->translatedFormat('j M Y').' – '.$to->translatedFormat('j M Y'),
+            'revenue' => $report->revenue(),
+            'refundable' => $report->paidThenCancelled(),
+            'series' => $report->series(),
+            'orderGroups' => $report->orderGroups(),
+            'topProducts' => $report->topProducts(),
+            'customers' => [
+                'registered' => User::whereRelation('role', 'slug', Role::CUSTOMER)->count(),
+                'new' => $report->newCustomers(),
+            ],
+            'stock' => [
+                'out' => Product::active()->outOfStock()->count(),
+                'low' => Product::active()->lowStock()->count(),
+            ],
+            'waitingProofs' => Order::with(['user', 'payment'])
+                ->paymentState('review')
+                ->orderBy(Payment::select('proof_uploaded_at')->whereColumn('order_id', 'orders.id'))
+                ->take(5)
+                ->get(),
+            'waitingProofsCount' => Order::paymentState('review')->count(),
+            'toShip' => Order::with('user')->whereIn('status', [OrderStatus::Paid, OrderStatus::Processing])->orderBy('paid_at')->take(5)->get(),
+            'toShipCount' => Order::whereIn('status', [OrderStatus::Paid, OrderStatus::Processing])->count(),
+            'lowStockProducts' => Product::active()->where('stock', '<=', config('shop.low_stock_threshold'))->orderBy('stock')->orderBy('name')->take(5)->get(),
+            'recentOrders' => Order::with('user')->latest()->latest('id')->take(6)->get(),
+        ]);
+    }
 
-        $sales = Order::whereIn('status', $paidStatuses)
-            ->where('created_at', '>=', now()->subDays(6)->startOfDay())
-            ->selectRaw('DATE(created_at) as date, SUM(total) as total')
-            ->groupBy('date')
-            ->pluck('total', 'date');
+    /**
+     * @return array{0:string, 1:Carbon, 2:Carbon}
+     */
+    private function range(Request $request): array
+    {
+        $from = $this->dateFilter($request, 'from');
+        $to = $this->dateFilter($request, 'to');
 
-        $chart = collect(range(6, 0))->map(function (int $daysAgo) use ($sales) {
-            $date = now()->subDays($daysAgo);
+        if ($from && $to) {
+            [$from, $to] = $from->gt($to) ? [$to, $from] : [$from, $to];
 
-            return [
-                'label' => $date->translatedFormat('D'),
-                'total' => (int) ($sales[$date->toDateString()] ?? 0),
-            ];
-        });
+            // Paling panjang satu tahun, supaya grafiknya tetap terbaca.
+            return ['custom', $from->max($to->copy()->subYear()->addDay()), $to];
+        }
 
-        $recentOrders = Order::with('user')->latest()->take(6)->get();
-        $lowStockProducts = Product::lowStock()->orderBy('stock')->take(5)->get();
-        $topProducts = OrderItem::selectRaw('product_name, SUM(quantity) as sold')
-            ->groupBy('product_name')
-            ->orderByDesc('sold')
-            ->take(5)
-            ->get();
+        $range = $this->choiceFilter($request, 'range', array_map('strval', array_keys(self::RANGES)), '7');
+        $today = today();
 
-        return view('admin.dashboard', compact('stats', 'chart', 'recentOrders', 'lowStockProducts', 'topProducts'));
+        return [$range, match ($range) {
+            'today' => $today->copy(),
+            'month' => $today->copy()->startOfMonth(),
+            default => $today->copy()->subDays((int) $range - 1),
+        }, $today];
     }
 }

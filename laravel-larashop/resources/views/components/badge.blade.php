@@ -7,7 +7,7 @@
         'red' => 'bg-rose-50 text-rose-700 ring-rose-600/20',
         'yellow' => 'bg-amber-50 text-amber-700 ring-amber-600/20',
         'blue' => 'bg-sky-50 text-sky-700 ring-sky-600/20',
-        'indigo' => 'bg-indigo-50 text-indigo-700 ring-indigo-600/20',
+        'brand' => 'bg-brand/5 text-brand ring-brand/20',
     ];
 @endphp
 

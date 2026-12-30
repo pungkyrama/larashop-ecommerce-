@@ -49,6 +49,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasOne(Cart::class);
     }
 
+    public function cartMerges(): HasMany
+    {
+        return $this->hasMany(CartMerge::class);
+    }
+
     public function addresses(): HasMany
     {
         return $this->hasMany(Address::class);
@@ -103,6 +108,6 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return Attribute::get(fn () => $this->avatar
             ? Storage::disk('public')->url($this->avatar)
-            : 'https://ui-avatars.com/api/?background=6366f1&color=fff&name='.urlencode($this->name));
+            : 'https://ui-avatars.com/api/?background=153b32&color=fff&name='.urlencode($this->name));
     }
 }

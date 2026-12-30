@@ -1,7 +1,7 @@
 <x-layouts.admin title="Profil Saya">
     <x-page-header title="Profil Saya" description="Perbarui informasi akun dan password Anda." />
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <form method="POST" action="{{ route('admin.profile.update') }}" enctype="multipart/form-data" class="card space-y-5 p-6 lg:col-span-2">
             @csrf
             @method('PUT')
@@ -10,12 +10,12 @@
             <x-form.file name="avatar" label="Foto Profil" :current="$user->avatar_url" />
             @if ($user->avatar)
                 <label class="flex items-center gap-2 text-sm text-slate-600">
-                    <input type="checkbox" name="remove_avatar" value="1" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                    <input type="checkbox" name="remove_avatar" value="1" class="rounded border-slate-300 text-brand focus:ring-brand">
                     <span>Hapus foto profil saat ini (gunakan inisial nama)</span>
                 </label>
             @endif
 
-            <div class="grid gap-5 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <x-form.input name="name" label="Nama" :value="$user->name" required />
                 <x-form.input name="email" type="email" label="Email" :value="$user->email" required />
                 <x-form.input name="phone" label="No. HP" :value="$user->phone" />

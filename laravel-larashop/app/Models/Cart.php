@@ -30,6 +30,6 @@ class Cart extends Model
 
     public function subtotal(): int
     {
-        return $this->items->sum(fn (CartItem $item) => $item->product->price * $item->quantity);
+        return $this->items->sum(fn (CartItem $item) => ($item->product?->price ?? 0) * $item->quantity);
     }
 }

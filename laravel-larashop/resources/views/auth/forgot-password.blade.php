@@ -8,6 +8,6 @@
     </form>
 
     <p class="mt-8 text-center text-sm text-slate-500">
-        <a href="{{ route('login') }}" class="font-medium text-indigo-600 hover:text-indigo-500">&larr; Kembali ke halaman masuk</a>
+        <a href="{{ route('login') }}" class="font-medium text-brand hover:text-brand/80">&larr; Kembali ke halaman masuk</a>
     </p>
 </x-layouts.auth>

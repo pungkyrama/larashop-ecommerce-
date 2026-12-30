@@ -116,6 +116,7 @@ class OrderSeeder extends Seeder
             'bank_name' => $hasBank ? fake()->randomElement(self::BANKS) : null,
             'account_name' => $hasBank ? $customer->name : null,
             'proof' => $proof ? $this->sampleProof($index) : null,
+            'proof_uploaded_at' => $proof ? $uploadedAt : null,
             'status' => $isPaid ? 'verified' : ($proof ?? 'pending'),
             'rejection_reason' => $proof === 'rejected' ? 'Nominal transfer tidak terbaca' : null,
             'verified_by' => $isPaid || $proof === 'rejected' ? $adminId : null,

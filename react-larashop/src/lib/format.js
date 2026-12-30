@@ -6,8 +6,13 @@ export const formatDate = (value, withTime = true) =>
     ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', ...(withTime && { timeStyle: 'short' }) }).format(new Date(value))
     : '-'
 
+// Galat dari toko sendiri yang pesannya sudah siap dibaca pengguna
+export class UserError extends Error {}
+
 // Ambil pesan error dari response Laravel. Jaringan putus dan server bermasalah punya pesan sendiri.
 export const errorMessage = (error) => {
+  if (error instanceof UserError) return error.message
+
   const { status, data } = error.response ?? {}
 
   if (!status) return 'Tidak dapat terhubung ke server. Periksa koneksi Anda, lalu coba lagi.'

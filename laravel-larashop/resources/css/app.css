@@ -3,7 +3,16 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
+/* Sidebar mode ikon, dipilih lewat tombol di kepala panel */
+@custom-variant mini (html[data-sidebar='mini'] &);
+
 @theme {
+    /* Warna identitas. Nama yang sama dipakai di src/index.css toko */
+    --color-brand: #153b32;
+    --color-ivory: #faf8f2;
+    --color-gold: #e1c49b;
+    --color-ink: #1c3029;
+
     --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
@@ -19,10 +28,10 @@
             focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
     }
     .btn-primary {
-        @apply bg-indigo-600 text-white shadow-xs hover:bg-indigo-500 focus-visible:outline-indigo-600;
+        @apply bg-brand text-white shadow-xs hover:bg-brand/90 focus-visible:outline-brand;
     }
     .btn-secondary {
-        @apply bg-white text-slate-700 shadow-xs ring-1 ring-slate-300 ring-inset hover:bg-slate-50;
+        @apply bg-white text-slate-700 shadow-xs ring-1 ring-slate-300 ring-inset hover:bg-slate-50 focus-visible:outline-brand;
     }
     .btn-danger {
         @apply bg-rose-600 text-white shadow-xs hover:bg-rose-500 focus-visible:outline-rose-600;
@@ -31,12 +40,29 @@
         @apply px-3 py-1.5 text-xs;
     }
 
+    .icon-btn {
+        @apply inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100
+            focus-visible:outline-2 focus-visible:outline-brand;
+    }
+
+    .tab {
+        @apply inline-flex min-h-9 items-center gap-2 rounded-lg bg-white px-3 py-1.5 text-xs font-medium whitespace-nowrap text-slate-700
+            shadow-xs ring-1 ring-slate-300 transition ring-inset hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2
+            focus-visible:outline-brand;
+    }
+    .tab[aria-current] {
+        @apply bg-brand text-white ring-brand hover:bg-brand;
+    }
+
     .form-label {
         @apply mb-1.5 block text-sm font-medium text-slate-700;
     }
+    .filter-label {
+        @apply block text-xs font-medium text-slate-600;
+    }
     .form-input {
         @apply block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs ring-1 ring-slate-300
-            ring-inset placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-600 focus:outline-none;
+            ring-inset placeholder:text-slate-400 focus:ring-2 focus:ring-brand focus:outline-none;
     }
     .form-error {
         @apply mt-1.5 text-xs text-rose-600;

@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 #[Fillable([
     'order_id', 'method', 'bank_name', 'account_name', 'amount',
-    'proof', 'status', 'rejection_reason', 'verified_by', 'verified_at',
+    'proof', 'proof_uploaded_at', 'status', 'rejection_reason', 'verified_by', 'verified_at',
 ])]
 class Payment extends Model
 {
@@ -22,7 +22,7 @@ class Payment extends Model
 
     protected function casts(): array
     {
-        return ['amount' => 'integer', 'verified_at' => 'datetime'];
+        return ['amount' => 'integer', 'verified_at' => 'datetime', 'proof_uploaded_at' => 'datetime'];
     }
 
     public function order(): BelongsTo

@@ -1,24 +1,86 @@
-import { MapPin, Plus, TicketPercent, Truck } from 'lucide-react'
-import { useState } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { MapPin, Plus, ShoppingCart, TicketPercent, Truck } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import AddressForm from '../components/AddressForm'
+import EmptyState from '../components/EmptyState'
 import ErrorState from '../components/ErrorState'
+import Input from '../components/Input'
 import { PageLoader } from '../components/Spinner'
 import { useCart } from '../context/CartContext'
 import { useToast } from '../context/ToastContext'
 import api from '../lib/api'
 import { errorMessage, formatRupiah } from '../lib/format'
+import { createId } from '../lib/id'
 import { useApi } from '../lib/useApi'
 
 export default function Checkout() {
+  // Beli Langsung: /checkout?product=ID&quantity=JUMLAH. Pilihannya ada di URL, jadi tetap ada setelah login.
+  const [searchParams] = useSearchParams()
+  const productId = Number(searchParams.get('product'))
+  const quantity = Number(searchParams.get('quantity') ?? 1)
+  const isDirect = Number.isInteger(productId) && productId > 0
+
+  return isDirect ? (
+    <DirectCheckout key={`${productId}-${quantity}`} productId={productId} quantity={Number.isInteger(quantity) && quantity > 0 ? quantity : 1} />
+  ) : (
+    <CartCheckout />
+  )
+}
+
+function CartCheckout() {
   const { cart, cartError, refreshCart } = useCart()
+
+  if (cart && (cart.items.length === 0 || cart.items.some((item) => item.issue))) return <Navigate to="/cart" replace />
+
+  return <CheckoutLoader cart={cart} cartError={cartError} onRetry={refreshCart} onOrdered={refreshCart} />
+}
+
+function DirectCheckout({ productId, quantity }) {
+  const [state, setState] = useState({ cart: null, error: null })
+  const [attempt, setAttempt] = useState(0)
+  const direct = { product_id: productId, quantity }
+
+  useEffect(() => {
+    const controller = new AbortController()
+    api
+      .post('/cart/preview', { items: [{ product_id: productId, quantity }] }, { signal: controller.signal, timeout: 20000 })
+      .then(({ data }) => setState({ cart: data.data, error: null }))
+      .catch((error) => {
+        if (!controller.signal.aborted) setState({ cart: null, error })
+      })
+    return () => controller.abort()
+  }, [productId, quantity, attempt])
+
+  const retry = () => {
+    setState({ cart: null, error: null })
+    setAttempt((count) => count + 1)
+  }
+
+  const line = state.cart?.items[0]
+  if (line?.issue) {
+    return (
+      <div className="container-page py-8">
+        <EmptyState
+          icon={ShoppingCart}
+          title={line.product?.name ?? 'Barang tidak ditemukan'}
+          description={line.issue.message}
+          action={<Link to={line.product && line.issue.code === 'stock' ? `/products/${line.product.slug}` : '/products'} className="btn btn-primary">{line.issue.code === 'stock' ? 'Ubah jumlah' : 'Lihat produk lain'}</Link>}
+        />
+      </div>
+    )
+  }
+
+  return <CheckoutLoader cart={state.cart} cartError={state.error} onRetry={retry} direct={direct} />
+}
+
+function CheckoutLoader({ cart, cartError, onRetry, direct, onOrdered }) {
   const addresses = useApi('/addresses')
   const couriers = useApi('/couriers')
 
   const error = cartError ?? addresses.error ?? couriers.error
   if (error) {
     const retry = () => {
-      if (cartError) refreshCart()
+      if (cartError) onRetry()
       if (addresses.error) addresses.retry()
       if (couriers.error) couriers.retry()
     }
@@ -30,15 +92,16 @@ export default function Checkout() {
   }
 
   if (!cart || !addresses.data || !couriers.data) return <PageLoader />
-  if (cart.items.length === 0) return <Navigate to="/cart" replace />
 
-  return <CheckoutForm cart={cart} refreshCart={refreshCart} savedAddresses={addresses.data.data} couriers={couriers.data.data} />
+  return <CheckoutForm cart={cart} direct={direct} onOrdered={onOrdered} savedAddresses={addresses.data.data} couriers={couriers.data.data} />
 }
 
-function CheckoutForm({ cart, refreshCart, savedAddresses, couriers }) {
+function CheckoutForm({ cart, direct, onOrdered, savedAddresses, couriers }) {
   const toast = useToast()
   const navigate = useNavigate()
 
+  // Jika jawaban server hilang di jalan, menekan tombol lagi mengembalikan pesanan yang sama, bukan membuat yang baru
+  const [checkoutId] = useState(createId)
   const [addresses, setAddresses] = useState(savedAddresses)
   const [form, setForm] = useState({
     address_id: savedAddresses.find((address) => address.is_default)?.id ?? savedAddresses[0]?.id ?? null,
@@ -56,7 +119,7 @@ function CheckoutForm({ cart, refreshCart, savedAddresses, couriers }) {
 
   const applyCoupon = async () => {
     try {
-      const { data } = await api.post('/coupons/check', { code: couponCode })
+      const { data } = await api.post('/coupons/check', { code: couponCode, direct })
       setCoupon(data.data)
       toast.success(data.message)
     } catch (error) {
@@ -74,13 +137,14 @@ function CheckoutForm({ cart, refreshCart, savedAddresses, couriers }) {
   const placeOrder = async () => {
     setSubmitting(true)
     try {
-      const { data } = await api.post('/checkout', { ...form, coupon_code: coupon?.code })
+      const { data } = await api.post('/checkout', { ...form, coupon_code: coupon?.code, checkout_id: checkoutId, direct })
       toast.success(data.message)
       navigate(`/orders/${data.data.id}`, { replace: true })
-      refreshCart() // keranjang sudah dikosongkan oleh backend
+      onOrdered?.() // barang yang dipesan sudah dikeluarkan dari keranjang oleh backend
     } catch (error) {
       toast.error(errorMessage(error))
       setSubmitting(false)
+      if (error.response?.data?.errors?.cart) onOrdered?.() // stok berubah, tampilkan keadaan keranjang terbaru
     }
   }
 
@@ -93,9 +157,9 @@ function CheckoutForm({ cart, refreshCart, savedAddresses, couriers }) {
           {/* ========== ALAMAT ========== */}
           <section className="card p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="flex items-center gap-2 font-semibold"><MapPin className="size-5 text-indigo-600" /> Alamat Pengiriman</h2>
+              <h2 className="flex items-center gap-2 font-semibold"><MapPin className="size-5 text-brand" /> Alamat Pengiriman</h2>
               {!showAddressForm && (
-                <button onClick={() => setShowAddressForm(true)} className="flex items-center gap-1 text-sm font-semibold text-indigo-600">
+                <button onClick={() => setShowAddressForm(true)} className="flex items-center gap-1 text-sm font-semibold text-brand">
                   <Plus className="size-4" /> Alamat Baru
                 </button>
               )}
@@ -109,13 +173,13 @@ function CheckoutForm({ cart, refreshCart, savedAddresses, couriers }) {
                   <label
                     key={address.id}
                     className={`flex cursor-pointer gap-3 rounded-xl p-4 ring-1 transition ${
-                      form.address_id === address.id ? 'bg-indigo-50/50 ring-2 ring-indigo-600' : 'ring-slate-200 hover:ring-slate-300'
+                      form.address_id === address.id ? 'bg-brand/5 ring-2 ring-brand' : 'ring-slate-200 hover:ring-slate-300'
                     }`}
                   >
-                    <input type="radio" checked={form.address_id === address.id} onChange={() => setForm({ ...form, address_id: address.id })} className="mt-1 accent-indigo-600" />
+                    <input type="radio" checked={form.address_id === address.id} onChange={() => setForm({ ...form, address_id: address.id })} className="mt-1 accent-brand" />
                     <div className="text-sm">
-                      <p className="font-semibold">{address.label} · {address.recipient_name} <span className="font-normal text-slate-500">({address.phone})</span></p>
-                      <p className="mt-1 text-slate-500">{address.full_text}</p>
+                      <p className="font-semibold">{address.label} · {address.recipient_name} <span className="font-normal text-slate-600">({address.phone})</span></p>
+                      <p className="mt-1 text-slate-600">{address.full_text}</p>
                     </div>
                   </label>
                 ))}
@@ -125,20 +189,20 @@ function CheckoutForm({ cart, refreshCart, savedAddresses, couriers }) {
 
           {/* ========== KURIR ========== */}
           <section className="card p-6">
-            <h2 className="mb-4 flex items-center gap-2 font-semibold"><Truck className="size-5 text-indigo-600" /> Pilih Kurir</h2>
+            <h2 className="mb-4 flex items-center gap-2 font-semibold"><Truck className="size-5 text-brand" /> Pilih Kurir</h2>
             <div className="grid gap-3 sm:grid-cols-2">
               {couriers.map((item) => (
                 <label
                   key={item.id}
                   className={`flex cursor-pointer items-center justify-between rounded-xl p-4 ring-1 transition ${
-                    form.courier_id === item.id ? 'bg-indigo-50/50 ring-2 ring-indigo-600' : 'ring-slate-200 hover:ring-slate-300'
+                    form.courier_id === item.id ? 'bg-brand/5 ring-2 ring-brand' : 'ring-slate-200 hover:ring-slate-300'
                   }`}
                 >
                   <span className="flex items-center gap-3">
-                    <input type="radio" checked={form.courier_id === item.id} onChange={() => setForm({ ...form, courier_id: item.id })} className="accent-indigo-600" />
+                    <input type="radio" checked={form.courier_id === item.id} onChange={() => setForm({ ...form, courier_id: item.id })} className="accent-brand" />
                     <span className="text-sm">
                       <span className="block font-semibold">{item.name} {item.service}</span>
-                      <span className="text-slate-500">Estimasi {item.estimate}</span>
+                      <span className="text-slate-600">Estimasi {item.estimate}</span>
                     </span>
                   </span>
                   <span className="text-sm font-semibold">{formatRupiah(item.cost)}</span>
@@ -148,13 +212,12 @@ function CheckoutForm({ cart, refreshCart, savedAddresses, couriers }) {
           </section>
 
           <section className="card p-6">
-            <label className="label">Catatan untuk penjual (opsional)</label>
-            <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={2} className="input" placeholder="Contoh: warna hitam, packing kayu" />
+            <Input as="textarea" label="Catatan untuk penjual (opsional)" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={2} maxLength={500} placeholder="Contoh: warna hitam, packing kayu" />
           </section>
         </div>
 
         {/* ========== RINGKASAN ========== */}
-        <aside className="card h-fit space-y-5 p-6 lg:sticky lg:top-24">
+        <aside className="card h-fit space-y-5 p-6 lg:sticky lg:top-28">
           <h2 className="font-semibold">Ringkasan Pesanan</h2>
           <ul className="space-y-3">
             {cart.items.map((item) => (
@@ -162,7 +225,7 @@ function CheckoutForm({ cart, refreshCart, savedAddresses, couriers }) {
                 <img src={item.product.thumbnail_url} alt="" className="size-12 rounded-lg object-cover" />
                 <span className="flex-1">
                   <span className="line-clamp-1 font-medium">{item.product.name}</span>
-                  <span className="text-slate-500">{item.quantity} x {formatRupiah(item.product.price)}</span>
+                  <span className="text-slate-600">{item.quantity} x {formatRupiah(item.product.price)}</span>
                 </span>
               </li>
             ))}
@@ -171,7 +234,7 @@ function CheckoutForm({ cart, refreshCart, savedAddresses, couriers }) {
           <div className="flex gap-2">
             <div className="relative flex-1">
               <TicketPercent className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
-              <input value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} placeholder="Kode kupon" className="input pl-9 uppercase" />
+              <input aria-label="Kode kupon" value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} placeholder="Kode kupon" className="input pl-9 uppercase" />
             </div>
             <button onClick={applyCoupon} disabled={!couponCode} className="btn btn-secondary">Pakai</button>
           </div>
@@ -200,7 +263,7 @@ function CheckoutForm({ cart, refreshCart, savedAddresses, couriers }) {
 function Row({ label, value, className = '' }) {
   return (
     <div className={`flex justify-between ${className}`}>
-      <dt className="text-slate-500">{label}</dt>
+      <dt className="text-slate-600">{label}</dt>
       <dd className="font-semibold">{value}</dd>
     </div>
   )

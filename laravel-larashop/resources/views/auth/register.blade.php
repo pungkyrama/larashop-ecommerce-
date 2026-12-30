@@ -13,6 +13,6 @@
     </form>
 
     <p class="mt-8 text-center text-sm text-slate-500">
-        Sudah punya akun? <a href="{{ route('login') }}" class="font-medium text-indigo-600 hover:text-indigo-500">Masuk</a>
+        Sudah punya akun? <a href="{{ route('login') }}" class="font-medium text-brand hover:text-brand/80">Masuk</a>
     </p>
 </x-layouts.auth>

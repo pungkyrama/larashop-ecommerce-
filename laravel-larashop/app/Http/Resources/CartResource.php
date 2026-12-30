@@ -12,10 +12,13 @@ class CartResource extends JsonResource
     {
         return [
             'items' => $this->items->map(fn (CartItem $item) => [
-                'id' => $item->id,
+                // Baris keranjang tamu tidak tersimpan, jadi memakai ID produk.
+                'id' => $item->id ?? $item->product_id,
+                'product_id' => $item->product_id,
                 'quantity' => $item->quantity,
-                'subtotal' => $item->product->price * $item->quantity,
-                'product' => new ProductResource($item->product),
+                'subtotal' => ($item->product?->price ?? 0) * $item->quantity,
+                'issue' => $item->issue(),
+                'product' => $item->product ? new ProductResource($item->product) : null,
             ]),
             'total_quantity' => $this->items->sum('quantity'),
             'subtotal' => $this->subtotal(),

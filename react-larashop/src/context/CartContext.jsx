@@ -1,62 +1,219 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import api from '../lib/api'
+import { UserError } from '../lib/format'
+import {
+  countUnits, finishMerge, forgetMerge, GUEST_CART_KEY, MAX_LINES, nextMerge, readConflicts, readGuestItems, setQuantity, writeConflicts, writeGuestItems,
+} from '../lib/guestCart'
 import { useAuth } from './AuthContext'
 import { useToast } from './ToastContext'
 
 const CartContext = createContext(null)
+const GUEST = 'guest'
+const TIMEOUT = { timeout: 20000 }
+
 const emptyCart = { items: [], total_quantity: 0, subtotal: 0 }
+const blank = { owner: null, cart: null, cartError: null, conflicts: [], mergeError: null, synced: false }
+
+// Tamu: jumlah barang sudah diketahui, tetapi rinciannya (items) baru diminta ke server saat dibutuhkan
+const localCart = () => {
+  const items = readGuestItems()
+  return items.length ? { items: null, total_quantity: countUnits(items), subtotal: 0 } : emptyCart
+}
+
+const previewItems = async (items) => {
+  if (items.length === 0) return emptyCart
+  const { data } = await api.post('/cart/preview', { items }, TIMEOUT)
+  return data.data
+}
 
 export function CartProvider({ children }) {
-  const { user } = useAuth()
+  const { user, loading, error } = useAuth()
   const toast = useToast()
-  const [cart, setCart] = useState(null) // null = sedang dimuat atau gagal dimuat
-  const [cartError, setCartError] = useState(null)
-  const userId = user?.id
 
-  const refreshCart = useCallback(
-    async (signal) => {
-      setCartError(null)
-      if (!userId) {
-        setCart(emptyCart)
+  // null = akun belum diketahui. Data hanya dipakai jika pemiliknya sama, jadi isi akun A tidak pernah tampil di akun B.
+  const owner = loading || error ? null : (user?.id ?? GUEST)
+  const [view, setView] = useState(blank)
+  const { cart, cartError, conflicts, mergeError, synced } = view.owner === owner ? view : blank
+
+  const patch = useCallback((target, changes) => {
+    setView((current) => (current.owner === target ? { ...current, ...changes } : current))
+  }, [])
+
+  const load = useCallback(
+    async (target, isCancelled = () => false) => {
+      patch(target, { cartError: null, mergeError: null })
+
+      if (target === GUEST) {
+        try {
+          const guestCart = await previewItems(readGuestItems())
+          if (!isCancelled()) patch(GUEST, { cart: guestCart })
+        } catch (failure) {
+          if (!isCancelled()) patch(GUEST, { cart: null, cartError: failure })
+        }
+        return
+      }
+
+      // Gabungkan keranjang tamu lebih dulu. Halaman login menunggu sampai "synced".
+      let merged = null
+      try {
+        for (let merge = nextMerge(target); merge; merge = nextMerge(target)) {
+          const { data } = await api.post('/cart/merge', merge, TIMEOUT)
+          finishMerge(target, merge.merge_id, data.conflicts)
+          merged = data.data
+        }
+      } catch (failure) {
+        if (isCancelled()) return
+        if (failure.response?.status === 422) forgetMerge(target) // ditolak pasti, mengirim ulang tidak mengubah hasilnya
+        patch(target, { mergeError: failure })
+      }
+      if (isCancelled()) return
+      patch(target, { conflicts: readConflicts(target), synced: true })
+
+      if (merged) {
+        patch(target, { cart: merged })
         return
       }
       try {
-        const { data } = await api.get('/cart', { signal })
-        setCart(data.data)
-      } catch (error) {
-        if (signal?.aborted) return
-        setCart(null)
-        setCartError(error)
+        const { data } = await api.get('/cart')
+        if (!isCancelled()) patch(target, { cart: data.data })
+      } catch (failure) {
+        if (!isCancelled()) patch(target, { cart: null, cartError: failure })
       }
     },
-    [userId],
+    [patch],
   )
 
-  // Muat ulang keranjang setiap kali user login / logout
+  // Ganti pemilik keranjang setiap kali pengguna masuk atau keluar
   useEffect(() => {
-    const controller = new AbortController()
-    setCart(null)
-    refreshCart(controller.signal)
-    return () => controller.abort()
-  }, [refreshCart])
+    if (!owner) return
+    let cancelled = false
+    setView({ ...blank, owner, cart: owner === GUEST ? localCart() : null })
+    if (owner !== GUEST) load(owner, () => cancelled)
+    return () => {
+      cancelled = true
+    }
+  }, [owner, load])
+
+  // Keranjang tamu berubah di tab lain
+  useEffect(() => {
+    const handleStorage = (event) => {
+      if (event.key === GUEST_CART_KEY) patch(GUEST, { cart: localCart() })
+    }
+    window.addEventListener('storage', handleStorage)
+    return () => window.removeEventListener('storage', handleStorage)
+  }, [patch])
+
+  const refreshCart = useCallback(() => (owner ? load(owner) : undefined), [owner, load])
+
+  const changeGuestQuantity = async (productId, change) => {
+    const before = readGuestItems()
+    const quantity = change(before.find((item) => item.product_id === productId)?.quantity ?? 0)
+    const items = setQuantity(before, productId, quantity)
+    if (items.length > MAX_LINES) throw new UserError(`Keranjang hanya bisa memuat ${MAX_LINES} jenis barang.`)
+
+    const guestCart = await previewItems(items)
+    const line = guestCart.items.find((item) => item.product_id === productId)
+
+    // Mengurangi jumlah selalu boleh, walau sisa stok masih lebih sedikit
+    if (line.issue && quantity > (before.find((item) => item.product_id === productId)?.quantity ?? 0)) {
+      throw new UserError(line.product ? `${line.product.name}: ${line.issue.message}` : line.issue.message)
+    }
+
+    // Tab lain atau tombol lain bisa mengubah keranjang selama menunggu, jadi ubah isi yang terbaru
+    const latest = readGuestItems()
+    const next = setQuantity(latest, productId, change(latest.find((item) => item.product_id === productId)?.quantity ?? 0))
+    writeGuestItems(next)
+    patch(GUEST, { cart: JSON.stringify(next) === JSON.stringify(items) ? guestCart : localCart() })
+
+    return line
+  }
 
   const addToCart = async (productId, quantity = 1) => {
+    if (!owner) throw new UserError('Akun Anda sedang diperiksa. Coba lagi sebentar.')
+
+    if (owner === GUEST) {
+      const line = await changeGuestQuantity(productId, (current) => current + quantity)
+      toast.success(`${line.product.name} ditambahkan ke keranjang.`)
+      return
+    }
     const { data } = await api.post('/cart/items', { product_id: productId, quantity })
-    setCart(data.data)
+    patch(owner, { cart: data.data })
     toast.success(data.message)
   }
 
   const updateItem = async (itemId, quantity) => {
+    if (owner === GUEST) {
+      await changeGuestQuantity(itemId, () => quantity)
+      return
+    }
     const { data } = await api.patch(`/cart/items/${itemId}`, { quantity })
-    setCart(data.data)
+    patch(owner, { cart: data.data })
   }
 
   const removeItem = async (itemId) => {
+    if (owner === GUEST) {
+      const items = readGuestItems().filter((item) => item.product_id !== itemId)
+      writeGuestItems(items)
+      setView((current) => {
+        const rest = current.cart?.items?.filter((item) => item.product_id !== itemId)
+        const removed = current.cart?.items?.find((item) => item.product_id === itemId)
+        if (current.owner !== GUEST || !rest) return current
+        return { ...current, cart: { items: rest, total_quantity: countUnits(items), subtotal: current.cart.subtotal - (removed?.subtotal ?? 0) } }
+      })
+      return
+    }
     const { data } = await api.delete(`/cart/items/${itemId}`)
-    setCart(data.data)
+    patch(owner, { cart: data.data })
   }
 
-  return <CartContext value={{ cart, cartError, refreshCart, addToCart, updateItem, removeItem }}>{children}</CartContext>
+  const saveConflicts = (list) => {
+    writeConflicts(owner, list)
+    patch(owner, { conflicts: list })
+  }
+
+  const dismissConflict = (conflict) => saveConflicts(conflicts.filter((item) => item !== conflict))
+
+  /** Pakai semua stok yang tersisa, setelah pembeli menyetujuinya. */
+  const acceptAvailable = async (conflict) => {
+    const line = cart.items.find((item) => item.product_id === conflict.product_id)
+    try {
+      const { data } = line
+        ? await api.patch(`/cart/items/${line.id}`, { quantity: conflict.available })
+        : await api.post('/cart/items', { product_id: conflict.product_id, quantity: conflict.available })
+      patch(owner, { cart: data.data })
+      dismissConflict(conflict)
+    } catch (failure) {
+      if (failure.response?.status !== 422) throw failure
+
+      // Stok berubah lagi sejak digabung. Tampilkan keadaan terbaru dan biarkan pembeli memutuskan ulang.
+      const [latest] = (await previewItems([{ product_id: conflict.product_id, quantity: 1 }])).items
+      const reason = ['missing', 'inactive'].includes(latest.issue?.code) ? latest.issue.code : 'stock'
+      const available = reason === 'stock' ? latest.product.stock : 0
+      saveConflicts(conflicts.map((item) => (item === conflict ? { ...item, reason, available } : item)))
+      throw failure
+    }
+  }
+
+  return (
+    <CartContext
+      value={{
+        cart,
+        cartError,
+        isGuestCart: owner === GUEST,
+        merging: owner !== null && owner !== GUEST && !synced,
+        mergeError,
+        conflicts,
+        refreshCart,
+        addToCart,
+        updateItem,
+        removeItem,
+        acceptAvailable,
+        dismissConflict,
+      }}
+    >
+      {children}
+    </CartContext>
+  )
 }
 
 export const useCart = () => useContext(CartContext)

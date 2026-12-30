@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Concerns\HandlesUploads;
+use App\Http\Controllers\Concerns\ReadsFilters;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ProductRequest;
 use App\Models\Brand;
@@ -10,27 +11,44 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\Tag;
+use App\Services\StockService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class ProductController extends Controller
 {
-    use HandlesUploads;
+    use HandlesUploads, ReadsFilters;
+
+    public function __construct(protected StockService $stock) {}
 
     public function index(Request $request)
     {
         Gate::authorize('viewAny', Product::class);
 
+        $filters = [
+            'search' => $this->textFilter($request, 'search'),
+            'category' => $this->textFilter($request, 'category'),
+            'stock' => $this->choiceFilter($request, 'stock', ['out', 'low', 'safe']),
+            'status' => $this->choiceFilter($request, 'status', ['active', 'draft', 'featured']),
+        ];
+
         $products = Product::with(['category', 'brand'])
-            ->applyFilters($request->only('search', 'category'))
-            ->when($request->stock === 'low', fn ($query) => $query->lowStock())
+            ->applyFilters($filters)
+            ->stockState($filters['stock'])
+            ->when($filters['status'] === 'active', fn ($query) => $query->active())
+            ->when($filters['status'] === 'draft', fn ($query) => $query->where('is_active', false))
+            ->when($filters['status'] === 'featured', fn ($query) => $query->where('is_featured', true))
             ->latest()
+            ->latest('id')
             ->paginate(10)
             ->withQueryString();
 
         $categories = Category::orderBy('name')->pluck('name', 'slug');
 
-        return view('admin.products.index', compact('products', 'categories'));
+        return view('admin.products.index', compact('products', 'categories', 'filters'));
     }
 
     public function create()
@@ -47,12 +65,17 @@ class ProductController extends Controller
     {
         Gate::authorize('create', Product::class);
 
-        $data = $request->safe()->except(['thumbnail', 'images', 'delete_images', 'tags']);
+        $data = $request->safe()->except(['thumbnail', 'images', 'delete_images', 'tags', 'version']);
         $data['thumbnail'] = $this->uploadFile($request, 'thumbnail', 'products');
 
-        $product = Product::create($data);
+        $product = DB::transaction(function () use ($request, $data) {
+            $product = Product::create($data);
+            $product->tags()->sync($request->validated('tags', []));
+            $this->stock->recordInitial($product, $request->user());
 
-        $product->tags()->sync($request->validated('tags', []));
+            return $product;
+        });
+
         $this->syncGallery($request, $product);
 
         return redirect()->route('admin.products.index')->with('success', 'Produk berhasil ditambahkan.');
@@ -74,11 +97,33 @@ class ProductController extends Controller
     {
         Gate::authorize('update', $product);
 
-        $data = $request->safe()->except(['thumbnail', 'images', 'delete_images', 'tags']);
-        $data['thumbnail'] = $this->uploadFile($request, 'thumbnail', 'products', $product->thumbnail);
+        $data = $request->safe()->except(['thumbnail', 'images', 'delete_images', 'tags', 'version']);
+        $newThumbnail = $this->uploadFile($request, 'thumbnail', 'products');
+        $oldThumbnail = null;
 
-        $product->update($data);
-        $product->tags()->sync($request->validated('tags', []));
+        try {
+            DB::transaction(function () use ($request, $product, $data, $newThumbnail, &$oldThumbnail) {
+                $locked = Product::lockForUpdate()->findOrFail($product->id);
+
+                if ($request->filled('version') && $request->validated('version') !== $locked->formVersion()) {
+                    throw ValidationException::withMessages([
+                        'version' => 'Produk ini baru saja diubah petugas lain, jadi isian Anda belum disimpan. Periksa perbedaannya, lalu simpan lagi jika isian Anda yang benar.',
+                    ]);
+                }
+
+                $oldThumbnail = $newThumbnail ? $locked->thumbnail : null;
+
+                $locked->update($newThumbnail ? [...$data, 'thumbnail' => $newThumbnail] : $data);
+                $locked->tags()->sync($request->validated('tags', []));
+            });
+        } catch (Throwable $exception) {
+            $this->deleteFile($newThumbnail);
+
+            throw $exception;
+        }
+
+        // Foto lama baru dihapus setelah data yang baru tersimpan.
+        $this->deleteFile($oldThumbnail);
         $this->syncGallery($request, $product);
 
         return redirect()->route('admin.products.index')->with('success', 'Produk berhasil diperbarui.');

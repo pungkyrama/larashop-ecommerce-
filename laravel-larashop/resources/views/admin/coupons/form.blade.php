@@ -7,7 +7,7 @@
             @method('PUT')
         @endif
 
-        <div class="grid gap-5 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <x-form.input name="code" label="Kode Kupon" :value="$coupon->code" placeholder="HEMAT10" class="uppercase" required />
             <x-form.select name="type" label="Tipe Potongan" :options="['fixed' => 'Nominal (Rp)', 'percent' => 'Persentase (%)']" :value="$coupon->type" />
             <x-form.input name="value" type="number" label="Nilai Potongan" :value="$coupon->value" hint="Isi nominal Rupiah atau angka persen" required />

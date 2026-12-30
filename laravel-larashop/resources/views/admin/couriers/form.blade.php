@@ -7,7 +7,7 @@
             @method('PUT')
         @endif
 
-        <div class="grid gap-5 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <x-form.input name="name" label="Nama Kurir" :value="$courier->name" placeholder="JNE" required />
             <x-form.input name="service" label="Layanan" :value="$courier->service" placeholder="REG" required />
             <x-form.input name="code" label="Kode Unik" :value="$courier->code" placeholder="jne-reg" required />

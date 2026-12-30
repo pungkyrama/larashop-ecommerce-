@@ -7,7 +7,7 @@
 
     <div class="card overflow-hidden">
         <form class="flex gap-3 border-b border-slate-100 p-4">
-            <input type="search" name="search" value="{{ request('search') }}" placeholder="Cari kategori..." class="form-input max-w-xs">
+            <input type="search" name="search" value="{{ request('search') }}" aria-label="Cari kategori" placeholder="Cari kategori..." class="form-input max-w-xs">
             <button class="btn btn-secondary">Cari</button>
         </form>
 
@@ -43,6 +43,6 @@
                 </tbody>
             </table>
         </div>
-        <div class="border-t border-slate-100 p-4">{{ $categories->links() }}</div>
+        <div class="border-t border-slate-100 p-4">{{ $categories->onEachSide(1)->links() }}</div>
     </div>
 </x-layouts.admin>

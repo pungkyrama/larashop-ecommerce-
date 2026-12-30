@@ -7,7 +7,7 @@
 
     <div class="card overflow-hidden">
         <form class="flex flex-wrap gap-3 border-b border-slate-100 p-4">
-            <input type="search" name="search" value="{{ request('search') }}" placeholder="Cari nama / email..." class="form-input max-w-xs">
+            <input type="search" name="search" value="{{ request('search') }}" aria-label="Cari nama atau email" placeholder="Cari nama / email..." class="form-input max-w-xs">
             <select name="role" class="form-input w-auto">
                 <option value="">Semua Role</option>
                 @foreach ($roles as $slug => $name)
@@ -35,7 +35,7 @@
                                 </div>
                             </td>
                             <td>
-                                <x-badge :color="match ($user->role?->slug) { 'admin' => 'indigo', 'staff' => 'blue', default => 'slate' }">{{ $user->role?->name ?? '-' }}</x-badge>
+                                <x-badge :color="match ($user->role?->slug) { 'admin' => 'brand', 'staff' => 'blue', default => 'slate' }">{{ $user->role?->name ?? '-' }}</x-badge>
                             </td>
                             <td>{{ $user->orders_count }}</td>
                             <td class="space-x-1">
@@ -58,6 +58,6 @@
                 </tbody>
             </table>
         </div>
-        <div class="border-t border-slate-100 p-4">{{ $users->links() }}</div>
+        <div class="border-t border-slate-100 p-4">{{ $users->onEachSide(1)->links() }}</div>
     </div>
 </x-layouts.admin>

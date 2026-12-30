@@ -3,9 +3,11 @@
 namespace App\Services;
 
 use App\Enums\OrderStatus;
+use App\Enums\StockReason;
 use App\Jobs\CancelUnpaidOrder;
 use App\Jobs\SendOrderInvoice;
 use App\Jobs\SendOrderStatusUpdate;
+use App\Models\CartItem;
 use App\Models\Coupon;
 use App\Models\Courier;
 use App\Models\Order;
@@ -25,10 +27,14 @@ use Throwable;
  */
 class OrderService
 {
+    public function __construct(protected StockService $stock) {}
+
     /**
-     * Ubah isi keranjang menjadi pesanan.
+     * Ubah isi keranjang menjadi pesanan. Jika "direct" diisi, hanya barang itu yang dipesan dan keranjang tidak disentuh.
      *
-     * @param  array{address_id:int, courier_id:int, coupon_code?:string|null, notes?:string|null}  $data
+     * checkout_id dibuat oleh browser. Pengiriman ulang dengan ID yang sama mengembalikan pesanan yang sudah jadi.
+     *
+     * @param  array{address_id:int, courier_id:int, coupon_code?:string|null, notes?:string|null, checkout_id?:string|null, direct?:array{product_id:int, quantity:int}|null}  $data
      */
     public function checkout(User $user, array $data): Order
     {
@@ -36,14 +42,23 @@ class OrderService
         $courier = Courier::active()->findOrFail($data['courier_id']);
 
         $order = DB::transaction(function () use ($user, $address, $courier, $data) {
-            // Kunci keranjang dan kupon sebelum membaca isinya, supaya checkout kedua melihat hasil yang pertama.
-            $cart = $user->cart()->lockForUpdate()->first();
+            // Kunci akun, keranjang, dan kupon sebelum membaca isinya, supaya checkout kedua melihat hasil yang pertama.
+            User::whereKey($user->id)->lockForUpdate()->first();
+
+            if (filled($data['checkout_id'] ?? null) && $existing = $user->orders()->where('checkout_id', $data['checkout_id'])->first()) {
+                return $existing;
+            }
+
+            $direct = $data['direct'] ?? null;
+            $cart = $direct ? null : $user->cart()->lockForUpdate()->first();
 
             if (filled($data['coupon_code'] ?? null)) {
                 Coupon::where('code', strtoupper($data['coupon_code']))->lockForUpdate()->first();
             }
 
-            $items = $cart?->items()->orderBy('product_id')->get();
+            $items = $direct
+                ? collect([new CartItem($direct)])
+                : $cart?->items()->orderBy('product_id')->get();
 
             if (! $items || $items->isEmpty()) {
                 throw ValidationException::withMessages(['cart' => 'Keranjang belanja masih kosong.']);
@@ -77,6 +92,7 @@ class OrderService
 
             $order = $user->orders()->create([
                 'invoice_number' => Order::generateInvoiceNumber(),
+                'checkout_id' => $data['checkout_id'] ?? null,
                 'courier_id' => $courier->id,
                 'coupon_id' => $coupon?->id,
                 'recipient_name' => $address->recipient_name,
@@ -94,7 +110,7 @@ class OrderService
             $order->items()->createMany($lines);
 
             foreach ($lines as $line) {
-                $products->get($line['product_id'])->decrement('stock', $line['quantity']);
+                $this->stock->move($products->get($line['product_id']), -$line['quantity'], StockReason::Sale, $user, $order);
             }
 
             $order->payment()->create(['amount' => $order->total]);
@@ -107,10 +123,15 @@ class OrderService
 
             $coupon?->users()->attach($user->id, ['order_id' => $order->id]);
 
-            $cart->items()->delete();
+            // Hanya baris yang dipesan. Barang yang baru ditambahkan dari tab lain tetap ada.
+            $cart?->items()->whereKey($items->modelKeys())->delete();
 
             return $order;
         });
+
+        if (! $order->wasRecentlyCreated) {
+            return $order;
+        }
 
         SendOrderInvoice::dispatch($order);
 
@@ -234,6 +255,7 @@ class OrderService
                     'bank_name' => $data['bank_name'],
                     'account_name' => $data['account_name'],
                     'proof' => $path,
+                    'proof_uploaded_at' => now(),
                     'status' => 'pending',
                     'rejection_reason' => null,
                     'verified_by' => null,
@@ -336,7 +358,7 @@ class OrderService
         $order->update(['status' => $status]);
 
         match ($status) {
-            OrderStatus::Cancelled => $this->restoreStockAndCoupon($order),
+            OrderStatus::Cancelled => $this->restoreStockAndCoupon($order, $by),
             OrderStatus::Shipped => $order->shipment()->update([
                 'tracking_number' => $trackingNumber,
                 'shipped_at' => now(),
@@ -364,11 +386,15 @@ class OrderService
         return now()->addMinutes(config('shop.payment_deadline_minutes'));
     }
 
-    protected function restoreStockAndCoupon(Order $order): void
+    protected function restoreStockAndCoupon(Order $order, ?User $by): void
     {
         // Urutan product_id sama dengan checkout, supaya dua transaksi tidak saling menunggu.
-        foreach ($order->items()->with('product')->orderBy('product_id')->get() as $item) {
-            $item->product?->increment('stock', $item->quantity);
+        foreach ($order->items()->whereNotNull('product_id')->orderBy('product_id')->get() as $item) {
+            $product = Product::lockForUpdate()->find($item->product_id);
+
+            if ($product) {
+                $this->stock->move($product, $item->quantity, StockReason::OrderCancelled, $by, $order);
+            }
         }
 
         $order->user->usedCoupons()->wherePivot('order_id', $order->id)->detach();
