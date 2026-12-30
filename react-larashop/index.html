@@ -8,7 +8,31 @@
     <meta name="theme-color" content="#153B32" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/larashop-display.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      // Data halaman toko dan foto utamanya diambil bersamaan dengan JavaScript, bukan sesudahnya. Dipakai oleh useApi.
+      {
+        const { pathname, search } = location
+        const request =
+          pathname === '/' ? ['/products', { featured: 1, per_page: 12 }]
+          : pathname === '/products' ? ['/products', Object.fromEntries(new URLSearchParams(search))]
+          : /^\/products\/[^/]+$/.test(pathname) ? [pathname, {}]
+          : null
+        if (request) {
+          const token = localStorage.getItem('token')
+          const headers = { Accept: 'application/json', ...(token && { Authorization: `Bearer ${token}` }) }
+          const url = `%VITE_API_URL%${request[0]}?${new URLSearchParams(request[1])}`
+          const data = fetch(url, { headers, signal: AbortSignal.timeout(20000) }).then((response) => {
+            if (!response.ok) throw new Error(response.status)
+            return response.json()
+          })
+          window.earlyRequest = { key: JSON.stringify(request), data }
+          data.then(({ data }) => {
+            const product = Array.isArray(data) ? data.find(({ stock }) => stock > 0) : data
+            if (product) Object.assign(new Image(), { fetchPriority: 'high', src: product.thumbnail_url })
+          }, () => {})
+        }
+      }
+    </script>
     <title>LaraShop - Belanja Online</title>
   </head>
   <body>

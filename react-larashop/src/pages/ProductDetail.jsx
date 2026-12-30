@@ -7,7 +7,7 @@ import ProductReviews from '../components/ProductReviews'
 import Rating from '../components/Rating'
 import { Skeleton } from '../components/Skeleton'
 import WishlistButton from '../components/WishlistButton'
-import { formatRupiah } from '../lib/format'
+import { formatNumber, formatRupiah } from '../lib/format'
 import { useAddToCart } from '../lib/useAddToCart'
 import { useApi } from '../lib/useApi'
 import NotFound from './NotFound'
@@ -74,7 +74,7 @@ function ProductView({ slug, product, related, canReview: initialCanReview }) {
               <h1 className="mt-1 font-display text-3xl leading-tight font-semibold lg:text-4xl">{product.name}</h1>
               <a href="#reviews" className="mt-3 flex w-fit items-center gap-3 text-sm text-ink/70 hover:underline">
                 <Rating value={review.rating} />
-                {review.count > 0 ? `${review.rating.toLocaleString('id-ID')} · ${review.count} ulasan` : 'Belum ada ulasan'}
+                {review.count > 0 ? `${formatNumber(review.rating)} · ${review.count} ulasan` : 'Belum ada ulasan'}
               </a>
             </div>
 
@@ -110,7 +110,7 @@ function ProductView({ slug, product, related, canReview: initialCanReview }) {
             <div>
               <h2 className="mb-2 font-semibold">Spesifikasi</h2>
               <dl className="divide-y divide-ink/10 text-sm">
-                {[...specs, ['Berat kirim', `${product.weight.toLocaleString('id-ID')} gram`], ['SKU', product.sku]].map(([name, value]) => (
+                {[...specs, ['Berat kirim', `${formatNumber(product.weight)} gram`], ['SKU', product.sku]].map(([name, value]) => (
                   <div key={name} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 py-2.5">
                     <dt className="text-ink/70">{name}</dt>
                     <dd className="font-medium break-words first-letter:uppercase">{value}</dd>

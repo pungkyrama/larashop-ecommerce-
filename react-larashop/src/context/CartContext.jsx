@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import api from '../lib/api'
 import { UserError } from '../lib/format'
 import {
@@ -34,6 +34,11 @@ export function CartProvider({ children }) {
   const owner = loading || error ? null : (user?.id ?? GUEST)
   const [view, setView] = useState(blank)
   const { cart, cartError, conflicts, mergeError, synced } = view.owner === owner ? view : blank
+
+  const status = useRef({})
+  useEffect(() => {
+    status.current = { owner, settled: Boolean(cart || cartError || error) }
+  })
 
   const patch = useCallback((target, changes) => {
     setView((current) => (current.owner === target ? { ...current, ...changes } : current))
@@ -129,15 +134,18 @@ export function CartProvider({ children }) {
   }
 
   const addToCart = async (productId, quantity = 1) => {
-    if (!owner) throw new UserError('Akun Anda sedang diperiksa. Coba lagi sebentar.')
+    // Produk bisa tampil sebelum akun dan keranjang selesai dimuat. Tunggu, supaya klik pertama tidak ditolak.
+    while (!status.current.settled) await new Promise((resolve) => setTimeout(resolve, 50))
+    const target = status.current.owner
+    if (!target) throw new UserError('Akun Anda belum bisa diperiksa. Periksa koneksi Anda, lalu coba lagi.')
 
-    if (owner === GUEST) {
+    if (target === GUEST) {
       const line = await changeGuestQuantity(productId, (current) => current + quantity)
       toast.success(`${line.product.name} ditambahkan ke keranjang.`)
       return
     }
     const { data } = await api.post('/cart/items', { product_id: productId, quantity })
-    patch(owner, { cart: data.data })
+    patch(target, { cart: data.data })
     toast.success(data.message)
   }
 

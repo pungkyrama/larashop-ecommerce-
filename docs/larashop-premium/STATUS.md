@@ -2,7 +2,7 @@
 
 [Panduan](README.md) · [Rencana eksekusi](08-rencana-eksekusi.md) · [Data dummy](09-data-dummy.md)
 
-**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Langkah 3 selesai: database asli berisi 75 produk baru dan data contohnya, dan kodenya di-commit ke branch yang sama. Langkah 4 selesai, teruji di salinan database, dan di-commit ke branch yang sama. Langkah 5 selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Bagian pertama langkah 7, foto kecil kategori dan koleksi, selesai, teruji, dan di-commit ke branch yang sama.
+**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Langkah 3 selesai: database asli berisi 75 produk baru dan data contohnya, dan kodenya di-commit ke branch yang sama. Langkah 4 selesai, teruji di salinan database, dan di-commit ke branch yang sama. Langkah 5 selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Bagian pertama langkah 7, foto kecil kategori dan koleksi, selesai, teruji, dan di-commit ke branch yang sama. Percepatan pemuatan toko selesai, teruji, dan di-commit ke branch yang sama.
 
 ## Aturan pencatatan
 
@@ -25,7 +25,7 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | 4 | Logo, navbar, beranda, katalog, detail | **Selesai dan teruji di salinan database**, 30 Desember 2026. Branch lokal `tahap-1-kecepatan`. Sasaran LCP ponsel 2,5 detik belum tercapai. |
 | 5 | Keranjang tamu, autentikasi, admin inti | **Selesai dan teruji**, 30 Desember 2026. Database asli sudah dimigrasi. Branch lokal `tahap-1-kecepatan`. |
 | 6 | Varian, pembayaran otomatis, ongkir, retur | Belum mulai |
-| 7 | SEO dan persiapan online | **Sebagian.** Foto kecil kategori dan koleksi selesai. Branch lokal `tahap-1-kecepatan`. |
+| 7 | SEO dan persiapan online | **Sebagian.** Foto kecil kategori dan koleksi serta percepatan pemuatan toko selesai. Branch lokal `tahap-1-kecepatan`. |
 | 8 | CMS sederhana dan fitur tambahan | Belum mulai |
 
 ## Keputusan
@@ -48,6 +48,53 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | K-14 | Sumber foto tambahan (Pexels) | **Tidak diperlukan lagi**, karena 75 foto produk sudah lengkap dari Wikimedia Commons | — |
 
 ## Catatan kerja
+
+### 30 Desember 2026 · Percepatan pemuatan toko (bagian langkah 7)
+
+- **Permintaan.** Pengguna menyetujui pemasangan v3 tanpa commit, lalu meminta masalah serupa langsung diperbaiki sampai tuntas tanpa meminta izin lagi.
+- **Dipasang.** `index.html` meminta data dan foto utama bersamaan dengan JavaScript untuk beranda, katalog, dan detail produk. `useApi` memakai hasilnya sekali, dan mengulang permintaan biasa jika gagal. Sebelas halaman lain dimuat saat dibuka. Font judul tidak lagi didahulukan.
+- **Format harga.** `formatRupiah` ditulis tanpa `Intl.NumberFormat`, yang memakan sekitar 110 ms saat gambar pertama pada CPU 4× lebih lambat. Lebih dari 20.000 nilai dibandingkan dan hasilnya sama, kecuali minus nol yang kini ditulis "Rp 0". Pengaruhnya pada LCP belum pasti: median 3,36 → 2,82 detik, tetapi rentangnya tumpang tindih.
+- **Masalah yang ditemukan dan diperbaiki.**
+  - Layar kosong jika berkas halaman gagal diunduh. Sekarang tampil pesan dan tombol "Coba lagi".
+  - Tombol favorit diam saja, dan "Tambah ke keranjang" ditolak, jika ditekan sebelum akun selesai diperiksa. Ini lebih mungkin terjadi karena produk kini tampil lebih cepat. Sekarang favorit langsung dikirim, dan tombol keranjang menunggu lalu memasukkan barang tepat sekali.
+- **Kecepatan.** Syarat uji sama dengan entri langkah 4, versi yang sudah di-commit dan versi baru bergantian, median 4 kali. Laptop memakai baterai dan lebih lambat daripada saat pengukuran sebelumnya, jadi bandingkan hanya di dalam tabel ini:
+
+  | Halaman | LCP lama | LCP baru | Harga terlihat | Tampilan pertama |
+  |---|---|---|---|---|
+  | Beranda | 4,63 detik | 3,16 detik | 3,88 → 3,09 detik | 2,90 → 2,73 detik |
+  | Katalog | 4,69 detik | 3,55 detik | 3,69 → 3,44 detik | 2,67 → 2,81 detik |
+  | Detail produk | 3,90 detik | 3,14 detik | 3,45 → 3,08 detik | 2,52 → 2,67 detik |
+
+- **Sasaran.** LCP 2,5 detik belum tercapai pada simulasi ini. Hasil terbaik v3 saat laptop lebih cepat adalah 2,65 detik di beranda. Sisanya waktu mengunduh dan menjalankan JavaScript. Ukur lagi di hosting dan ponsel sungguhan sebelum mengubah lebih jauh.
+- **Browser, salinan database.** 179 pemeriksaan lulus: beranda, katalog, detail, pencarian, navbar, 11 halaman yang dimuat terpisah, pembelian sampai pesanan jadi, dan enam keadaan gagal atau lambat. Termasuk keranjang tamu yang tergabung tepat sekali setelah masuk, juga saat halaman login lambat diunduh dan formulirnya terkirim dua kali.
+- **Tinjauan kode.** Sesi langkah 5 membaca perubahan ini dan tidak menemukan masalah. Uji penggabungan keranjang ditambahkan atas sarannya.
+- **Tes Laravel.** Tidak dijalankan ulang karena kode Laravel tidak berubah sejak 192 tes lulus.
+- **Pengukuran yang dibuang.** Satu putaran katalog menunjukkan 5,2 detik untuk versi baru. Skrip meninggalkan halaman sebelum fotonya selesai, dan putaran berikutnya melambat. Setelah skrip menunggu, lonjakan itu tidak muncul lagi.
+- **Belum diuji.** Safari, Firefox, dan ponsel sungguhan.
+- **Commit.** Pengguna mengizinkan commit lokal tanpa push.
+- **Berikutnya.** Langkah 6 atau sisa langkah 7, menunggu pilihan pengguna.
+
+### 30 Desember 2026 · Penyebab LCP beranda 3,9 detik (bagian langkah 7)
+
+- **Permintaan.** Pengguna meminta penyebabnya dicari. Percobaan dilakukan di salinan sementara. **Kode toko belum diubah.**
+- **Penyebab.** Langkah pemuatan saling menunggu. JavaScript selesai diunduh pada 1,4 detik dan dijalankan sampai 2,2 detik. Data produk utama baru diminta setelah itu, paling akhir dari lima permintaan. Foto utamanya baru diminta pada 2,9 detik dan berebut dengan 12 foto lain. Ukuran foto utama hanya 23 kB.
+- **Dicoba di beranda.** Syarat uji sama dengan entri langkah 4, bergantian, median 3 sampai 4 kali:
+
+  | Percobaan | LCP | Catatan |
+  |---|---|---|
+  | Sekarang | 4,02–4,04 detik | Tampilan pertama 2,40 detik |
+  | v1: data dan foto utama diambil dari `index.html`, bersamaan dengan JavaScript | 2,92 detik | Pengaruh terbesar |
+  | v2: v1 + 11 halaman yang jarang dibuka dimuat saat perlu | 2,87 detik | JavaScript awal 131 → sekitar 122 kB, ditambah berkas kecil per halaman |
+  | v3: v2 + font judul tidak lagi didahulukan | 2,65–2,66 detik | Tampilan pertama 2,27 detik |
+  | v4: v3 + data langsung dipakai pada gambar pertama | 2,62–2,67 detik | CLS 0,021 → 0, tetapi tampilan pertama mundur ke 2,67 detik |
+
+- **Halaman lain, hanya v4 yang diukur.** Katalog 3,88 → 2,56 detik. Detail produk 3,41 → 2,78 detik.
+- **Usulan.** v3. LCP-nya sama dengan v4, layar kosongnya lebih singkat, dan kodenya lebih sederhana.
+- **Sasaran.** v3 masih 0,15 detik di atas sasaran 2,5 detik. Sisanya waktu mengunduh dan menjalankan JavaScript.
+- **Kekurangan v3.** Pada jaringan lambat, judul tampil dengan font cadangan dulu, lalu berganti.
+- **Batasan ukuran.** Server uji PHP melayani satu permintaan sekaligus, jadi antreannya lebih panjang daripada di hosting.
+- **Gagal di tengah jalan.** Satu putaran pengukuran terbuang karena alamat halaman salah.
+- **Berikutnya.** Pasang v3 jika pengguna setuju, lalu uji ulang semua halaman toko.
 
 ### 30 Desember 2026 · Foto kecil kategori dan koleksi (bagian langkah 7)
 

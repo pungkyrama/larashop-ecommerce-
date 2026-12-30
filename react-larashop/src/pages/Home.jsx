@@ -4,7 +4,7 @@ import ErrorState from '../components/ErrorState'
 import ProductCard from '../components/ProductCard'
 import { ProductGridSkeleton, Skeleton } from '../components/Skeleton'
 import WishlistButton from '../components/WishlistButton'
-import { formatRupiah } from '../lib/format'
+import { formatNumber, formatRupiah } from '../lib/format'
 import { useAddToCart } from '../lib/useAddToCart'
 import { useApi } from '../lib/useApi'
 
@@ -60,7 +60,7 @@ function HeroProduct({ product }) {
           {product.reviews_count > 0 && (
             <p className="flex items-center gap-1.5 text-sm">
               <Star className="size-4 fill-gold text-gold" aria-hidden="true" />
-              {product.rating.toLocaleString('id-ID')} · {product.reviews_count} ulasan
+              {formatNumber(product.rating)} · {product.reviews_count} ulasan
             </p>
           )}
           <p className="text-sm text-ivory/80">Stok {product.stock}</p>

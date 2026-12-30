@@ -1,5 +1,5 @@
 import { MailWarning } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -9,6 +9,7 @@ import { useScrollPosition } from '../lib/useScrollPosition'
 import BottomNav from './BottomNav'
 import Footer from './Footer'
 import Navbar from './Navbar'
+import { PageLoader } from './Spinner'
 
 export default function Layout() {
   const { user } = useAuth()
@@ -49,7 +50,9 @@ export default function Layout() {
       <div inert={panel !== null} className="flex flex-1 flex-col">
         {user && !user.email_verified && <VerifyEmailBanner />}
         <main id="konten" tabIndex={-1} className="flex-1 outline-none">
-          <Outlet />
+          <Suspense fallback={<PageLoader />}>
+            <Outlet />
+          </Suspense>
         </main>
         <Footer />
       </div>

@@ -1,6 +1,6 @@
 import { Plus, Star } from 'lucide-react'
 import { Link } from 'react-router'
-import { formatRupiah } from '../lib/format'
+import { formatNumber, formatRupiah } from '../lib/format'
 import { useAddToCart } from '../lib/useAddToCart'
 import WishlistButton from './WishlistButton'
 
@@ -48,7 +48,7 @@ export default function ProductCard({ product, onWishlistChange }) {
               <Star className="size-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
               <span>
                 <span className="sr-only">Rating </span>
-                {product.rating.toLocaleString('id-ID')} ({product.reviews_count}<span className="sr-only"> ulasan</span>)
+                {formatNumber(product.rating)} ({product.reviews_count}<span className="sr-only"> ulasan</span>)
               </span>
             </p>
           )}

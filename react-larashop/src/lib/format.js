@@ -1,5 +1,15 @@
-export const formatRupiah = (value) =>
-  new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value ?? 0)
+// Ditulis sendiri karena Intl.NumberFormat memperlambat gambar pertama beranda di ponsel. Hasilnya sama.
+const groupThousands = (digits) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+
+export const formatNumber = (value) => {
+  const [whole, decimals] = String(value).split('.')
+  return groupThousands(whole) + (decimals ? `,${decimals}` : '')
+}
+
+export const formatRupiah = (value) => {
+  const amount = Math.round(value ?? 0)
+  return `${amount < 0 ? '-' : ''}Rp\u00a0${groupThousands(String(Math.abs(amount)))}`
+}
 
 export const formatDate = (value, withTime = true) =>
   value

@@ -15,8 +15,8 @@ export default function WishlistButton({ product, onChange, className = '' }) {
   const [saving, setSaving] = useState(false)
 
   const toggle = async () => {
-    if (loading) return
-    if (!user) {
+    // Selama akun masih diperiksa, token sudah ada, jadi permintaan bisa langsung dikirim
+    if (!user && !loading) {
       navigate('/login', { state: { from: location } })
       return
     }

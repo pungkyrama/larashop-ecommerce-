@@ -17,12 +17,19 @@ export function useApi(path, params) {
     const [url, query] = JSON.parse(key)
     if (!url) return
     const controller = new AbortController()
+    const { signal } = controller
+    const load = () => api.get(url, { params: query, signal }).then((response) => response.data)
 
-    api
-      .get(url, { params: query, signal: controller.signal })
-      .then(({ data }) => setState({ key, data, error: null }))
+    // index.html sudah memulai permintaan pertama sebelum JavaScript siap. Dipakai sekali, dan diulang biasa jika gagal.
+    const early = window.earlyRequest?.key === key ? window.earlyRequest.data : null
+    if (early) window.earlyRequest = null
+
+    ;(early?.catch(load) ?? load())
+      .then((data) => {
+        if (!signal.aborted) setState({ key, data, error: null })
+      })
       .catch((error) => {
-        if (!controller.signal.aborted) setState({ key, data: null, error })
+        if (!signal.aborted) setState({ key, data: null, error })
       })
 
     return () => controller.abort()
