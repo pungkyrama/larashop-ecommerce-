@@ -9,7 +9,6 @@ use App\Jobs\SendOrderInvoice;
 use App\Jobs\SendOrderStatusUpdate;
 use App\Models\CartItem;
 use App\Models\Coupon;
-use App\Models\Courier;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
@@ -34,21 +33,21 @@ class OrderService
      */
     public const ATTEMPTS = 3;
 
-    public function __construct(protected StockService $stock) {}
+    public function __construct(protected StockService $stock, protected ShippingService $shipping) {}
 
     /**
      * Ubah isi keranjang menjadi pesanan. Jika "direct" diisi, hanya barang itu yang dipesan dan keranjang tidak disentuh.
      *
      * checkout_id dibuat oleh browser. Pengiriman ulang dengan ID yang sama mengembalikan pesanan yang sudah jadi.
+     * total adalah jumlah yang dilihat pembeli. Jika harga, berat, atau ongkir berubah sejak itu, pesanan tidak dibuat.
      *
-     * @param  array{address_id:int, courier_id:int, coupon_code?:string|null, notes?:string|null, checkout_id?:string|null, direct?:array{product_id:int, variant_id?:int|null, quantity:int}|null}  $data
+     * @param  array{address_id:int, courier_id:int, coupon_code?:string|null, notes?:string|null, checkout_id?:string|null, total?:int|null, direct?:array{product_id:int, variant_id?:int|null, quantity:int}|null}  $data
      */
     public function checkout(User $user, array $data): Order
     {
         $address = $user->addresses()->findOrFail($data['address_id']);
-        $courier = Courier::active()->findOrFail($data['courier_id']);
 
-        $order = DB::transaction(function () use ($user, $address, $courier, $data) {
+        $order = DB::transaction(function () use ($user, $address, $data) {
             // Kunci akun, keranjang, dan kupon sebelum membaca isinya, supaya checkout kedua melihat hasil yang pertama.
             User::whereKey($user->id)->lockForUpdate()->first();
 
@@ -96,7 +95,7 @@ class OrderService
                     'sku' => ($variant ?? $product)->sku,
                     'variant_options' => $variant?->options,
                     'price' => $item->unitPrice(),
-                    'weight' => ($variant ?? $product)->weight,
+                    'weight' => $item->unitWeight(),
                     'quantity' => $item->quantity,
                     'subtotal' => $item->unitPrice() * $item->quantity,
                 ];
@@ -106,18 +105,30 @@ class OrderService
 
             [$coupon, $discount] = $this->resolveCoupon($user, $data['coupon_code'] ?? null, $subtotal);
 
+            $grams = array_sum(array_map(fn (array $line) => $line['weight'] * $line['quantity'], $lines));
+            $shipping = $this->shipping->quote($address, $grams, (int) $data['courier_id']);
+            $total = $subtotal - $discount + $shipping['cost'];
+
+            if (isset($data['total']) && (int) $data['total'] !== $total) {
+                throw ValidationException::withMessages([
+                    'total' => 'Total berubah dari '.rupiah((int) $data['total']).' menjadi '.rupiah($total).'. Periksa lagi rinciannya, lalu buat pesanan.',
+                ]);
+            }
+
             $order = $user->orders()->create([
                 'invoice_number' => Order::generateInvoiceNumber(),
                 'checkout_id' => $data['checkout_id'] ?? null,
-                'courier_id' => $courier->id,
+                'courier_id' => $shipping['courier_id'],
+                'courier_name' => $shipping['name'],
                 'coupon_id' => $coupon?->id,
                 'recipient_name' => $address->recipient_name,
                 'phone' => $address->phone,
                 'shipping_address' => $address->full_text,
                 'subtotal' => $subtotal,
                 'discount' => $discount,
-                'shipping_cost' => $courier->cost,
-                'total' => $subtotal - $discount + $courier->cost,
+                'shipping_cost' => $shipping['cost'],
+                'shipping_estimate' => $shipping['estimate'],
+                'total' => $total,
                 'status' => OrderStatus::Pending,
                 'notes' => $data['notes'] ?? null,
                 'payment_due_at' => $this->newPaymentDeadline(),

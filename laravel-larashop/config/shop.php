@@ -11,6 +11,9 @@ return [
 
     'low_stock_threshold' => 5,
 
+    // Provinsi asal menentukan alamat mana yang memakai tarif "dalam provinsi". Namanya harus ada di ShippingZone.
+    'shipping_origin' => ['city' => 'Jakarta', 'province' => 'DKI Jakarta'],
+
     'bank_accounts' => [
         ['bank' => 'BCA', 'number' => '1234567890', 'name' => 'PT LaraShop Indonesia'],
         ['bank' => 'Mandiri', 'number' => '1370012345678', 'name' => 'PT LaraShop Indonesia'],

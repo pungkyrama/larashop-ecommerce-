@@ -11,7 +11,7 @@ Pesanan **{{ $order->invoice_number }}** berhasil dibuat. Berikut ringkasannya:
 @endforeach
 | **Subtotal** | | {{ rupiah($order->subtotal) }} |
 | **Diskon** | | -{{ rupiah($order->discount) }} |
-| **Ongkir ({{ $order->courier?->name }})** | | {{ rupiah($order->shipping_cost) }} |
+| **Ongkir{{ $order->courier_name ? " ({$order->courier_name})" : '' }}** | | {{ rupiah($order->shipping_cost) }} |
 | **Total** | | **{{ rupiah($order->total) }}** |
 </x-mail::table>
 

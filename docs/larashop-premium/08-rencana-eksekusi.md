@@ -267,7 +267,7 @@ Spesifikasi: [03](03-identitas-navigasi.md) dan [04](04-toko.md) bagian 04 dan 0
 Ikuti [06](06-transaksi.md) bagian 3, 5, dan 6. Urutannya varian → ongkir → pembayaran otomatis → retur.
 
 - **Varian.** Kodenya sudah dibuat, lihat [STATUS](STATUS.md). Kolom `calon_varian` di `laravel-larashop/database/seeders/data/produk.csv` sudah berisi pilihan varian. Daftar awalnya di [produk-109.csv](data/produk-109.csv). Bagi stok produk ke varian, jangan digandakan.
-- **Ongkir.** Pakai kolom `weight`. Datanya sudah wajar setelah langkah 3.
+- **Ongkir.** Simulasi menurut wilayah tujuan dan berat (K-08), lihat [STATUS](STATUS.md). Berat diambil dari kolom `weight` produk atau varian.
 - **Pembayaran.** Mulai dari mode uji penyedia. Jangan mengaktifkan transaksi nyata tanpa izin.
 - **Uji.** CAT-02, PAY, TX, SHIP.
 

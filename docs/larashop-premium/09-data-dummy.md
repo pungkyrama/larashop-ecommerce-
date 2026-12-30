@@ -85,11 +85,7 @@ Jangan menghapus data lama sebelum semua foto siap. Butuh 121 foto: 109 produk, 
 
 **Dipertahankan:** tabel `roles`, `migrations`, dan tiga akun login (`admin@`, `staff@`, `customer@larashop.test`) beserta avatarnya. Ini usulan K-05, supaya pengguna tetap bisa masuk.
 
-1. Cadangkan database ke luar repositori, lalu pastikan berkasnya tidak kosong. Masukkan password lewat prompt, jangan di perintah:
-
-```powershell
-& "C:\laragon\bin\mysql\mysql-26.7.0-winx64\bin\mysqldump.exe" -u <pengguna> -p --single-transaction --result-file="D:\cadangan-larashop\sebelum-demo.sql" larashop
-```
+1. Cadangkan database dan uji pemulihannya. Ikuti [README](README.md#cadangan-database).
 
 2. Salin `storage/app/public` ke folder cadangan yang sama.
 3. Jalankan `php artisan demo:refresh`. Perintah ini harus:

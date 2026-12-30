@@ -33,7 +33,8 @@ class OrderResource extends JsonResource
                 fn () => $this->payment?->isWaitingForReview() ? null : $this->paymentDeadline()
             ),
             'bank_accounts' => $this->when($this->status === OrderStatus::Pending, config('shop.bank_accounts')),
-            'courier' => $this->whenLoaded('courier', fn () => $this->courier?->only(['name', 'service', 'estimate'])),
+            'courier_name' => $this->courier_name,
+            'shipping_estimate' => $this->shipping_estimate,
             'coupon_code' => $this->whenLoaded('coupon', fn () => $this->coupon?->code),
             'items' => $this->whenLoaded('items', fn () => $this->items->map(fn ($item) => [
                 'id' => $item->id,

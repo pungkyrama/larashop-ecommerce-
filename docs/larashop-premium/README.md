@@ -90,6 +90,34 @@ Perkiraan lama 29–49 hari kerja tidak dipakai lagi. Buat estimasi baru per lan
 
 Foto dan harga berasal dari contoh katalog saat audit. Ukuran, pembagian stok dan interaksi transaksi pada gambar rancangan adalah simulasi. Header dalam gambar dibuat **sebelum** arahan KOSMIKPOD. Gunakan [spesifikasi 03](03-identitas-navigasi.md) untuk navbar dan logo. Gunakan foto ini sebagai contoh hierarki produk, ruang, warna dan interaksi. Jangan menjadikannya data bisnis, klaim produk atau gambar yang wajib diterbitkan.
 
+## Cadangan database
+
+Folder `LARASHOP-cadangan/` di akar proyek menyimpan **satu** salinan terbaru database `larashop`. Gunanya mengembalikan data jika migrasi atau penghapusan data berakibat salah. Toko tidak memakainya saat berjalan.
+
+| Isi sekarang | Dibuat | Hasil uji pulih |
+|---|---|---|
+| `larashop-sebelum-ongkir-20261230-131840.sql` | 30 Desember 2026, tepat sebelum migrasi ongkir | 35 tabel sama persis dengan database asli |
+
+- **Jangan dimasukkan ke Git atau dibagikan.** Isinya data pengguna, sedangkan repositori GitHub proyek ini publik. `.gitignore` sudah mengabaikan folder ini.
+- **Cadangan ikut hilang** jika folder proyek dihapus atau `git clean -fdx` dijalankan.
+- **Foto tidak termasuk.** Foto toko ada di `laravel-larashop/storage/app/public`.
+
+Buat cadangan baru sebelum setiap migrasi atau penghapusan data di database asli. Jalankan di PowerShell dari akar proyek. Password diminta lewat prompt.
+
+```powershell
+$mysql = "C:\laragon\bin\mysql\mysql-26.7.0-winx64\bin"
+& "$mysql\mysqldump.exe" -u <pengguna> -p --single-transaction --routines --triggers --set-gtid-purged=OFF --result-file="LARASHOP-cadangan\<berkas>.sql" larashop
+```
+
+Buktikan berkasnya bisa dipulihkan ke database sementara, bandingkan isinya dengan `CHECKSUM TABLE`, lalu hapus database sementara itu. Cadangan sebelumnya baru boleh dihapus setelah cadangan baru lulus.
+
+```powershell
+& "$mysql\mysql.exe" -u <pengguna> -p -e "CREATE DATABASE larashop_uji_pulih"
+cmd /c "$mysql\mysql.exe -u <pengguna> -p larashop_uji_pulih < LARASHOP-cadangan\<berkas>.sql"
+```
+
+**Memulihkan database asli** memakai perintah kedua dengan nama `larashop`. Semua perubahan data setelah cadangan dibuat akan hilang, jadi minta izin pengguna dulu. Cadangan yang ada sekarang dibuat sebelum migrasi ongkir. Setelah memulihkannya, jalankan `php artisan migrate` lalu `php artisan db:seed --class=CourierSeeder` di `laravel-larashop/`.
+
 ## Cara membagikan dan memelihara
 
 Berkas Markdown di repositori adalah acuan yang dapat diperbarui. Buka `docs/larashop-premium/README.md` terlebih dahulu. Jika hanya menerima arsip dokumen, gunakan bersama salinan repositori yang sesuai agar jalur kode bisa diperiksa. Paket ini tidak berisi konfigurasi lokal, basis data, akun atau kunci layanan. Bukti awal tetap bersifat historis. Tambahkan bukti baru dengan nama tahap dan tanggal yang berbeda.

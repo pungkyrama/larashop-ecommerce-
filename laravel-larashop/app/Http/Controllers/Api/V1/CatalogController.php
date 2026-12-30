@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\ShippingZone;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\BrandResource;
 use App\Http\Resources\CategoryResource;
@@ -11,6 +12,7 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Courier;
 use App\Models\Tag;
+use Illuminate\Http\JsonResponse;
 
 class CatalogController extends Controller
 {
@@ -50,8 +52,12 @@ class CatalogController extends Controller
 
     public function couriers()
     {
-        $couriers = Courier::active()->orderBy('cost')->get(['id', 'name', 'service', 'cost', 'estimate']);
+        // Ongkirnya bergantung pada alamat dan berat, lihat shipping/quotes
+        return response()->json(['data' => Courier::active()->orderBy('name')->get(['id', 'name', 'service'])]);
+    }
 
-        return response()->json(['data' => $couriers]);
+    public function provinces(): JsonResponse
+    {
+        return response()->json(['data' => ShippingZone::provinces()]);
     }
 }

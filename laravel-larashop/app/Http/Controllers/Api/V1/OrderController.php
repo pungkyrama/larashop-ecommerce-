@@ -35,7 +35,7 @@ class OrderController extends Controller
     {
         Gate::authorize('view', $order);
 
-        return new OrderResource($order->load(['items.product', 'items.variant.image', 'courier', 'coupon', 'payment', 'shipment', 'histories']));
+        return new OrderResource($order->load(['items.product', 'items.variant.image', 'coupon', 'payment', 'shipment', 'histories']));
     }
 
     public function pay(Request $request, Order $order)

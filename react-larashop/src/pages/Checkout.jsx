@@ -1,15 +1,17 @@
-import { MapPin, Plus, ShoppingCart, TicketPercent, Truck } from 'lucide-react'
+import { MapPin, Pencil, Plus, ShoppingCart, TicketPercent, Truck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import AddressForm from '../components/AddressForm'
 import EmptyState from '../components/EmptyState'
 import ErrorState from '../components/ErrorState'
 import Input from '../components/Input'
+import Notice from '../components/Notice'
+import { Skeleton } from '../components/Skeleton'
 import { PageLoader } from '../components/Spinner'
 import { useCart } from '../context/CartContext'
 import { useToast } from '../context/ToastContext'
 import api from '../lib/api'
-import { errorMessage, formatRupiah } from '../lib/format'
+import { errorMessage, formatNumber, formatRupiah, validationErrors } from '../lib/format'
 import { createId } from '../lib/id'
 import { useApi } from '../lib/useApi'
 import { usePageTitle } from '../lib/usePageTitle'
@@ -40,7 +42,7 @@ function CartCheckout() {
 
   if (cart && (cart.items.length === 0 || cart.items.some((item) => item.issue))) return <Navigate to="/cart" replace />
 
-  return <CheckoutLoader cart={cart} cartError={cartError} onRetry={refreshCart} onOrdered={refreshCart} />
+  return <CheckoutLoader cart={cart} cartError={cartError} onRetry={refreshCart} onChanged={refreshCart} onOrdered={refreshCart} />
 }
 
 function DirectCheckout({ productId, variantId, quantity }) {
@@ -59,9 +61,10 @@ function DirectCheckout({ productId, variantId, quantity }) {
     return () => controller.abort()
   }, [productId, variantId, quantity, attempt])
 
+  const reload = () => setAttempt((count) => count + 1)
   const retry = () => {
     setState({ cart: null, error: null })
-    setAttempt((count) => count + 1)
+    reload()
   }
 
   const line = state.cart?.items[0]
@@ -81,19 +84,17 @@ function DirectCheckout({ productId, variantId, quantity }) {
     )
   }
 
-  return <CheckoutLoader cart={state.cart} cartError={state.error} onRetry={retry} direct={direct} />
+  return <CheckoutLoader cart={state.cart} cartError={state.error} onRetry={retry} onChanged={reload} direct={direct} />
 }
 
-function CheckoutLoader({ cart, cartError, onRetry, direct, onOrdered }) {
+function CheckoutLoader({ cart, cartError, onRetry, ...formProps }) {
   const addresses = useApi('/addresses')
-  const couriers = useApi('/couriers')
 
-  const error = cartError ?? addresses.error ?? couriers.error
+  const error = cartError ?? addresses.error
   if (error) {
     const retry = () => {
       if (cartError) onRetry()
       if (addresses.error) addresses.retry()
-      if (couriers.error) couriers.retry()
     }
     return (
       <div className="container-page py-8">
@@ -102,12 +103,15 @@ function CheckoutLoader({ cart, cartError, onRetry, direct, onOrdered }) {
     )
   }
 
-  if (!cart || !addresses.data || !couriers.data) return <PageLoader />
+  if (!cart || !addresses.data) return <PageLoader />
 
-  return <CheckoutForm cart={cart} direct={direct} onOrdered={onOrdered} savedAddresses={addresses.data.data} couriers={couriers.data.data} />
+  return <CheckoutForm cart={cart} savedAddresses={addresses.data.data} {...formProps} />
 }
 
-function CheckoutForm({ cart, direct, onOrdered, savedAddresses, couriers }) {
+/**
+ * onChanged = pesanan ditolak karena stok, harga, atau ongkir berubah, jadi isi pesanan perlu dibaca ulang.
+ */
+function CheckoutForm({ cart, direct, onOrdered, onChanged, savedAddresses }) {
   const toast = useToast()
   const navigate = useNavigate()
 
@@ -116,46 +120,76 @@ function CheckoutForm({ cart, direct, onOrdered, savedAddresses, couriers }) {
   const [addresses, setAddresses] = useState(savedAddresses)
   const [form, setForm] = useState({
     address_id: savedAddresses.find((address) => address.is_default)?.id ?? savedAddresses[0]?.id ?? null,
-    courier_id: couriers[0]?.id ?? null,
+    courier_id: null, // null = belum memilih, jadi dipakai yang termurah
     notes: '',
   })
-  const [showAddressForm, setShowAddressForm] = useState(savedAddresses.length === 0)
+  const [editing, setEditing] = useState(savedAddresses.length === 0 ? 'new' : null) // null = tutup, 'new' = tambah, objek = ubah
   const [couponCode, setCouponCode] = useState('')
   const [coupon, setCoupon] = useState(null)
   const [submitting, setSubmitting] = useState(false)
+  const [problem, setProblem] = useState(null)
 
-  const courier = couriers.find((item) => item.id === form.courier_id)
+  const quotes = useApi(form.address_id ? '/shipping/quotes' : null, { address_id: form.address_id, direct })
+  const shipping = quotes.data?.data
+  const option = form.courier_id ? shipping?.options.find((item) => item.courier_id === form.courier_id) : shipping?.options[0]
+
   const discount = coupon?.discount ?? 0
-  const total = cart.subtotal - discount + (courier?.cost ?? 0)
+  const total = option ? cart.subtotal - discount + option.cost : null
 
-  const applyCoupon = async () => {
+  // Alasan pesanan belum bisa dibuat. Ongkir yang belum diketahui tidak pernah dianggap nol.
+  const blocker = [
+    [editing, 'Simpan alamat dulu.'],
+    [quotes.error, 'Ongkir belum diketahui.'],
+    [!shipping, 'Menghitung ongkir...'],
+    [shipping?.options.length === 0, 'Belum ada kurir yang melayani alamat ini.'],
+    [!option, 'Pilih kurir dulu.'],
+  ].find(([isBlocking]) => isBlocking)?.[1]
+
+  const checkCoupon = async (code) => {
     try {
-      const { data } = await api.post('/coupons/check', { code: couponCode, direct })
+      const { data } = await api.post('/coupons/check', { code, direct })
       setCoupon(data.data)
-      toast.success(data.message)
+      return data.message
     } catch (error) {
       setCoupon(null)
       toast.error(errorMessage(error))
     }
   }
 
+  const applyCoupon = async () => {
+    const message = await checkCoupon(couponCode)
+    if (message) toast.success(message)
+  }
+
   const handleAddressSaved = (address) => {
-    setAddresses((list) => [address, ...list])
+    const isEdited = addresses.some((item) => item.id === address.id)
+    setAddresses((list) => (isEdited ? list.map((item) => (item.id === address.id ? address : item)) : [address, ...list]))
     setForm({ ...form, address_id: address.id })
-    setShowAddressForm(false)
+    setEditing(null)
+    if (address.id === form.address_id) quotes.retry() // provinsinya bisa berubah
   }
 
   const placeOrder = async () => {
     setSubmitting(true)
+    setProblem(null)
     try {
-      const { data } = await api.post('/checkout', { ...form, coupon_code: coupon?.code, checkout_id: checkoutId, direct })
+      const { data } = await api.post('/checkout', {
+        ...form, courier_id: option.courier_id, coupon_code: coupon?.code, checkout_id: checkoutId, total, direct,
+      })
       toast.success(data.message)
       navigate(`/orders/${data.data.id}`, { replace: true })
       onOrdered?.() // barang yang dipesan sudah dikeluarkan dari keranjang oleh backend
     } catch (error) {
-      toast.error(errorMessage(error))
+      setProblem(errorMessage(error))
       setSubmitting(false)
-      if (error.response?.data?.errors?.cart) onOrdered?.() // stok berubah, tampilkan keadaan keranjang terbaru
+
+      const refused = validationErrors(error)
+      if (refused.coupon_code) setCoupon(null)
+      if (refused.cart || refused.total || refused.courier_id || refused.address_id) {
+        onChanged()
+        quotes.retry()
+        if (coupon) checkCoupon(coupon.code)
+      }
     }
   }
 
@@ -164,35 +198,32 @@ function CheckoutForm({ cart, direct, onOrdered, savedAddresses, couriers }) {
       <h1 className="mb-8 text-2xl font-bold tracking-tight sm:text-3xl">Checkout</h1>
 
       <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {/* ========== ALAMAT ========== */}
           <section className="card p-6">
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4">
               <h2 className="flex items-center gap-2 font-semibold"><MapPin className="size-5 text-brand" /> Alamat Pengiriman</h2>
-              {!showAddressForm && (
-                <button onClick={() => setShowAddressForm(true)} className="flex items-center gap-1 text-sm font-semibold text-brand">
-                  <Plus className="size-4" /> Alamat Baru
-                </button>
+              {!editing && (
+                <div className="flex gap-4 text-sm font-semibold text-brand">
+                  <button type="button" onClick={() => setEditing(addresses.find((address) => address.id === form.address_id))} className="flex min-h-11 items-center gap-1 hover:underline">
+                    <Pencil className="size-4" /> Ubah
+                  </button>
+                  <button type="button" onClick={() => setEditing('new')} className="flex min-h-11 items-center gap-1 hover:underline">
+                    <Plus className="size-4" /> Alamat Baru
+                  </button>
+                </div>
               )}
             </div>
 
-            {showAddressForm ? (
-              <AddressForm onSaved={handleAddressSaved} onCancel={addresses.length ? () => setShowAddressForm(false) : null} />
+            {editing ? (
+              <AddressForm address={editing === 'new' ? null : editing} onSaved={handleAddressSaved} onCancel={addresses.length ? () => setEditing(null) : null} />
             ) : (
               <div className="grid gap-3">
                 {addresses.map((address) => (
-                  <label
-                    key={address.id}
-                    className={`flex cursor-pointer gap-3 rounded-xl p-4 ring-1 transition ${
-                      form.address_id === address.id ? 'bg-brand/5 ring-2 ring-brand' : 'ring-slate-200 hover:ring-slate-300'
-                    }`}
-                  >
-                    <input type="radio" checked={form.address_id === address.id} onChange={() => setForm({ ...form, address_id: address.id })} className="mt-1 accent-brand" />
-                    <div className="text-sm">
-                      <p className="font-semibold">{address.label} · {address.recipient_name} <span className="font-normal text-slate-600">({address.phone})</span></p>
-                      <p className="mt-1 text-slate-600">{address.full_text}</p>
-                    </div>
-                  </label>
+                  <Choice key={address.id} name="address" checked={form.address_id === address.id} onChange={() => setForm({ ...form, address_id: address.id })}>
+                    <span className="block font-semibold">{address.label} · {address.recipient_name} <span className="font-normal text-ink/70">({address.phone})</span></span>
+                    <span className="mt-1 block text-ink/70">{address.full_text}</span>
+                  </Choice>
                 ))}
               </div>
             )}
@@ -201,25 +232,13 @@ function CheckoutForm({ cart, direct, onOrdered, savedAddresses, couriers }) {
           {/* ========== KURIR ========== */}
           <section className="card p-6">
             <h2 className="mb-4 flex items-center gap-2 font-semibold"><Truck className="size-5 text-brand" /> Pilih Kurir</h2>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {couriers.map((item) => (
-                <label
-                  key={item.id}
-                  className={`flex cursor-pointer items-center justify-between rounded-xl p-4 ring-1 transition ${
-                    form.courier_id === item.id ? 'bg-brand/5 ring-2 ring-brand' : 'ring-slate-200 hover:ring-slate-300'
-                  }`}
-                >
-                  <span className="flex items-center gap-3">
-                    <input type="radio" checked={form.courier_id === item.id} onChange={() => setForm({ ...form, courier_id: item.id })} className="accent-brand" />
-                    <span className="text-sm">
-                      <span className="block font-semibold">{item.name} {item.service}</span>
-                      <span className="text-slate-600">Estimasi {item.estimate}</span>
-                    </span>
-                  </span>
-                  <span className="text-sm font-semibold">{formatRupiah(item.cost)}</span>
-                </label>
-              ))}
-            </div>
+            <ShippingOptions
+              quotes={quotes}
+              hasAddress={Boolean(form.address_id)}
+              selectedId={option?.courier_id}
+              onSelect={(courierId) => setForm({ ...form, courier_id: courierId })}
+              onEditAddress={editing ? null : () => setEditing(addresses.find((address) => address.id === form.address_id))}
+            />
           </section>
 
           <section className="card p-6">
@@ -259,16 +278,73 @@ function CheckoutForm({ cart, direct, onOrdered, savedAddresses, couriers }) {
           <dl className="space-y-2 border-t border-slate-100 pt-4 text-sm">
             <Row label="Subtotal" value={formatRupiah(cart.subtotal)} />
             {discount > 0 && <Row label="Diskon" value={`-${formatRupiah(discount)}`} className="text-emerald-600" />}
-            <Row label="Ongkos kirim" value={formatRupiah(courier?.cost ?? 0)} />
-            <Row label="Total Bayar" value={formatRupiah(total)} className="border-t border-slate-100 pt-3 text-base font-bold" />
+            <Row label={shipping ? `Ongkos kirim (${shipping.kilograms} kg)` : 'Ongkos kirim'} value={option ? formatRupiah(option.cost) : '-'} />
+            <Row label="Total Bayar" value={option ? formatRupiah(total) : '-'} className="border-t border-slate-100 pt-3 text-base font-bold" />
           </dl>
 
-          <button onClick={placeOrder} disabled={submitting || !form.address_id || !form.courier_id} className="btn btn-primary w-full py-3">
-            {submitting ? 'Memproses...' : 'Buat Pesanan'}
-          </button>
+          {problem && <Notice tone="error">{problem}</Notice>}
+          <div>
+            <button type="button" onClick={placeOrder} disabled={submitting || Boolean(blocker)} aria-describedby={blocker ? 'checkout-blocker' : undefined} className="btn btn-primary w-full py-3">
+              {submitting ? 'Memproses...' : 'Buat Pesanan'}
+            </button>
+            {blocker && <p id="checkout-blocker" className="mt-2 text-center text-sm text-ink/70">{blocker}</p>}
+          </div>
         </aside>
       </div>
     </div>
+  )
+}
+
+function ShippingOptions({ quotes, hasAddress, selectedId, onSelect, onEditAddress }) {
+  if (!hasAddress) return <p className="text-sm text-ink/70">Isi alamat dulu untuk melihat ongkir.</p>
+
+  if (quotes.error) {
+    const addressProblem = validationErrors(quotes.error).address_id?.[0]
+
+    return (
+      <Notice tone="error">
+        <p>{addressProblem ?? `Ongkir gagal dihitung. ${errorMessage(quotes.error)}`}</p>
+        {addressProblem
+          ? onEditAddress && <button type="button" onClick={onEditAddress} className="btn btn-secondary mt-3">Ubah alamat</button>
+          : <button type="button" onClick={quotes.retry} className="btn btn-secondary mt-3">Coba lagi</button>}
+      </Notice>
+    )
+  }
+
+  if (!quotes.data) {
+    return (
+      <div role="status" aria-label="Menghitung ongkir" className="grid gap-3 sm:grid-cols-2">
+        {[1, 2, 3, 4].map((key) => <Skeleton key={key} className="h-18" />)}
+      </div>
+    )
+  }
+
+  const { origin, zone, weight, kilograms, options } = quotes.data.data
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-ink/70">Dari {origin} · {zone} · {formatNumber(weight)} gram, dihitung {kilograms} kg</p>
+      {options.length === 0 && <Notice>Belum ada kurir yang melayani alamat ini. Pilih alamat lain.</Notice>}
+      {options.length > 0 && !selectedId && <Notice>Kurir yang tadi Anda pilih tidak melayani alamat ini. Pilih kurir lain.</Notice>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {options.map((item) => (
+          <Choice key={item.courier_id} name="courier" checked={selectedId === item.courier_id} onChange={() => onSelect(item.courier_id)}>
+            <span className="flex flex-wrap justify-between gap-x-3 font-semibold"><span>{item.name}</span> <span>{formatRupiah(item.cost)}</span></span>
+            <span className="text-ink/70">Estimasi {item.estimate}</span>
+          </Choice>
+        ))}
+      </div>
+      {options.length > 0 && <p className="text-xs text-ink/70">Tarif ini contoh untuk portofolio, bukan tarif resmi kurir.</p>}
+    </div>
+  )
+}
+
+function Choice({ name, checked, onChange, children }) {
+  return (
+    <label className={`flex cursor-pointer gap-3 rounded-xl p-4 text-sm ring-1 transition ${checked ? 'bg-brand/5 ring-2 ring-brand' : 'ring-ink/15 hover:ring-ink/30'}`}>
+      <input type="radio" name={name} checked={checked} onChange={onChange} className="mt-1 shrink-0 accent-brand" />
+      <span className="min-w-0 flex-1">{children}</span>
+    </label>
   )
 }
 

@@ -1,5 +1,5 @@
 <x-layouts.admin title="Kurir">
-    <x-page-header title="Kurir" description="Jasa pengiriman & ongkos kirim (flat).">
+    <x-page-header title="Kurir" description="Tarif contoh per kilogram menurut wilayah tujuan, dikirim dari {{ config('shop.shipping_origin.city') }}.">
         <x-slot:actions>
             <a href="{{ route('admin.couriers.create') }}" class="btn btn-primary"><i data-lucide="plus" class="size-4"></i> Tambah Kurir</a>
         </x-slot:actions>
@@ -9,15 +9,16 @@
         <div class="overflow-x-auto">
             <table class="table-base">
                 <thead>
-                    <tr><th>Kurir</th><th>Kode</th><th>Ongkir</th><th>Estimasi</th><th>Dipakai</th><th>Status</th><th class="text-right">Aksi</th></tr>
+                    <tr><th>Kurir</th><th>Kode</th><th>Tarif per kg</th><th>Wilayah</th><th>Dipakai</th><th>Status</th><th class="text-right">Aksi</th></tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($couriers as $courier)
+                        @php $costs = array_column($courier->rates, 'cost'); @endphp
                         <tr>
                             <td class="font-medium text-slate-900">{{ $courier->name }} <span class="text-slate-500">{{ $courier->service }}</span></td>
                             <td class="text-slate-500">{{ $courier->code }}</td>
-                            <td>{{ rupiah($courier->cost) }}</td>
-                            <td>{{ $courier->estimate }}</td>
+                            <td class="whitespace-nowrap">{{ $costs ? collect([min($costs), max($costs)])->unique()->map(fn (int $cost) => rupiah($cost))->implode(' – ') : '-' }}</td>
+                            <td class="whitespace-nowrap">{{ count($courier->rates) }} dari {{ count(App\Enums\ShippingZone::cases()) }}</td>
                             <td>{{ $courier->orders_count }} pesanan</td>
                             <td><x-badge :color="$courier->is_active ? 'green' : 'slate'">{{ $courier->is_active ? 'Aktif' : 'Nonaktif' }}</x-badge></td>
                             <td class="text-right whitespace-nowrap">

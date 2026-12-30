@@ -109,7 +109,7 @@ export default function OrderDetail() {
               {order.discount > 0 && (
                 <div className="flex justify-between text-emerald-600"><dt>Diskon {order.coupon_code && `(${order.coupon_code})`}</dt><dd>-{formatRupiah(order.discount)}</dd></div>
               )}
-              <div className="flex justify-between"><dt className="text-ink/70">Ongkir {order.courier?.name} {order.courier?.service}</dt><dd>{formatRupiah(order.shipping_cost)}</dd></div>
+              <div className="flex justify-between"><dt className="text-ink/70">Ongkir {order.courier_name}</dt><dd>{formatRupiah(order.shipping_cost)}</dd></div>
               <div className="flex justify-between border-t border-ink/10 pt-3 text-base font-bold"><dt>Total</dt><dd>{formatRupiah(order.total)}</dd></div>
             </dl>
           </section>
@@ -120,6 +120,7 @@ export default function OrderDetail() {
             <h2 className="font-semibold">Pengiriman</h2>
             <p className="font-medium">{order.recipient_name} · {order.phone}</p>
             <p className="text-ink/70">{order.shipping_address}</p>
+            {order.courier_name && <p>{order.courier_name}{order.shipping_estimate && `, estimasi ${order.shipping_estimate}`}</p>}
             {order.shipment?.tracking_number && (
               <p className="rounded-lg bg-ink/5 p-3">No. Resi: <b className="font-mono">{order.shipment.tracking_number}</b></p>
             )}

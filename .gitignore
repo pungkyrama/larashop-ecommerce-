@@ -25,7 +25,8 @@ laravel-larashop/storage/framework/views/*
 laravel-larashop/storage/logs/*
 !laravel-larashop/storage/logs/.gitignore
 
-# SQLite & DB dumps
+# SQLite & DB dumps (cadangan berisi data pengguna, jangan pernah masuk Git)
+/LARASHOP-cadangan/
 *.sqlite
 *.sqlite3
 *.sqlite-journal

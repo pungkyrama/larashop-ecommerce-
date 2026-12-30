@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useToast } from '../context/ToastContext'
 import api from '../lib/api'
+import { useApi } from '../lib/useApi'
 import { useSubmit } from '../lib/useSubmit'
 import Input from './Input'
 import Notice from './Notice'
@@ -21,6 +22,7 @@ const emptyAddress = {
 export default function AddressForm({ address, onSaved, onCancel }) {
   const toast = useToast()
   const [form, setForm] = useState(address ?? emptyAddress)
+  const { data: provinces, error: provincesError, retry: loadProvinces } = useApi('/provinces')
   const { submit, loading, errors, message } = useSubmit(async () => {
     const { data } = address ? await api.put(`/addresses/${address.id}`, form) : await api.post('/addresses', form)
     toast.success('Alamat berhasil disimpan.')
@@ -36,10 +38,19 @@ export default function AddressForm({ address, onSaved, onCancel }) {
   return (
     <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
       {message && <Notice tone="error" className="sm:col-span-2">{message}</Notice>}
+      {provincesError && (
+        <Notice tone="error" className="sm:col-span-2">
+          Daftar provinsi gagal dimuat. <button type="button" onClick={loadProvinces} className="font-semibold underline">Coba lagi</button>
+        </Notice>
+      )}
       <Input label="Label Alamat" placeholder="Rumah / Kantor" {...field('label')} />
       <Input label="Nama Penerima" {...field('recipient_name')} />
       <Input label="No. HP" {...field('phone')} />
-      <Input label="Provinsi" {...field('province')} />
+      {/* Provinsi menentukan ongkir. Alamat lama yang provinsinya diketik bebas harus dipilih ulang. */}
+      <Input label="Provinsi" as="select" {...field('province')} value={provinces?.data.includes(form.province) ? form.province : ''} disabled={!provinces}>
+        <option value="">{provinces ? 'Pilih provinsi' : provincesError ? 'Gagal dimuat' : 'Memuat...'}</option>
+        {provinces?.data.map((province) => <option key={province}>{province}</option>)}
+      </Input>
       <Input label="Kota / Kabupaten" {...field('city')} />
       <Input label="Kecamatan" {...field('district')} />
       <Input label="Kode Pos" {...field('postal_code')} />

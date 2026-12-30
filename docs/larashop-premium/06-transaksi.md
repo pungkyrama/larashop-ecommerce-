@@ -103,7 +103,7 @@ Simpan tenggat efektif secara stabil untuk pesanan baru bila aturan masa tenggan
 
 ## 6. Pembayaran otomatis, pengiriman dan retur
 
-**Penyedia masih terbuka.** Midtrans atau Xendit untuk pembayaran serta Biteship atau RajaOngkir untuk pengiriman adalah kandidat awal. Periksa dokumentasi penyedia yang dipilih pada tahap integrasi. Periksa dukungan metode, cakupan layanan dan akses uji. Buat antarmuka internal yang bisa diuji memakai simulasi lokal tanpa kredensial.
+**Penyedia.** Pembayaran memakai Midtrans mode uji (K-07). Ongkir memakai simulasi menurut wilayah dan berat (K-08), jadi tidak memerlukan layanan luar. Periksa dokumentasi penyedia yang dipilih pada tahap integrasi. Periksa dukungan metode, cakupan layanan dan akses uji. Buat antarmuka internal yang bisa diuji memakai simulasi lokal tanpa kredensial.
 
 - Pertahankan transfer manual selama masih digunakan. Sediakan riwayat percobaan pembayaran terpisah bila satu pesanan dapat mencoba lebih dari satu metode. Hindari menimpa referensi lama pada relasi satu pembayaran per order.
 - Tampilkan QRIS, virtual account dan e-wallet hanya ketika aktif. Status akhir berasal dari konfirmasi server yang divalidasi sesuai penyedia. Cocokkan referensi order, mata uang, nominal dan ID peristiwa. Abaikan peristiwa duplikat, tangani urutan terbalik dan masukkan selisih ke antrean rekonsiliasi. Redirect sukses di browser tidak cukup untuk menandai lunas.

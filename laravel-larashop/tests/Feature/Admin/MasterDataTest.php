@@ -108,8 +108,7 @@ test('admin can manage couriers', function () {
             'name' => 'TIKI',
             'service' => 'Reguler',
             'code' => 'tiki-reg',
-            'cost' => 12000,
-            'estimate' => '2-3 hari',
+            'rates' => ['local' => ['cost' => '12000', 'estimate' => '2-3 hari'], 'java' => ['cost' => '', 'estimate' => '']],
             'is_active' => '1',
         ])
         ->assertRedirect(route('admin.couriers.index'));
@@ -122,8 +121,7 @@ test('admin can manage couriers', function () {
             'name' => 'TIKI ONS',
             'service' => 'ONS',
             'code' => 'tiki-reg',
-            'cost' => 22000,
-            'estimate' => '1 hari',
+            'rates' => ['local' => ['cost' => '22000', 'estimate' => '1 hari'], 'java' => ['cost' => '30000', 'estimate' => '2 hari']],
             'is_active' => '1',
         ])
         ->assertRedirect(route('admin.couriers.index'));
@@ -132,6 +130,32 @@ test('admin can manage couriers', function () {
         'id' => $courier->id,
         'name' => 'TIKI ONS',
     ]);
+    expect($courier->rates)->toBe(['local' => ['cost' => 12000, 'estimate' => '2-3 hari']])
+        ->and($courier->fresh()->rates)->toBe(['local' => ['cost' => 22000, 'estimate' => '1 hari'], 'java' => ['cost' => 30000, 'estimate' => '2 hari']]);
+});
+
+test('courier rates that cannot be charged are refused', function (array $rates, string $field) {
+    $admin = User::whereRelation('role', 'slug', Role::ADMIN)->first();
+    $payload = ['name' => 'TIKI', 'service' => 'Reguler', 'code' => 'tiki-reg', 'rates' => $rates, 'is_active' => '1'];
+
+    $this->actingAs($admin)->post(route('admin.couriers.store'), $payload)->assertSessionHasErrors($field);
+
+    expect(Courier::where('code', 'tiki-reg')->exists())->toBeFalse();
+})->with([
+    'no zone at all' => [['local' => ['cost' => '', 'estimate' => '']], 'rates'],
+    'cost without estimate' => [['local' => ['cost' => '9000', 'estimate' => '']], 'rates.local.estimate'],
+    'estimate without cost' => [['local' => ['cost' => '', 'estimate' => '1 hari']], 'rates.local.cost'],
+    'negative cost' => [['local' => ['cost' => '-1', 'estimate' => '1 hari']], 'rates.local.cost'],
+    'unknown zone' => [['bulan' => ['cost' => '9000', 'estimate' => '1 hari']], 'rates'],
+]);
+
+test('courier pages show the rate range and every zone', function () {
+    $admin = User::whereRelation('role', 'slug', Role::ADMIN)->first();
+    $courier = Courier::where('code', 'jne-yes')->sole();
+
+    $this->actingAs($admin)->get(route('admin.couriers.index'))->assertOk()->assertSee('Rp 20.000 – Rp 62.000')->assertSee('6 dari 7');
+    $this->actingAs($admin)->get(route('admin.couriers.edit', $courier))->assertOk()
+        ->assertSee('Dalam DKI Jakarta')->assertSee('name="rates[maluku_papua][cost]"', false)->assertSee('value="48000"', false);
 });
 
 test('coupon percentage value cannot exceed 100 and code is uppercase', function () {

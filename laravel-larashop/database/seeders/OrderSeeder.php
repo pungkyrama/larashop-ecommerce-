@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Enums\OrderStatus;
-use App\Models\Courier;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderStatusHistory;
@@ -12,6 +11,7 @@ use App\Models\Product;
 use App\Models\Review;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\ShippingService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -51,7 +51,6 @@ class OrderSeeder extends Seeder
     {
         $customers = User::whereRelation('role', 'slug', Role::CUSTOMER)->with('addresses')->get();
         $adminId = User::whereRelation('role', 'slug', Role::ADMIN)->value('id');
-        $couriers = Courier::all();
         $products = Product::with(['category', 'variants'])->get()->keyBy('id');
         $weights = array_column(CatalogSeeder::rows(), 'bobot_jual', 'sku');
 
@@ -66,17 +65,18 @@ class OrderSeeder extends Seeder
             foreach (range(1, $count) as $index) {
                 $first = $status === 'completed' ? array_pop($uncovered) : null;
 
-                $this->createOrder(OrderStatus::from($status), $index, fake()->randomElement($customers->all()), $couriers, $products, $first, $adminId);
+                $this->createOrder(OrderStatus::from($status), $index, fake()->randomElement($customers->all()), $products, $first, $adminId);
             }
         }
     }
 
-    private function createOrder(OrderStatus $status, int $index, User $customer, Collection $couriers, Collection $products, ?int $firstProductId, int $adminId): void
+    private function createOrder(OrderStatus $status, int $index, User $customer, Collection $products, ?int $firstProductId, int $adminId): void
     {
-        $courier = fake()->randomElement($couriers->all());
         $address = $customer->addresses->first();
         $times = $this->timeline($status);
         $lines = $this->lines($products, $firstProductId);
+        $grams = array_sum(array_map(fn (array $line) => $line['weight'] * $line['quantity'], $lines));
+        $shipping = fake()->randomElement(app(ShippingService::class)->quotes($address, $grams)->all());
         $subtotal = array_sum(array_column($lines, 'subtotal'));
         $isPaid = isset($times['paid']);
 
@@ -93,13 +93,15 @@ class OrderSeeder extends Seeder
         $order = $this->saveAt(new Order([
             'invoice_number' => 'INV-'.$times['created']->format('Ymd').'-'.strtoupper(substr(md5('contoh-'.++$this->number), 0, 6)),
             'user_id' => $customer->id,
-            'courier_id' => $courier->id,
+            'courier_id' => $shipping['courier_id'],
+            'courier_name' => $shipping['name'],
             'recipient_name' => $address->recipient_name,
             'phone' => $address->phone,
             'shipping_address' => $address->full_text,
             'subtotal' => $subtotal,
-            'shipping_cost' => $courier->cost,
-            'total' => $subtotal + $courier->cost,
+            'shipping_cost' => $shipping['cost'],
+            'shipping_estimate' => $shipping['estimate'],
+            'total' => $subtotal + $shipping['cost'],
             'status' => $status,
             'paid_at' => $times['paid'] ?? null,
             'payment_due_at' => $deadline,

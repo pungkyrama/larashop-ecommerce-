@@ -2,7 +2,7 @@
 
 [Panduan](README.md) · [Rencana eksekusi](08-rencana-eksekusi.md) · [Data dummy](09-data-dummy.md)
 
-**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Langkah 3 selesai: database asli berisi 75 produk baru dan data contohnya, dan kodenya di-commit ke branch yang sama. Langkah 4 selesai, teruji di salinan database, dan di-commit ke branch yang sama. Langkah 5 selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Bagian pertama langkah 7, foto kecil kategori dan koleksi, selesai, teruji, dan di-commit ke branch yang sama. Percepatan pemuatan toko selesai, teruji, dan di-commit ke branch yang sama. SEO (judul, deskripsi, peta situs, pratinjau tautan) selesai, teruji, dan di-commit ke branch yang sama. Varian produk (bagian pertama langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama.
+**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Langkah 3 selesai: database asli berisi 75 produk baru dan data contohnya, dan kodenya di-commit ke branch yang sama. Langkah 4 selesai, teruji di salinan database, dan di-commit ke branch yang sama. Langkah 5 selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Bagian pertama langkah 7, foto kecil kategori dan koleksi, selesai, teruji, dan di-commit ke branch yang sama. Percepatan pemuatan toko selesai, teruji, dan di-commit ke branch yang sama. SEO (judul, deskripsi, peta situs, pratinjau tautan) selesai, teruji, dan di-commit ke branch yang sama. Varian produk (bagian pertama langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Ongkir simulasi (bagian kedua langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama.
 
 ## Aturan pencatatan
 
@@ -24,7 +24,7 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | 3 | Data dummy 75 produk | **Selesai**, 30 Desember 2026. Database asli sudah diisi. Branch lokal `tahap-1-kecepatan`. |
 | 4 | Logo, navbar, beranda, katalog, detail | **Selesai dan teruji di salinan database**, 30 Desember 2026. Branch lokal `tahap-1-kecepatan`. Sasaran LCP ponsel 2,5 detik belum tercapai. |
 | 5 | Keranjang tamu, autentikasi, admin inti | **Selesai dan teruji**, 30 Desember 2026. Database asli sudah dimigrasi. Branch lokal `tahap-1-kecepatan`. |
-| 6 | Varian, pembayaran otomatis, ongkir, retur | **Sebagian.** Varian selesai, teruji, dan sudah dimigrasi di database asli. Branch lokal `tahap-1-kecepatan`. Ongkir, pembayaran otomatis, dan retur belum mulai. |
+| 6 | Varian, pembayaran otomatis, ongkir, retur | **Sebagian.** Varian selesai, teruji, dan sudah dimigrasi di database asli. Branch lokal `tahap-1-kecepatan`. Ongkir simulasi juga selesai, teruji, dan sudah dimigrasi. Pembayaran otomatis dan retur belum mulai. |
 | 7 | SEO dan persiapan online | **Sebagian.** Foto kecil kategori dan koleksi percepatan pemuatan toko, dan SEO selesai. Branch lokal `tahap-1-kecepatan`. |
 | 8 | CMS sederhana dan fitur tambahan | Belum mulai |
 
@@ -39,16 +39,90 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | K-05 | Tiga akun login contoh dipertahankan saat data lama dihapus | Diterapkan di `demo:refresh` | Pertahankan sampai toko online |
 | K-06 | Pilihan logo | **A, disetujui pengguna** pada 30 Desember 2026. Dipasang di langkah 4 | Lihat [perbandingan](bukti/logo/perbandingan.png) |
 | K-07 | Penyedia pembayaran | **Midtrans, diputuskan pengguna** pada 30 Desember 2026 | Langkah 6, mulai dari mode uji (sandbox) |
-| K-08 | Penyedia ongkir | **RajaOngkir, diputuskan pengguna** pada 30 Desember 2026 | Langkah 6 |
+| K-08 | Penyedia ongkir | **Simulasi menurut wilayah dan berat, disetujui pengguna** pada 30 Desember 2026. Menggantikan RajaOngkir, karena toko ini hanya portofolio | Langkah 6. Asal kirim Jakarta |
 | K-09 | Aturan retur dan pengembalian dana | Menunggu, langkah 6 | Ditentukan pemilik toko |
 | K-10 | Tujuan akhir: portofolio atau toko sungguhan | **Portofolio, diputuskan pengguna** pada 30 Desember 2026 | Langkah 7 cukup untuk demo yang aman. Pembayaran tetap di mode uji |
 | K-11 | Seluruh data dummy lama dihapus dan diganti data baru | **Disetujui pengguna.** Jumlahnya diubah dari 109 menjadi 75 produk pada 30 Desember 2026 | Langkah 3 |
 | K-12 | Setiap pekerjaan dicatat | **Disetujui pengguna** | Berlaku sekarang |
 | K-13 | Tenggat baru setelah bukti transfer ditolak | **Menunggu konfirmasi.** Sementara sama dengan tenggat awal, 24 jam sejak ditolak | Pertahankan |
 | K-14 | Sumber foto tambahan (Pexels) | **Tidak diperlukan lagi**, karena 75 foto produk sudah lengkap dari Wikimedia Commons | — |
-| K-15 | Tampilan toko dirombak | **Diminta pengguna** pada 30 Desember 2026, karena tampilan sekarang dinilai kurang menarik. Gayanya belum dipilih | Lihat [Ceria](bukti/tampilan/gaya-1-ceria.jpg), [Tegas](bukti/tampilan/gaya-2-tegas.jpg), dan [Segar](bukti/tampilan/gaya-3-segar.jpg). Usulan: Ceria |
+| K-15 | Tampilan toko dirombak | **Diminta pengguna** pada 30 Desember 2026. Hero selebar layar seperti proyek TIKETING SISTEM, berkesan modern, fleksibel, menyenangkan, dan mewah. **Hijau zamrud ditolak sebagai warna utama**, dan tema usahawan dihapus. Sasaran utamanya pembeli wanita. Warna belum dipilih | Usulan: [Anggur Lembut](bukti/tampilan/warna-4-anggur-lembut.jpg). Alternatif: [Rubi dan Emas](bukti/tampilan/warna-1-rubi-emas.jpg), [Ungu dan Emas](bukti/tampilan/warna-2-ungu-emas.jpg), [Onyx dan Fuchsia](bukti/tampilan/warna-3-onyx-fuchsia.jpg) |
 
 ## Catatan kerja
+
+### 30 Desember 2026 · Ongkir dipasang di database asli, folder cadangan masuk proyek
+
+- **Permintaan.** Pengguna mengizinkan cadangan, pemasangan kode ongkir, migrasi, tarif contoh, dan commit lokal tanpa push. Pengguna juga meminta folder cadangan dipindah ke dalam proyek dan dijelaskan di README.
+- **Folder cadangan.** Dipindah dari samping proyek ke `LARASHOP-cadangan/` di akar proyek. `.gitignore` mengabaikannya, karena isinya data pengguna. Cara membuat, menguji, dan memulihkan ada di [README](README.md#cadangan-database).
+- **Cadangan baru.** `larashop-sebelum-ongkir-20261230-131840.sql`. Dipulihkan ke database sementara, 35 tabel, tidak ada perbedaan. Cadangan sebelum migrasi varian lalu dihapus.
+- **Hasil.** Hanya tabel `couriers`, `orders`, dan `migrations` yang berubah. Ongkir, total, dan status 150 pesanan tetap sama.
+- **Diperiksa dengan data asli.** Semua 26 alamat mendapat ongkir, dan enam halaman panel terbuka. Aset panel dibangun ulang.
+- **Tes Laravel di folder ini.** 306 lulus.
+- **Perintah pemulihan dicoba dulu.** Perintah `SOURCE` lewat `mysql -e` ditolak MySQL versi ini, jadi README memakai `cmd /c` dengan `<`. Cadangan ini, setelah dipulihkan, dimigrasi, dan diisi tarif, menghasilkan tarif dan nama kurir pesanan yang sama dengan database asli.
+- **Berikutnya.** Pembayaran otomatis Midtrans mode uji. Kunci mode uji diisi pengguna sendiri di `.env`.
+
+### 30 Desember 2026 · Ongkir simulasi (bagian kedua langkah 6)
+
+- **Permintaan.** Pengguna menyetujui ongkir simulasi menurut wilayah dan berat, menggantikan RajaOngkir (K-08).
+- **Keadaan.** Kode selesai dan teruji di salinan proyek terpisah, supaya toko di server lokal tidak galat selama pengerjaan. **Folder ini dan database asli belum diubah.** Kode dan migrasinya harus dipasang bersamaan.
+- **Cara hitung.** Tarif per kilogram menurut tujuh wilayah tujuan, dikali berat yang dibulatkan ke atas, minimal 1 kg. Asal kirim Jakarta, diatur di `config/shop.php`. Tarifnya contoh, dan checkout menuliskan hal itu.
+- **Checkout.** Ongkir dihitung ulang setiap alamat berganti. Kurir termurah terpilih lebih dulu. Selama ongkir belum diketahui, total tidak ditampilkan dan tombol pesan mati dengan alasannya.
+- **Total berubah.** Browser mengirim total yang dilihat pembeli. Jika harga, berat, atau tarif sudah berubah, pesanan ditolak dan selisihnya disebutkan.
+- **Alamat.** Provinsi dipilih dari daftar 38 provinsi. Alamat lama dengan provinsi yang tidak dikenal harus diperbaiki dulu. 26 alamat di database asli sudah cocok semua.
+- **Pesanan.** Nama kurir dan estimasi disalin ke pesanan, jadi tidak ikut berubah saat kurir diedit atau dihapus.
+- **Panel.** Petugas mengisi tarif dan estimasi per wilayah. Wilayah yang dikosongkan berarti tidak dilayani.
+- **Mengganti dengan layanan luar.** Perhitungan ada di `ShippingService`. Tarif dari layanan luar harus diambil sebelum transaksi checkout, supaya stok tidak terkunci selama menunggu jaringan.
+- **Tes Laravel.** 306 lulus. Putaran pertama gagal satu, karena empat bagian tes yang berjalan bersamaan memakai folder penyimpanan palsu yang sama. Sejak itu tiap bagian diberi `TEST_TOKEN` sendiri.
+- **Browser, salinan database.** SHIP-01 lulus, termasuk ganti alamat, tarif lama, dan koneksi putus. Lebar 320–1440 piksel tidak melebar ke samping di toko dan panel.
+- **Serentak di MySQL.** Tiga putaran lulus.
+- **Migrasi di salinan data asli.** Naik, turun, lalu naik lagi berhasil. Setelah diturunkan, data kurir dan pesanan sama persis. Ongkir dan total 150 pesanan lama tidak berubah.
+- **Jumlah query.** 4 untuk menghitung ongkir.
+- **Bukti.** [Checkout](bukti/langkah-6/ongkir-checkout.jpg), [ponsel](bukti/langkah-6/ongkir-ponsel.jpg), [kurir tidak melayani](bukti/langkah-6/ongkir-kurir-tidak-melayani.jpg), [total berubah](bukti/langkah-6/ongkir-total-berubah.jpg), dan [panel tarif](bukti/langkah-6/admin-tarif-kurir.jpg).
+- **Jika migrasi dibatalkan.** Setiap kurir kembali ke satu tarif, yaitu tarif wilayah pertama yang dilayaninya. Tarif wilayah lain hilang.
+- **Belum diuji.** Safari, Firefox, dan ponsel sungguhan.
+- **Berikutnya.** Jika pengguna mengizinkan, cadangkan database asli, pasang kode, migrasikan, dan isi tarif contoh. Setelah itu pembayaran otomatis Midtrans mode uji.
+
+### 30 Desember 2026 · Warna untuk pembeli wanita
+
+- **Permintaan.** Pengguna ingin menjual ke pembeli wanita dengan gaya lembut dan warna hangat (cokelat keunguan, krem), dan bertanya apakah warna usulan cocok.
+- **Penilaian.** Rubi terlalu menyala untuk gaya itu. Usulan diubah menjadi Anggur Lembut: latar gelap `#2A1418`, warna utama `#8C2F48`, emas madu `#EFBF82`, krem `#FAF1EA`, dan latar halaman putih. Kontras putih di atas warna utama 8,0:1.
+- **Isi contoh.** Slide pembuka memakai foto satin, kategori Fashion Wanita tampil pertama, dan produk pilihan dari kategori itu.
+- **Kendala.** Foto satin aslinya hanya 800 × 800, jadi akan tampak buram di layar besar. Perlu dicari foto kain serupa yang lebih besar di Wikimedia Commons.
+- **Batasan.** Ini penilaian desain dari satu contoh gaya, belum diuji ke calon pembeli.
+- **Status.** Baru berupa gambar. Kode, database, dan foto toko belum diubah.
+
+### 30 Desember 2026 · Warna baru tanpa hijau
+
+- **Permintaan.** Tema usahawan dihapus. Warna harus melambangkan kesenangan dan kemewahan. Pengguna tidak suka hijau zamrud sebagai warna utama, jadi usulan Zamrud dan Emas batal. Hero selebar layar tetap dipakai.
+- **Hasil.** Tiga contoh dengan foto dan susunan yang sama:
+
+  | Pilihan | Latar gelap | Warna utama | Aksen | Kontras putih di atas warna utama |
+  |---|---|---|---|---|
+  | Rubi dan Emas (usulan) | `#24060F` | `#A3123F` | `#F4C264` | 7,7:1 |
+  | Ungu dan Emas | `#150729` | `#5F22C0` | `#F6C455` | 8,5:1 |
+  | Onyx dan Fuchsia | `#110D10` | `#C4175F` | `#ECD2A4` | 5,8:1 |
+
+- **Slide.** [Empat slide Rubi](bukti/tampilan/warna-1-rubi-empat-slide.jpg) memakai isi banner yang sudah ada.
+- **Hal yang perlu dijaga.** Rubi dekat dengan merah tanda galat, jadi pesan galat harus dibedakan dengan ikon, tulisan, dan nada merah yang lain.
+- **Status.** Baru berupa gambar. Kode, database, dan foto toko belum diubah.
+
+### 30 Desember 2026 · Rekomendasi hero penuh dan warna baru
+
+- **Permintaan.** Hero selebar layar seperti proyek TIKETING SISTEM. Tampilan dan warna melambangkan modern, fleksibel, usahawan, mengikuti zaman, dan kekayaan. Pengguna meminta rekomendasi. Ini menggantikan contoh Ceria, Tegas, dan Segar.
+- **Acuan.** Kode dan tangkapan layar TIKETING SISTEM hanya dibaca. Fotonya selebar layar di belakang navbar, tingginya sekitar 81% layar, dan slide bisa digeser.
+- **Usulan.** Zamrud dan Emas: malam `#06130E`, zamrud `#08794F`, emas `#F3C155`, latar putih. Kontras putih di atas zamrud 5,4:1, dan emas di atas malam 11,4:1. Font judul Plus Jakarta Sans. Alternatifnya Safir dan Emas, serta Grafit dan Tembaga.
+- **Isi hero.** [Empat slide](bukti/tampilan/hero-empat-slide.jpg) dari banner yang sudah ada, jadi foto, judul, dan urutannya bisa diganti dari panel admin. Setiap slide menampilkan satu produk yang bisa langsung dimasukkan ke keranjang.
+- **Kebutuhan.** Foto banner sekarang 1600 × 600, terlalu pendek. Sumber aslinya di Wikimedia Commons lebih dari 3000 piksel, jadi bisa dipotong ulang. Foto motor dipotong supaya merek perusahaan lain tidak terlihat.
+- **Risiko.** Foto selebar layar lebih besar daripada foto hero sekarang. Kecepatan harus diukur sebelum dan sesudah dipasang, dengan potongan foto terpisah untuk ponsel.
+- **Kesalahan.** Contoh sempat tampil tanpa foto produk karena bentrok nama variabel di skrip gambar. Sudah diperbaiki. Berkas foto toko tidak berubah.
+- **Status.** Baru berupa gambar. Kode, database, dan foto toko belum diubah.
+
+### 30 Desember 2026 · Cadangan lama dihapus
+
+- **Permintaan.** Pengguna mengizinkan cadangan lama dihapus jika tidak lagi berhubungan dengan proyek.
+- **Diperiksa dulu.** Tidak ada kode yang memakai folder itu. Semua 89 foto yang dirujuk database ada di penyimpanan toko.
+- **Dihapus.** Empat berkas `.sql` lama dan `storage-public-sebelum-data-75`. Entri di bawah yang menyebutnya merujuk ke berkas yang sudah tidak ada.
+- **Tersisa.** `LARASHOP-cadangan/larashop-sebelum-migrasi-varian-20261230-124957.sql`, di samping folder proyek. Selanjutnya cukup simpan satu cadangan terbaru.
 
 ### 30 Desember 2026 · Varian dipasang di database asli dan di-commit
 

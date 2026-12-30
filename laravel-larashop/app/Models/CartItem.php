@@ -50,6 +50,14 @@ class CartItem extends Model
         return $this->variant->price ?? $this->product->price ?? 0;
     }
 
+    /**
+     * Berat kirim satu unit dalam gram.
+     */
+    public function unitWeight(): int
+    {
+        return $this->variant->weight ?? $this->product->weight ?? 0;
+    }
+
     public function available(): int
     {
         return $this->variant->stock ?? $this->product->stock ?? 0;

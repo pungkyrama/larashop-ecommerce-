@@ -20,7 +20,7 @@ class SendOrderInvoice implements ShouldQueue
 
     public function handle(): void
     {
-        $this->order->load(['user', 'items', 'courier']);
+        $this->order->load(['user', 'items']);
 
         Mail::to($this->order->user)->send(new OrderInvoiceMail($this->order));
     }

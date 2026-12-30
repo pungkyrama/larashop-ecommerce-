@@ -14,8 +14,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 #[Fillable([
-    'invoice_number', 'checkout_id', 'user_id', 'courier_id', 'coupon_id', 'recipient_name', 'phone',
-    'shipping_address', 'subtotal', 'discount', 'shipping_cost', 'total', 'status', 'notes', 'paid_at', 'payment_due_at',
+    'invoice_number', 'checkout_id', 'user_id', 'courier_id', 'courier_name', 'coupon_id', 'recipient_name', 'phone',
+    'shipping_address', 'subtotal', 'discount', 'shipping_cost', 'shipping_estimate', 'total', 'status', 'notes', 'paid_at', 'payment_due_at',
 ])]
 class Order extends Model
 {
@@ -115,6 +115,16 @@ class Order extends Model
     public static function generateInvoiceNumber(): string
     {
         return 'INV-'.now()->format('Ymd').'-'.Str::upper(Str::random(6));
+    }
+
+    /**
+     * Berat kirim dalam gram, atau null untuk pesanan lama yang berat barangnya belum disalin.
+     */
+    public function shippingWeight(): ?int
+    {
+        return $this->items->contains(fn (OrderItem $item) => $item->weight === null)
+            ? null
+            : $this->items->sum(fn (OrderItem $item) => $item->weight * $item->quantity);
     }
 
     public function isPending(): bool

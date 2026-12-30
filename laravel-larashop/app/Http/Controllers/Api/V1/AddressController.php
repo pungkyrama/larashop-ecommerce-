@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\ShippingZone;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AddressResource;
 use App\Models\Address;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class AddressController extends Controller
 {
@@ -70,12 +72,12 @@ class AddressController extends Controller
             'label' => ['required', 'string', 'max:50'],
             'recipient_name' => ['required', 'string', 'max:100'],
             'phone' => ['required', 'string', 'max:20'],
-            'province' => ['required', 'string', 'max:100'],
+            'province' => ['required', Rule::in(ShippingZone::provinces())],
             'city' => ['required', 'string', 'max:100'],
             'district' => ['required', 'string', 'max:100'],
             'postal_code' => ['required', 'string', 'max:10'],
             'full_address' => ['required', 'string', 'max:500'],
             'is_default' => ['boolean'],
-        ]);
+        ], ['province.in' => 'Pilih provinsi dari daftar.']);
     }
 }

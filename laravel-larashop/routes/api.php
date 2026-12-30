@@ -14,6 +14,7 @@ Route::prefix('v1')->group(function () {
     Route::get('brands', [V1\CatalogController::class, 'brands']);
     Route::get('tags', [V1\CatalogController::class, 'tags']);
     Route::get('couriers', [V1\CatalogController::class, 'couriers']);
+    Route::get('provinces', [V1\CatalogController::class, 'provinces']);
 
     Route::get('products', [V1\ProductController::class, 'index']);
     Route::get('products/{product:slug}', [V1\ProductController::class, 'show']);
@@ -41,6 +42,7 @@ Route::prefix('v1')->group(function () {
         Route::get('wishlist', [V1\WishlistController::class, 'index']);
         Route::post('wishlist/{product}', [V1\WishlistController::class, 'toggle']);
 
+        Route::get('shipping/quotes', [V1\CheckoutController::class, 'shippingQuotes']);
         Route::post('coupons/check', [V1\CheckoutController::class, 'checkCoupon'])->middleware('throttle:10,1,coupon');
         Route::post('checkout', [V1\CheckoutController::class, 'store'])->middleware('throttle:10,1,checkout');
 

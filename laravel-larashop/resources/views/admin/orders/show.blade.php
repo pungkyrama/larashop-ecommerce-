@@ -56,7 +56,7 @@
                         <dt class="text-slate-500">Diskon @if ($order->coupon) <x-badge color="brand">{{ $order->coupon->code }}</x-badge> @endif</dt>
                         <dd class="text-rose-600">-{{ rupiah($order->discount) }}</dd>
                     </div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Ongkir ({{ $order->courier?->name }} {{ $order->courier?->service }})</dt><dd>{{ rupiah($order->shipping_cost) }}</dd></div>
+                    <div class="flex justify-between"><dt class="text-slate-500">Ongkir{{ $order->courier_name ? " ({$order->courier_name})" : '' }}</dt><dd>{{ rupiah($order->shipping_cost) }}</dd></div>
                     <div class="flex justify-between border-t border-slate-100 pt-2 text-base font-semibold"><dt>Total</dt><dd>{{ rupiah($order->total) }}</dd></div>
                 </dl>
             </div>
@@ -153,6 +153,12 @@
                 <div class="border-t border-slate-100 pt-4">
                     <p class="font-medium">{{ $order->recipient_name }} · {{ $order->phone }}</p>
                     <p class="mt-1 text-slate-500">{{ $order->shipping_address }}</p>
+                    @if ($order->courier_name)
+                        <p class="mt-2">{{ $order->courier_name }}@if ($order->shipping_estimate), estimasi {{ $order->shipping_estimate }}@endif</p>
+                    @endif
+                    @if ($grams = $order->shippingWeight())
+                        <p class="text-slate-500">Berat {{ number_format($grams, 0, ',', '.') }} gram, dihitung {{ App\Services\ShippingService::kilograms($grams) }} kg</p>
+                    @endif
                     @if ($order->notes)
                         <p class="mt-3 rounded-lg bg-amber-50 p-3 text-amber-800">Catatan: {{ $order->notes }}</p>
                     @endif

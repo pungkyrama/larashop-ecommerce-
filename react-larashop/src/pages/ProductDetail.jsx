@@ -114,7 +114,7 @@ function ProductView({ slug, product, related, canReview: initialCanReview }) {
                 {addButton}
                 {!soldOut && <button type="button" onClick={buyNow} className="btn btn-secondary min-h-12 flex-1">Beli langsung</button>}
               </div>
-              <p className="text-sm text-ink/70">Ongkir mengikuti kurir yang dipilih saat checkout.</p>
+              <p className="text-sm text-ink/70">Ongkir dihitung dari berat dan alamat tujuan saat checkout.</p>
             </div>
 
             <div>
