@@ -4,6 +4,9 @@ return [
 
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:5183'),
 
+    // Hasil "npm run build" toko. Laravel menambahkan judul, deskripsi, dan data produk ke berkas ini.
+    'storefront_index' => env('STOREFRONT_INDEX', base_path('../react-larashop/dist/index.html')),
+
     'payment_deadline_minutes' => (int) env('ORDER_PAYMENT_DEADLINE_MINUTES', 1440),
 
     'low_stock_threshold' => 5,

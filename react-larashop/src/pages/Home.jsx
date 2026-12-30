@@ -7,9 +7,11 @@ import WishlistButton from '../components/WishlistButton'
 import { formatNumber, formatRupiah } from '../lib/format'
 import { useAddToCart } from '../lib/useAddToCart'
 import { useApi } from '../lib/useApi'
+import { usePageTitle } from '../lib/usePageTitle'
 
 // Setiap bagian mengambil datanya sendiri, jadi satu bagian yang lambat / gagal tidak menahan yang lain
 export default function Home() {
+  usePageTitle('Belanja Online')
   const featured = useApi('/products', { featured: 1, per_page: 12 })
   const available = featured.data?.data.filter((product) => product.stock > 0) ?? []
   const [hero, ...picks] = available

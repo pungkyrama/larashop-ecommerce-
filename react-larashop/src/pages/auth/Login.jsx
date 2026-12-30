@@ -5,9 +5,11 @@ import Input from '../../components/Input'
 import Notice from '../../components/Notice'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
+import { usePageTitle } from '../../lib/usePageTitle'
 import { useSubmit } from '../../lib/useSubmit'
 
 export default function Login() {
+  usePageTitle('Masuk')
   const { login, sessionExpired } = useAuth()
   const toast = useToast()
   const { state } = useLocation() // halaman asal, ikut dibawa ke halaman daftar

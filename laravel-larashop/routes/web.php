@@ -6,9 +6,19 @@ use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Http\Controllers\StorefrontController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
+
+// Halaman toko. Server web meneruskan alamat toko ke sini, misalnya /products/abc menjadi /toko/products/abc.
+// Tanpa sesi dan cookie, karena isinya sama untuk semua pengunjung.
+Route::prefix('toko')->name('storefront.')->withoutMiddleware('web')->group(function () {
+    Route::get('sitemap.xml', [StorefrontController::class, 'sitemap'])->name('sitemap');
+    Route::get('robots.txt', [StorefrontController::class, 'robots'])->name('robots');
+    Route::get('share/{slug}.jpg', [StorefrontController::class, 'share'])->middleware('throttle:60,1,share')->name('share');
+    Route::get('{path?}', [StorefrontController::class, 'page'])->where('path', '.*')->name('page');
+});
 
 Route::middleware('guest')->group(function () {
     Route::get('register', [RegisterController::class, 'create'])->name('register');

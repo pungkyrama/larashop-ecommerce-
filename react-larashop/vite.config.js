@@ -7,8 +7,12 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
 
   // Browser cukup mengenal satu alamat. Vite meneruskan /api ke Laravel, jadi tidak ada request CORS tambahan.
+  const laravel = { target: env.LARASHOP_API_TARGET || 'http://127.0.0.1:8100', changeOrigin: true }
+  const storefront = { ...laravel, rewrite: (path) => `/toko${path}` }
   const proxy = {
-    '/api': { target: env.LARASHOP_API_TARGET || 'http://127.0.0.1:8100', changeOrigin: true },
+    '/api': laravel,
+    '/sitemap.xml': storefront,
+    '/robots.txt': storefront,
   }
 
   return {
@@ -18,6 +22,7 @@ export default defineConfig(({ mode }) => {
       strictPort: true,
       proxy,
     },
-    preview: { proxy },
+    // Seperti di server sungguhan: alamat halaman (tanpa titik) dijawab Laravel, aset langsung dari dist.
+    preview: { proxy: { ...proxy, '^/[^.?]*(\\?|$)': storefront } },
   }
 })

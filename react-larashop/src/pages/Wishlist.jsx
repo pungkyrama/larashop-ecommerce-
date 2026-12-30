@@ -5,8 +5,10 @@ import ErrorState from '../components/ErrorState'
 import ProductCard from '../components/ProductCard'
 import { ProductGridSkeleton } from '../components/Skeleton'
 import { useApi } from '../lib/useApi'
+import { usePageTitle } from '../lib/usePageTitle'
 
 export default function Wishlist() {
+  usePageTitle('Favorit saya')
   const { data, error, retry, setData } = useApi('/wishlist')
 
   const remove = (id) => setData((current) => ({ ...current, data: current.data.filter((item) => item.id !== id) }))

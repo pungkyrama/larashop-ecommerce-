@@ -1,6 +1,9 @@
 import { Link } from 'react-router'
+import { usePageTitle } from '../lib/usePageTitle'
 
 export default function NotFound() {
+  usePageTitle('Halaman tidak ditemukan')
+
   return (
     <div className="container-page grid min-h-[60vh] place-items-center text-center">
       <div>

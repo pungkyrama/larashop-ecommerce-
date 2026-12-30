@@ -18,6 +18,7 @@ export default function Layout() {
   const [panel, setPanel] = useState(null) // panel navbar yang terbuka: 'menu', 'search', 'account'
   const triggerRef = useRef(null)
   const restoreFocus = useRef(false)
+  const firstLocation = useRef(location)
 
   const openPanel = useCallback((name, trigger) => {
     triggerRef.current = trigger
@@ -34,6 +35,11 @@ export default function Layout() {
   // Pindah halaman menutup panel tanpa mengembalikan fokus ke tombolnya
   useEffect(() => {
     setPanel(null)
+  }, [location])
+
+  // Alamat resmi dari server hanya benar untuk halaman pertama. Jika dibiarkan, tombol Bagikan di ponsel mengirim alamat yang salah.
+  useEffect(() => {
+    if (location !== firstLocation.current) document.querySelector('link[rel="canonical"]')?.remove()
   }, [location])
 
   useEffect(() => {

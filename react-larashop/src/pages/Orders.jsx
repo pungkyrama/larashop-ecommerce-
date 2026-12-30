@@ -7,6 +7,7 @@ import { PageLoader } from '../components/Spinner'
 import StatusBadge from '../components/StatusBadge'
 import { formatDate, formatRupiah } from '../lib/format'
 import { useApi } from '../lib/useApi'
+import { usePageTitle } from '../lib/usePageTitle'
 
 const tabs = [
   { value: '', label: 'Semua' },
@@ -19,6 +20,7 @@ const tabs = [
 ]
 
 export default function Orders() {
+  usePageTitle('Pesanan Saya')
   const [searchParams, setSearchParams] = useSearchParams()
   const status = searchParams.get('status') ?? ''
   const { data, error, retry } = useApi('/orders', Object.fromEntries(searchParams))

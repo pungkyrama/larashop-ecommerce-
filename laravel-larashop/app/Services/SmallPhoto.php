@@ -44,28 +44,62 @@ class SmallPhoto
         $width = self::WIDTHS[Str::before($path, '/')] ?? null;
         $contents = $width ? Storage::disk('public')->get($path) : null;
         $size = $contents ? @getimagesizefromstring($contents) : false;
-
-        if (! $size || $size[0] <= $width || $size[0] * $size[1] > self::MAX_PIXELS) {
-            return false;
-        }
-
-        $image = @imagecreatefromstring($contents);
+        $image = $size && $size[0] > $width ? self::open($contents, $size) : null;
 
         if (! $image) {
             return false;
         }
 
-        $small = self::resize($size[2] === IMAGETYPE_JPEG ? self::upright($image, $contents) : $image, $width);
-
         ob_start();
-        imagewebp($small, null, 78);
+        imagewebp(self::resize($image, $width), null, 78);
 
         return Storage::disk('public')->put(self::path($path), ob_get_clean());
+    }
+
+    /**
+     * Versi JPEG untuk pratinjau tautan, karena tidak semua aplikasi pesan bisa membaca WebP.
+     * Return null jika foto tidak ada atau tidak bisa dibaca.
+     */
+    public static function jpeg(string $path): ?string
+    {
+        $contents = Storage::disk('public')->get($path);
+        $size = $contents ? @getimagesizefromstring($contents) : false;
+        $image = $size ? self::open($contents, $size) : null;
+
+        if (! $image) {
+            return null;
+        }
+
+        $photo = self::resize($image, min(imagesx($image), 1200));
+        $canvas = imagecreatetruecolor(imagesx($photo), imagesy($photo));
+
+        // JPEG tidak mengenal transparan, jadi latarnya putih
+        imagefill($canvas, 0, 0, imagecolorallocate($canvas, 255, 255, 255));
+        imagecopy($canvas, $photo, 0, 0, 0, 0, imagesx($photo), imagesy($photo));
+
+        ob_start();
+        imagejpeg($canvas, null, 80);
+
+        return ob_get_clean();
     }
 
     public static function delete(string $path): void
     {
         Storage::disk('public')->delete(self::path($path));
+    }
+
+    /**
+     * @param  array<int|string, mixed>  $size  hasil getimagesizefromstring
+     */
+    private static function open(string $contents, array $size): ?GdImage
+    {
+        $image = $size[0] * $size[1] > self::MAX_PIXELS ? false : @imagecreatefromstring($contents);
+
+        if (! $image) {
+            return null;
+        }
+
+        return $size[2] === IMAGETYPE_JPEG ? self::upright($image, $contents) : $image;
     }
 
     private static function resize(GdImage $image, int $width): GdImage

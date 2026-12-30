@@ -7,9 +7,11 @@ import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import api from '../../lib/api'
 import { errorMessage, validationErrors } from '../../lib/format'
+import { usePageTitle } from '../../lib/usePageTitle'
 import { useSubmit } from '../../lib/useSubmit'
 
 export default function Profile() {
+  usePageTitle('Profil Saya')
   const { user, setUser } = useAuth()
   const toast = useToast()
 

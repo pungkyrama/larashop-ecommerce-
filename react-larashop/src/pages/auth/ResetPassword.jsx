@@ -5,9 +5,11 @@ import Input from '../../components/Input'
 import Notice from '../../components/Notice'
 import { useToast } from '../../context/ToastContext'
 import api from '../../lib/api'
+import { usePageTitle } from '../../lib/usePageTitle'
 import { useSubmit } from '../../lib/useSubmit'
 
 export default function ResetPassword() {
+  usePageTitle('Reset Password')
   // Link dari email: /reset-password?token=xxx&email=yyy
   const [searchParams] = useSearchParams()
   const token = searchParams.get('token') ?? ''

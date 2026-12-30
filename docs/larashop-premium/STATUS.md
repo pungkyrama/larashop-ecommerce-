@@ -2,7 +2,7 @@
 
 [Panduan](README.md) · [Rencana eksekusi](08-rencana-eksekusi.md) · [Data dummy](09-data-dummy.md)
 
-**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Langkah 3 selesai: database asli berisi 75 produk baru dan data contohnya, dan kodenya di-commit ke branch yang sama. Langkah 4 selesai, teruji di salinan database, dan di-commit ke branch yang sama. Langkah 5 selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Bagian pertama langkah 7, foto kecil kategori dan koleksi, selesai, teruji, dan di-commit ke branch yang sama. Percepatan pemuatan toko selesai, teruji, dan di-commit ke branch yang sama.
+**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Langkah 3 selesai: database asli berisi 75 produk baru dan data contohnya, dan kodenya di-commit ke branch yang sama. Langkah 4 selesai, teruji di salinan database, dan di-commit ke branch yang sama. Langkah 5 selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Bagian pertama langkah 7, foto kecil kategori dan koleksi, selesai, teruji, dan di-commit ke branch yang sama. Percepatan pemuatan toko selesai, teruji, dan di-commit ke branch yang sama. SEO (judul, deskripsi, peta situs, pratinjau tautan) selesai, teruji, dan di-commit ke branch yang sama.
 
 ## Aturan pencatatan
 
@@ -25,7 +25,7 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | 4 | Logo, navbar, beranda, katalog, detail | **Selesai dan teruji di salinan database**, 30 Desember 2026. Branch lokal `tahap-1-kecepatan`. Sasaran LCP ponsel 2,5 detik belum tercapai. |
 | 5 | Keranjang tamu, autentikasi, admin inti | **Selesai dan teruji**, 30 Desember 2026. Database asli sudah dimigrasi. Branch lokal `tahap-1-kecepatan`. |
 | 6 | Varian, pembayaran otomatis, ongkir, retur | Belum mulai |
-| 7 | SEO dan persiapan online | **Sebagian.** Foto kecil kategori dan koleksi serta percepatan pemuatan toko selesai. Branch lokal `tahap-1-kecepatan`. |
+| 7 | SEO dan persiapan online | **Sebagian.** Foto kecil kategori dan koleksi percepatan pemuatan toko, dan SEO selesai. Branch lokal `tahap-1-kecepatan`. |
 | 8 | CMS sederhana dan fitur tambahan | Belum mulai |
 
 ## Keputusan
@@ -46,8 +46,36 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | K-12 | Setiap pekerjaan dicatat | **Disetujui pengguna** | Berlaku sekarang |
 | K-13 | Tenggat baru setelah bukti transfer ditolak | **Menunggu konfirmasi.** Sementara sama dengan tenggat awal, 24 jam sejak ditolak | Pertahankan |
 | K-14 | Sumber foto tambahan (Pexels) | **Tidak diperlukan lagi**, karena 75 foto produk sudah lengkap dari Wikimedia Commons | — |
+| K-15 | Tampilan toko dirombak | **Diminta pengguna** pada 30 Desember 2026, karena tampilan sekarang dinilai kurang menarik. Gayanya belum dipilih | Lihat [Ceria](bukti/tampilan/gaya-1-ceria.jpg), [Tegas](bukti/tampilan/gaya-2-tegas.jpg), dan [Segar](bukti/tampilan/gaya-3-segar.jpg). Usulan: Ceria |
 
 ## Catatan kerja
+
+### 30 Desember 2026 · Contoh tampilan baru
+
+- **Permintaan.** Pengguna menilai tampilan toko kurang bagus dan kurang menarik, dan bertanya apakah perombakannya bisa bersamaan dengan langkah 8.
+- **Hasil.** Tiga contoh gambar beranda untuk desktop dan ponsel, memakai foto, nama, dan harga produk asli. Kode toko belum diubah. Bentuk navbar dan logo A dipertahankan.
+- **Pembagian kerja.** Bisa bersamaan dengan langkah 8, kecuali beranda dan footer yang harus dipegang satu sesi. Kartu produk, detail, keranjang, dan checkout menunggu varian selesai, karena berkasnya sama.
+- **Batasan.** Barang hanya bisa menyatu dengan bidang warna jika fotonya berlatar putih. Foto lain tampil dalam bingkai. Font contoh (Bricolage Grotesque, Archivo, Plus Jakarta Sans) berlisensi terbuka dan belum dipasang di toko.
+- **Berikutnya.** Pengguna memilih satu gaya.
+
+### 30 Desember 2026 · SEO dan pratinjau tautan (bagian langkah 7)
+
+- **Permintaan.** Pengguna menyetujui judul, deskripsi, peta situs, dan pratinjau tautan, tanpa commit dulu.
+- **Cara kerja.** Laravel membaca hasil build toko (`react-larashop/dist/index.html`) dan menambahkan judul, deskripsi, alamat resmi, gambar berbagi, dan data terstruktur Product. Rutenya `/toko/...`, tanpa sesi dan cookie. Aturannya ada di `PageMeta.php`.
+- **Yang masuk hasil pencarian.** Beranda, katalog, satu kategori, satu merek, dan produk aktif. Hasil pencarian, gabungan filter, keranjang, akun, dan halaman masuk diberi `noindex`.
+- **Alamat salah.** Produk atau halaman yang tidak ada kini dijawab 404. Sebelumnya selalu 200.
+- **Gambar berbagi.** Foto produk dikirim sebagai JPEG, karena tidak semua aplikasi pesan bisa membaca WebP. Dari 55 produk yang diperiksa, yang terbesar 141 kB. Halaman lain memakai `public/share.png`.
+- **Judul di browser.** Setiap halaman punya judul sendiri lewat `usePageTitle`. Detail produk, keranjang, checkout, dan detail pesanan dipasang oleh sesi varian, karena berkasnya sedang mereka ubah.
+- **Halaman merek.** Judul di katalog kini menyebut nama merek. Sebelumnya tetap "Semua produk".
+- **Tes Laravel.** 232 lulus, termasuk tes baru untuk SEO. Tes varian milik sesi lain yang sedang dikerjakan ikut terhitung.
+- **Browser, salinan database.** 181 pemeriksaan lulus. Semua 100 alamat di peta situs terbuka, dan judul dari server sama dengan judul setelah JavaScript berjalan.
+- **Uji yang sempat gagal.** Empat, semuanya salah tes. Tiga menganggap alamat resmi tanpa filter sebagai kosong, dan satu masih mengharapkan 200 untuk alamat salah.
+- **Waktu server.** HTML toko dijawab dalam 72–81 ms, dibanding 57 ms untuk `/up`, pada server uji tanpa OPcache. Berkas statis lebih cepat, jadi ukur lagi di hosting.
+- **Untuk server sungguhan.** Berkas yang ada di `dist` dikirim langsung. Alamat lain diteruskan ke Laravel dengan awalan `/toko`, kecuali `/api`, `/admin`, dan `/storage`. `npm run preview` sudah meniru susunan ini. Server dev di port 5183 belum menyisipkan data ke HTML awal.
+- **Belum diuji.** Pratinjau sungguhan di WhatsApp dan pemeriksaan di Google, karena toko belum online.
+- **Produk bervarian.** Data terstrukturnya menampilkan rentang harga (`AggregateOffer`). Ditambahkan setelah model varian tersedia, dan 44 tes SEO dan foto lulus. Bagian ini belum ikut di-commit dan harus masuk bersama varian.
+- **Commit.** Pengguna mengizinkan commit lokal tanpa push. Isi commit diuji di folder terpisah tanpa kode varian.
+- **Berikutnya.** Sebelum online, putuskan apakah toko portofolio dengan produk contoh ini boleh masuk Google.
 
 ### 30 Desember 2026 · Percepatan pemuatan toko (bagian langkah 7)
 

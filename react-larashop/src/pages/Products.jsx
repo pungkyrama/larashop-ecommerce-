@@ -8,6 +8,7 @@ import ProductCard from '../components/ProductCard'
 import { ProductGridSkeleton } from '../components/Skeleton'
 import { formatRupiah } from '../lib/format'
 import { useApi } from '../lib/useApi'
+import { usePageTitle } from '../lib/usePageTitle'
 
 const gridClass = 'md:grid-cols-3 xl:grid-cols-4'
 const noFilters = { search: '', category: '', brand: '', tag: '', featured: '', min_price: '', max_price: '' }
@@ -40,7 +41,16 @@ export default function Products() {
     (filters.min_price || filters.max_price) && { label: priceLabel(filters), clear: { min_price: '', max_price: '' } },
   ].filter(Boolean)
 
-  const title = filters.search ? `Hasil pencarian "${filters.search}"` : filters.category ? nameOf(categories, filters.category) : filters.featured ? 'Produk unggulan' : 'Semua produk'
+  // Urutan dan tulisannya sama dengan PageMeta.php di Laravel
+  const title = filters.search ? `Hasil pencarian "${filters.search}"`
+    : filters.category ? nameOf(categories, filters.category)
+    : filters.brand ? nameOf(brands, filters.brand)
+    : filters.featured ? 'Produk unggulan'
+    : 'Semua produk'
+  const page = Number(searchParams.get('page')) || 1
+  const namesLoading = (filters.category && categories.loading) || (filters.brand && brands.loading)
+  usePageTitle(namesLoading ? undefined : page > 1 ? `${title}, halaman ${page}` : title)
+
   const fieldProps = { categories, brands }
 
   return (

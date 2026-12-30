@@ -8,8 +8,10 @@ import { useToast } from '../../context/ToastContext'
 import api from '../../lib/api'
 import { errorMessage } from '../../lib/format'
 import { useApi } from '../../lib/useApi'
+import { usePageTitle } from '../../lib/usePageTitle'
 
 export default function Addresses() {
+  usePageTitle('Alamat Saya')
   const toast = useToast()
   const { data, error, retry: loadAddresses } = useApi('/addresses')
   const [editing, setEditing] = useState(null) // null = tutup, 'new' = tambah, objek = edit

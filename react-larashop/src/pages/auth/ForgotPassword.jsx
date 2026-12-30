@@ -4,9 +4,11 @@ import AuthCard from '../../components/AuthCard'
 import Input from '../../components/Input'
 import Notice from '../../components/Notice'
 import api from '../../lib/api'
+import { usePageTitle } from '../../lib/usePageTitle'
 import { useSubmit } from '../../lib/useSubmit'
 
 export default function ForgotPassword() {
+  usePageTitle('Lupa Password')
   const { state } = useLocation()
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState('')
