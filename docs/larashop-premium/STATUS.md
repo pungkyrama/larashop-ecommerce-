@@ -53,6 +53,13 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 
 ## Catatan kerja
 
+### 30 Desember 2026 · Tes tidak lagi menyentuh penyimpanan toko
+
+- **Masalah.** Setelah langkah 8 dipasang, tes penuh di folder asli menghapus satu foto ulasan contoh (`contoh-ulasan-4.webp`). `ReviewTest` mengisi data contoh tanpa penyimpanan tiruan, lalu menghapus ulasan. Foto produk, kategori, dan banner diperiksa dan tidak ada yang hilang.
+- **Perbaikan.** `tests/TestCase.php` memakai penyimpanan tiruan untuk semua tes. Foto yang hilang dibuat ulang dengan cara yang sama seperti seeder.
+- **Lulus.** Tes penuh di folder asli: 497 dari 497. Daftar 117 berkas di `storage/app/public` dan `storage/app/private` sama persis sebelum dan sesudah tes. Kedelapan foto contoh ada.
+- **Commit.** Lokal di `tahap-1-kecepatan` atas izin pengguna, tanpa push.
+
 ### 30 Desember 2026 · Langkah 8 dipasang di toko asli
 
 - **Izin.** Pengguna menyetujui cadangan baru, penghapusan cadangan lama, lima migrasi, foto ulasan contoh, pemasangan kode, dan commit lokal tanpa push.
