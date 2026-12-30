@@ -2,6 +2,8 @@
 
 [Rencana eksekusi](08-rencana-eksekusi.md) · [Status](STATUS.md) · [Data 109 produk](data/produk-109.csv)
 
+**Berubah pada 30 Desember 2026: jumlahnya 75 produk, bukan 109.** Pengguna meminta dikurangi. Daftar yang dipakai ada di `laravel-larashop/database/seeders/data/produk.csv`. [produk-109.csv](data/produk-109.csv) disimpan sebagai cadangan ide produk. Per kategori: Elektronik 11, Fashion Pria 10, Fashion Wanita 9, Rumah Tangga 13, Olahraga 8, Buku 8, Spare Part Motor 8, Spare Part Mobil 8. Penjualan contoh juga dikurangi menjadi 150 pesanan dan 25 pelanggan. Bagian lain dokumen ini adalah rancangan awal.
+
 **Tujuan.** Hapus seluruh data dummy lama, lalu isi 109 produk baru yang punya keterangan, harga, berat, foto yang cocok, dan riwayat penjualan.
 
 "109 data" ditafsirkan sebagai 109 **produk yang dijual**. Pelanggan, pesanan, dan ulasan dibuat tambahan supaya laporan penjualan terisi.

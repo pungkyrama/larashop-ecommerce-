@@ -102,7 +102,7 @@ Untuk setiap kasus, catat ID, revisi, prasyarat, tindakan, hasil aktual, lulus/g
 | SEC-04 | Kirim `per_page=-1`, `per_page=0`, dan `search[]=a`. | Tidak ada galat 500. |
 | TX-04 | Tolak pembayaran pada pesanan lunas. | Ditolak dan data tidak berubah. |
 | TX-05 | Hapus pelanggan yang punya pesanan. | Ditolak. Pesanan dan pendapatan tidak berubah. |
-| DATA-01 s.d. 06 | Ikuti [09 · Data dummy](09-data-dummy.md). | 109 produk dengan foto dan penjualan yang sesuai. |
+| DATA-01 s.d. 06 | Ikuti [09 · Data dummy](09-data-dummy.md). | 75 produk dengan foto dan penjualan yang sesuai. |
 | SEO-01 | Ambil HTML detail produk tanpa menjalankan JavaScript. | Judul, deskripsi, dan data produk tersedia. |
 | OPS-01 | Pulihkan cadangan ke database kosong. | Jumlah baris dan total pesanan sama. |
 

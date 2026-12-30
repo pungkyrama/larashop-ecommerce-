@@ -2,7 +2,7 @@
 
 [Panduan](README.md) · [Rencana eksekusi](08-rencana-eksekusi.md) · [Data dummy](09-data-dummy.md)
 
-**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Tiga konsep logo menunggu pilihan pengguna. Foto produk sedang dikumpulkan.
+**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Logo A dipilih, belum dipasang. Langkah 3 selesai: database asli berisi 75 produk baru dan data contohnya, dan kodenya di-commit ke branch yang sama.
 
 ## Aturan pencatatan
 
@@ -21,8 +21,8 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | — | Audit, pengukuran awal, dan revisi rancangan | Selesai |
 | 1 | Kecepatan | **Selesai**, 30 Desember 2026. Branch lokal `tahap-1-kecepatan`. |
 | 2 | Bug transaksi dan keamanan | **Selesai**, 30 Desember 2026. Database asli sudah dimigrasi. Branch lokal `tahap-1-kecepatan`. |
-| 3 | Data dummy 109 produk | Data produk siap di CSV. Foto: 18 dari 121 siap. Kode belum dibuat. |
-| 4 | Logo, navbar, beranda, katalog, detail | Tiga konsep logo siap dipilih (K-06). Sisanya belum mulai. |
+| 3 | Data dummy 75 produk | **Selesai**, 30 Desember 2026. Database asli sudah diisi. Branch lokal `tahap-1-kecepatan`. |
+| 4 | Logo, navbar, beranda, katalog, detail | Logo A dipilih (K-06), belum dipasang. Sisanya belum mulai. |
 | 5 | Keranjang tamu, autentikasi, admin inti | Belum mulai |
 | 6 | Varian, pembayaran otomatis, ongkir, retur | Belum mulai |
 | 7 | SEO dan persiapan online | Belum mulai |
@@ -36,18 +36,46 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | K-02 | Mengaktifkan OPcache di `php.ini` Laragon. Berlaku untuk semua proyek PHP. | **Disetujui pengguna.** Sudah aktif sejak 29 Desember 22:22, bukan oleh agen ini. | Nilai bawaan dipertahankan karena sudah cukup |
 | K-03 | Port khusus LaraShop, supaya tidak bentrok dengan TIKETING SISTEM | **Disetujui pengguna, sudah diterapkan** | API 8100, toko 5183, aset admin 5184 |
 | K-04 | Sumber dan izin mengunduh 121 foto | **Disetujui pengguna**, 30 Desember 2026 | Unsplash, Pexels, atau Wikimedia Commons |
-| K-05 | Tiga akun login contoh dipertahankan saat data lama dihapus | Diusulkan | Pertahankan sampai toko online |
-| K-06 | Pilihan logo | **Menunggu pilihan pengguna.** Lihat [perbandingan](bukti/logo/perbandingan.png) | A. Alternatif B mirip logo Shopify (tas dengan huruf S) |
+| K-05 | Tiga akun login contoh dipertahankan saat data lama dihapus | Diterapkan di `demo:refresh` | Pertahankan sampai toko online |
+| K-06 | Pilihan logo | **A, disetujui pengguna** pada 30 Desember 2026. Dipasang di langkah 4 | Lihat [perbandingan](bukti/logo/perbandingan.png) |
 | K-07 | Penyedia pembayaran | Menunggu, langkah 6 | Bandingkan Midtrans dan Xendit dalam mode uji |
 | K-08 | Penyedia ongkir | Menunggu, langkah 6 | Bandingkan Biteship dan RajaOngkir |
 | K-09 | Aturan retur dan pengembalian dana | Menunggu, langkah 6 | Ditentukan pemilik toko |
 | K-10 | Tujuan akhir: portofolio atau toko sungguhan | Menunggu, langkah 7 | Menentukan kedalaman langkah 7 |
-| K-11 | Seluruh data dummy lama dihapus dan diganti sekitar 109 data baru | **Disetujui pengguna** | Langkah 3 |
+| K-11 | Seluruh data dummy lama dihapus dan diganti data baru | **Disetujui pengguna.** Jumlahnya diubah dari 109 menjadi 75 produk pada 30 Desember 2026 | Langkah 3 |
 | K-12 | Setiap pekerjaan dicatat | **Disetujui pengguna** | Berlaku sekarang |
 | K-13 | Tenggat baru setelah bukti transfer ditolak | **Menunggu konfirmasi.** Sementara sama dengan tenggat awal, 24 jam sejak ditolak | Pertahankan |
-| K-14 | Sumber foto yang tidak ditemukan di Wikimedia Commons | **Menunggu.** Tanpa sumber lain, produk yang tidak punya foto cocok harus diganti di CSV | Kunci API Pexels gratis milik pengguna, disimpan di luar repositori |
+| K-14 | Sumber foto tambahan (Pexels) | **Tidak diperlukan lagi**, karena 75 foto produk sudah lengkap dari Wikimedia Commons | — |
 
 ## Catatan kerja
+
+### 30 Desember 2026 · Database asli diisi 75 produk
+
+- **Izin.** Pengguna menyetujui penghapusan data lama di database `larashop` beserta foto produk dan kategori lama. Daftar yang dihapus ditunjukkan lebih dulu.
+- **Cadangan.** Dibuat ulang tepat sebelum penghapusan: `LARASHOP-cadangan/larashop-sebelum-data-75-20261230-100127.sql`. Dipulihkan ke database sementara, 32 tabel, tidak ada perbedaan. Salinan foto lama juga sama.
+- **Dihapus.** 52 produk, 41 pesanan, 31 ulasan, 21 akun, data katalog dan kupon lama, serta 60 foto. Termasuk data yang dibuat setelah pengisian awal: satu kategori dan satu merek tanpa produk, satu akun tanpa pesanan, dan satu pesanan batal.
+- **Hasil.** 75 produk, 150 pesanan, 97 ulasan, 28 pengguna. Hitungan subtotal, total, pembayaran, dan urutan waktu tidak ada yang salah. Password dan avatar tiga akun login tidak berubah.
+- **Diperiksa lewat server yang berjalan (port 8000).** API menampilkan 75 produk di 7 halaman, dan 87 gambar terbuka.
+- **Belum diuji.** Tampilan toko dengan database asli di browser, serta login admin dan staff, karena password-nya milik pengguna. Password akun customer diterima.
+- **Kendala.** Server masih di port 8000, sedangkan alamat gambar memakai 8100. Gambar baru tampil di browser setelah `php artisan serve` dinyalakan ulang.
+- **Commit.** Pengguna mengizinkan commit lokal tanpa push. Sebelum commit, 115 tes lulus dalam 23 detik dengan tiga proses, dan Pint lulus.
+- **Berikutnya.** Langkah 4, mulai dari pemasangan logo A.
+
+### 30 Desember 2026 · Langkah 3, data 75 produk
+
+- **Permintaan.** Pengguna mengurangi jumlah produk dari 109 menjadi sekitar 70, lalu menyetujui 75. Sesi ini yang mengerjakan.
+- **Foto.** 87 foto dari Wikimedia Commons: 75 produk, 8 kategori, dan 4 banner. Semua sudah dilihat, tidak ada yang ganda, dan ukurannya sesuai batas. Sumbernya di [sumber-foto.csv](data/sumber-foto.csv), dengan kolom baru `perubahan`.
+- **Label merek dihapus dari foto** kaos, jaket, blender, rice cooker, dan set pisau. Lisensinya mengizinkan perubahan asalkan disebutkan.
+- **Produk disesuaikan dengan fotonya.** Rak sepatu 2 tingkat, headphone berkabel, rok plisket mini, hijab bermotif, sandal tali anyam, resistance tube, tali skipping manik, cangkir satuan, lampu kabut tanpa LED, dan teko klasik.
+- **Dibuat.** `database/seeders/data/produk.csv`, `database/seeders/assets/`, perintah `demo:refresh`, `public/images/tanpa-gambar.svg`, dan `tests/Feature/DemoDataTest.php`.
+- **Diubah.** Seeder katalog, banner, kupon, pengguna, dan pesanan. Gambar cadangan di `Product`, `Category`, dan `Brand` sekarang berkas lokal. `ProductTest` mengikuti daftar baru.
+- **Isi contoh.** 150 pesanan dalam 90 hari (95 selesai, 12 dikirim, 12 diproses, 9 dibayar, 10 menunggu, 12 dibatalkan), 97 ulasan, dan 28 pengguna termasuk 3 akun login.
+- **Diperiksa di salinan database.** DATA-01 sampai DATA-04 dan DATA-06 lulus. DATA-05 lulus sebagian: jumlahnya sama setelah dua kali jalan dan admin bisa masuk, tetapi login staff dan customer belum dicoba. Hitungan subtotal, total, dan pembayaran tidak ada yang berbeda. Perintah dijalankan dua kali dengan hasil sama. Semua 115 tes lulus dalam 36 detik dengan tiga proses. 18 pemeriksaan browser lulus. Gambar: [katalog](bukti/langkah-3/katalog-75-produk.jpg), [beranda, detail, dan dashboard](bukti/langkah-3/beranda-detail-dashboard.jpg).
+- **Gagal di tengah jalan.** Satu tes gagal karena beberapa proses tes berbagi folder penyimpanan tiruan. Setelah foldernya dipisah dengan `TEST_TOKEN`, tesnya lulus.
+- **Cadangan database asli.** `LARASHOP-cadangan/larashop-sebelum-data-75-*.sql` sudah terbukti bisa dipulihkan. Foto lama ada di `LARASHOP-cadangan/storage-public-sebelum-data-75`.
+- **Belum.** Database asli belum diisi. Kecepatan katalog belum diukur ulang. Kemiripan merek fiktif dengan merek terdaftar belum diperiksa. Toko masih memuat font dari Google.
+- **Sebelum online.** Buat halaman kredit foto, karena sebagian besar foto berlisensi CC BY atau CC BY-SA.
+- **Cara menjalankan.** `php artisan demo:refresh`. Perintah ini menghapus semua data toko kecuali tiga akun login, dan menolak berjalan di production. Pemulihan: impor cadangan dan kembalikan folder foto.
 
 ### 30 Desember 2026 · Migrasi database asli dan commit langkah 2
 
@@ -58,11 +86,11 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 - **Perlu dilakukan pengguna.** Nyalakan ulang `php artisan serve` supaya memakai port 8100, karena server yang sekarang masih di 8000. Nyalakan juga `php artisan queue:work`, karena pembatalan otomatis dan email bergantung padanya.
 - **Cara membatalkan.** `php artisan migrate:rollback --step=2`, atau pulihkan cadangan di atas.
 
-### 30 Desember 2026 · Foto produk (langkah 3 bagian A), masih berjalan
+### 30 Desember 2026 · Foto produk (langkah 3 bagian A), catatan sementara
 
-- **Siap: 18 dari 121.** Semuanya foto produk, 800 × 800, di bawah 80 KB, sudah dilihat satu per satu. Berkas di `laravel-larashop/database/seeders/assets/products/`, sumbernya di [sumber-foto.csv](data/sumber-foto.csv).
+- **Siap: 41 dari 121.** Ukuran dan batas berkasnya sesuai rencana, sudah dilihat satu per satu. Berkas di `laravel-larashop/database/seeders/assets/products/`, sumbernya di [sumber-foto.csv](data/sumber-foto.csv).
 - **Sumber.** Wikimedia Commons. Pexels dan Unsplash butuh kunci API, dan StockSnap menolak unduhan otomatis.
-- **Ditolak setelah dilihat.** Speaker (merek LETO), jaket bomber (tulisan POLO), kaos (label ROLY), soundbar (logo Samsung), dan kabel USB-C (bukan kabel anyam). Aki dan oli di Commons hampir semuanya bermerek.
+- **Ditolak setelah dilihat.** Foto yang memperlihatkan merek, misalnya LETO, POLO, ROLY, Samsung, Interstate, Mobil 1, Michelin, dan Brionvega. Label yang tidak terbaca di dalam kerah masih diterima.
 - **Belum.** Produk lain, 8 kategori, dan 4 banner. Database dan toko belum memakai foto-foto ini.
 - **Sebelum online.** Hampir semua foto berlisensi CC BY atau CC BY-SA, jadi toko perlu halaman kredit yang menyebut pembuat, lisensi, dan bahwa foto dipotong.
 
