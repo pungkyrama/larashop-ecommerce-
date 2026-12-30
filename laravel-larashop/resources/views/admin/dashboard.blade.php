@@ -212,8 +212,15 @@
 
         {{-- Produk terlaris --}}
         <section class="card p-5 sm:p-6">
-            <h3 class="font-semibold">Produk Terlaris</h3>
-            <p class="text-sm text-slate-600">Dari pesanan yang sudah dibayar, {{ mb_strtolower($title) }}</p>
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h3 class="font-semibold">Produk Terlaris</h3>
+                    <p class="text-sm text-slate-600">Dari pesanan yang sudah dibayar, {{ mb_strtolower($title) }}</p>
+                </div>
+                @can('export-reports')
+                    <a href="{{ route('admin.dashboard.products.export', $dates) }}" aria-label="Unduh CSV semua produk terjual" class="btn btn-secondary btn-sm"><i data-lucide="download" class="size-4"></i> CSV</a>
+                @endcan
+            </div>
             <ol class="mt-4 space-y-4">
                 @forelse ($topProducts as $item)
                     <li class="flex items-center gap-3">

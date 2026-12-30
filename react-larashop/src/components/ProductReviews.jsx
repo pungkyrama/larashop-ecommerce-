@@ -2,8 +2,9 @@ import { MessageSquare } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useToast } from '../context/ToastContext'
 import api from '../lib/api'
-import { errorMessage, formatDate } from '../lib/format'
+import { errorMessage, formatDate, validationErrors } from '../lib/format'
 import ErrorState from './ErrorState'
+import Input from './Input'
 import Rating from './Rating'
 import { Spinner } from './Spinner'
 
@@ -12,6 +13,8 @@ export default function ProductReviews({ slug, canReview, onReviewed }) {
   const [reviews, setReviews] = useState([])
   const [meta, setMeta] = useState(null)
   const [form, setForm] = useState({ rating: 5, comment: '' })
+  const [photos, setPhotos] = useState([])
+  const [photoError, setPhotoError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [loadError, setLoadError] = useState(null)
 
@@ -36,14 +39,22 @@ export default function ProductReviews({ slug, canReview, onReviewed }) {
   const handleSubmit = async (event) => {
     event.preventDefault()
     setSubmitting(true)
+    setPhotoError(null)
+
+    const body = new FormData()
+    Object.entries(form).forEach(([name, value]) => body.append(name, value))
+    photos.forEach((photo) => body.append('photos[]', photo))
+
     try {
-      const { data } = await api.post(`/products/${slug}/reviews`, form)
+      const { data } = await api.post(`/products/${slug}/reviews`, body)
       setReviews((current) => [data.data, ...current])
       toast.success(data.message)
       setMeta((current) => current && { ...current, total: current.total + 1 })
       onReviewed(form.rating)
     } catch (error) {
-      toast.error(errorMessage(error))
+      const rejected = Object.entries(validationErrors(error)).find(([name]) => name.startsWith('photos'))?.[1][0]
+      if (rejected) setPhotoError(rejected)
+      else toast.error(errorMessage(error))
     } finally {
       setSubmitting(false)
     }
@@ -63,7 +74,16 @@ export default function ProductReviews({ slug, canReview, onReviewed }) {
               </button>
             ))}
           </div>
-          <textarea value={form.comment} onChange={(e) => setForm({ ...form, comment: e.target.value })} rows={3} aria-label="Ulasan" placeholder="Tulis ulasan Anda..." className="input" />
+          <textarea value={form.comment} onChange={(e) => setForm({ ...form, comment: e.target.value })} rows={3} aria-label="Ulasan" placeholder="Tulis ulasan Anda..." maxLength={1000} className="input" />
+          <Input
+            label="Foto (boleh dikosongkan)"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            onChange={(event) => setPhotos([...event.target.files])}
+            error={photoError}
+            hint="Paling banyak 4 foto, masing-masing 5 MB. Foto tampil setelah diperiksa petugas."
+          />
           <button disabled={submitting} className="btn btn-primary">{submitting ? 'Mengirim...' : 'Kirim Ulasan'}</button>
         </form>
       )}
@@ -82,13 +102,24 @@ export default function ProductReviews({ slug, canReview, onReviewed }) {
         {reviews.map((review) => (
           <div key={review.id} className="flex gap-4 py-5">
             <img src={review.user.avatar_url} alt="" className="size-10 rounded-full" />
-            <div>
+            <div className="min-w-0">
               <p className="text-sm font-semibold">{review.user.name}</p>
               <div className="mt-1 flex items-center gap-2">
                 <Rating value={review.rating} size="size-3.5" />
                 <span className="text-xs text-ink/70">{formatDate(review.created_at, false)}</span>
               </div>
               {review.comment && <p className="mt-2 text-sm text-ink/70">{review.comment}</p>}
+              {review.photos.length > 0 && (
+                <ul className="mt-3 flex flex-wrap gap-2">
+                  {review.photos.map((photo, index) => (
+                    <li key={photo.id}>
+                      <a href={photo.url} target="_blank" rel="noopener" className="block overflow-hidden rounded-xl">
+                        <img src={photo.url} alt={`Foto ${index + 1} dari ${review.user.name}, buka ukuran penuh`} width="96" height="96" loading="lazy" className="size-24 bg-ink/5 object-cover" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
         ))}

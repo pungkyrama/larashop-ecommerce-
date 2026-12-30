@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\CartResource;
 use App\Models\Cart;
 use App\Models\CartItem;
+use App\Models\Order;
 use App\Services\CartService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -52,6 +53,25 @@ class CartController extends Controller
 
         return (new CartResource($this->cart($request)))
             ->additional(['merge_id' => $mergeId, 'conflicts' => $conflicts]);
+    }
+
+    /**
+     * "Beli lagi". Barang yang tidak bisa ditambahkan dilaporkan, bukan diam-diam dilewati.
+     */
+    public function reorder(Request $request, Order $order)
+    {
+        abort_unless($order->user_id === $request->user()->id, 403);
+
+        ['ready' => $ready, 'conflicts' => $conflicts] = $this->cartService->reorder($request->user(), $order);
+
+        return (new CartResource($this->cart($request)))->additional([
+            'conflicts' => $conflicts,
+            'message' => match (true) {
+                $conflicts === [] => 'Barang dari pesanan ini sudah ada di keranjang.',
+                $ready === 0 => 'Barang dari pesanan ini belum bisa ditambahkan. Lihat alasannya di keranjang.',
+                default => 'Sebagian barang sudah ada di keranjang. Periksa yang belum bisa ditambahkan.',
+            },
+        ]);
     }
 
     public function update(Request $request, CartItem $item)

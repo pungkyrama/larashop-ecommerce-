@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown, Heart, LogOut, MapPin, Receipt, Search, ShoppingCart, User } from 'lucide-react'
+import { ArrowRight, Bell, ChevronDown, Heart, LogOut, MapPin, Receipt, Search, ShoppingCart, User } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../context/AuthContext'
@@ -15,6 +15,7 @@ const exploreLinks = [
 
 const accountLinks = [
   { to: '/orders', label: 'Pesanan Saya', icon: Receipt },
+  { to: '/notifications', label: 'Notifikasi', icon: Bell },
   { to: '/wishlist', label: 'Favorit', icon: Heart },
   { to: '/account', label: 'Profil', icon: User },
   { to: '/account/addresses', label: 'Alamat', icon: MapPin },
@@ -65,6 +66,8 @@ export default function Navbar({ panel, onOpen, onClose }) {
 
   const state = panel ? `nav-open ${panel === 'menu' ? 'nav-wide' : ''}` : scrolled ? 'nav-compact' : ''
   const quantity = cart?.total_quantity ?? 0
+  const unread = user?.unread_notifications ?? 0
+  const unreadLabel = unread ? `, ${unread} notifikasi belum dibaca` : ''
 
   return (
     <>
@@ -77,14 +80,16 @@ export default function Navbar({ panel, onOpen, onClose }) {
               {...triggerProps('menu')}
               onPointerEnter={() => setMenuReady(true)}
               onFocus={() => setMenuReady(true)}
-              aria-label={panel === 'menu' ? 'Tutup menu' : 'Buka menu'}
-              className="flex h-11 min-w-11 items-center gap-2 justify-self-start rounded-xl px-2 text-sm font-semibold hover:bg-white/10"
+              aria-label={`${panel === 'menu' ? 'Tutup' : 'Buka'} menu${unreadLabel}`}
+              className="relative flex h-11 min-w-11 items-center gap-2 justify-self-start rounded-xl px-2 text-sm font-semibold hover:bg-white/10"
             >
               <span className={`nav-bars ${panel === 'menu' ? 'nav-bars-open' : ''}`} aria-hidden="true">
                 <span />
                 <span />
               </span>
               <span className="hidden md:inline">Menu</span>
+              {/* Di ponsel tombol akun tidak ada, jadi tandanya di sini */}
+              {unread > 0 && <span className="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-gold sm:hidden" />}
             </button>
 
             <Link to="/" aria-label="LaraShop, ke beranda" className="nav-logo rounded-xl px-1">
@@ -107,8 +112,9 @@ export default function Navbar({ panel, onOpen, onClose }) {
               {/* Akun masih diperiksa: sisakan tempatnya supaya tombol Masuk tidak berkedip */}
               {loading && <span className="m-1 hidden size-9 rounded-full bg-white/10 sm:block" />}
               {!loading && user && (
-                <button {...triggerProps('account')} aria-label="Akun saya" className="nav-icon max-sm:hidden">
+                <button {...triggerProps('account')} aria-label={`Akun saya${unreadLabel}`} className="nav-icon max-sm:hidden">
                   <img src={user.avatar_url} alt="" className="size-9 rounded-full object-cover ring-2 ring-white/20" />
+                  {unread > 0 && <span className="nav-badge">{unread > 99 ? '99+' : unread}</span>}
                 </button>
               )}
               {!loading && !user && (
@@ -135,8 +141,8 @@ export default function Navbar({ panel, onOpen, onClose }) {
               {user && (
                 <div hidden={shown !== 'account'} className="px-4 pt-1 pb-5 sm:px-6">
                   <AccountInfo user={user} />
-                  <div className="mt-3 grid grid-cols-2 gap-1 lg:grid-cols-5">
-                    <AccountLinks onLogout={handleLogout} />
+                  <div className="mt-3 grid grid-cols-2 gap-1 md:grid-cols-3">
+                    <AccountLinks unread={unread} onLogout={handleLogout} />
                   </div>
                 </div>
               )}
@@ -197,9 +203,9 @@ function MenuPanel({ user, loading, onLogout }) {
           ))}
         </MenuGroup>
         {user && (
-          <MenuGroup title="Akun">
+          <MenuGroup title="Akun" count={user.unread_notifications}>
             <AccountInfo user={user} />
-            <AccountLinks onLogout={onLogout} />
+            <AccountLinks unread={user.unread_notifications} onLogout={onLogout} />
           </MenuGroup>
         )}
       </div>
@@ -208,11 +214,11 @@ function MenuPanel({ user, loading, onLogout }) {
 }
 
 // Kelompok dengan name yang sama saling menutup sendiri di browser
-function MenuGroup({ title, open, children }) {
+function MenuGroup({ title, open, count, children }) {
   return (
     <details name="nav-menu" open={open} className="group border-t border-white/10 first:border-0">
       <summary className="flex h-12 cursor-pointer list-none items-center justify-between rounded-xl px-3 font-semibold [&::-webkit-details-marker]:hidden">
-        {title} <ChevronDown className="size-5 transition group-open:rotate-180" />
+        <span>{title}<UnreadCount count={count} /></span> <ChevronDown className="size-5 transition group-open:rotate-180" />
       </summary>
       <div className="grid pb-3">{children}</div>
     </details>
@@ -387,12 +393,22 @@ function AccountInfo({ user }) {
   )
 }
 
-function AccountLinks({ onLogout }) {
+function UnreadCount({ count }) {
+  if (!count) return null
+
+  return (
+    <span className="ml-2 inline-block min-w-5 rounded-full bg-gold px-1.5 text-center text-xs leading-5 font-bold text-ink">
+      {count > 99 ? '99+' : count}<span className="sr-only"> notifikasi belum dibaca</span>
+    </span>
+  )
+}
+
+function AccountLinks({ unread, onLogout }) {
   return (
     <>
       {accountLinks.map(({ to, label, icon: Icon }) => (
         <Link key={to} to={to} className="nav-link flex gap-3">
-          <Icon className="size-4.5" /> {label}
+          <Icon className="size-4.5" /> <span>{label}{to === '/notifications' && <UnreadCount count={unread} />}</span>
         </Link>
       ))}
       <button type="button" onClick={onLogout} className="nav-link flex gap-3 text-left">

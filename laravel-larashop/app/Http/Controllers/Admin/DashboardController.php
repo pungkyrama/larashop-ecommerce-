@@ -6,14 +6,19 @@ use App\Enums\OrderStatus;
 use App\Http\Controllers\Concerns\ReadsFilters;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\OrderReturn;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\CsvExport;
 use App\Services\SalesReport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DashboardController extends Controller
 {
@@ -66,6 +71,29 @@ class DashboardController extends Controller
                 ->get(),
             'recentOrders' => Order::with('user')->latest()->latest('id')->take(6)->get(),
         ]);
+    }
+
+    /**
+     * Semua produk yang terjual dalam rentang yang sama dengan dashboard.
+     */
+    public function exportProducts(Request $request): StreamedResponse
+    {
+        Gate::authorize('export-reports');
+
+        [, $from, $to] = $this->range($request);
+        $dates = $from->toDateString().'-sampai-'.$to->toDateString();
+        Log::notice('Laporan produk terjual diunduh', ['user_id' => $request->user()->id, 'rentang' => $dates]);
+
+        return CsvExport::download(
+            "produk-terjual-{$dates}.csv",
+            ['Produk', 'SKU', 'Terjual', 'Nilai penjualan sebelum diskon'],
+            (new SalesReport($from, $to))->topProducts(null)->map(fn (OrderItem $item) => [
+                $item->product?->name ?? $item->product_name,
+                $item->product?->sku ?? 'Produk sudah dihapus',
+                (int) $item->sold,
+                (int) $item->revenue,
+            ]),
+        );
     }
 
     /**

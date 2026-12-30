@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Cart;
 use App\Models\CartItem;
+use App\Models\Order;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -92,6 +93,53 @@ class CartService
             $user->cartMerges()->create(['merge_id' => $mergeId, 'conflicts' => $conflicts]);
 
             return $conflicts;
+        });
+    }
+
+    /**
+     * Masukkan lagi isi satu pesanan ke keranjang, dengan harga dan stok sekarang.
+     *
+     * Jumlah di keranjang dijadikan paling sedikit sebanyak di pesanan, jadi menekan tombolnya dua kali tidak menggandakan barang.
+     *
+     * @return array{ready:int, conflicts:list<array<string, mixed>>}
+     */
+    public function reorder(User $user, Order $order): array
+    {
+        return $this->withLockedCart($user, function (Cart $cart) use ($order) {
+            $current = $cart->items()->get()->keyBy(fn (CartItem $line) => CartItem::lineKey($line->product_id, $line->variant_id));
+            $conflicts = [];
+            $ready = 0;
+
+            foreach ($order->items()->with(['product', 'variant.image'])->get() as $item) {
+                $existing = $item->product_id ? $current->get(CartItem::lineKey($item->product_id, $item->variant_id)) : null;
+
+                if ($existing && $existing->quantity >= $item->quantity) {
+                    $ready++;
+
+                    continue;
+                }
+
+                $line = (new CartItem($item->only(['product_id', 'variant_id', 'quantity'])))
+                    ->setRelation('product', $item->product)
+                    ->setRelation('variant', $item->variant);
+                // Varian yang dipesan dulu sudah dihapus. Jangan diganti diam-diam dengan barang tanpa varian.
+                $reason = $line->issue()['code'] ?? ($item->variant_options && ! $item->variant ? 'variant' : null);
+
+                if ($reason) {
+                    $conflicts[] = [
+                        ...$this->conflict($line, $reason, $item->quantity, $existing->quantity ?? 0),
+                        'name' => $item->product_name,
+                        'variant_label' => $item->variant_label,
+                    ];
+
+                    continue;
+                }
+
+                $existing ? $existing->update(['quantity' => $item->quantity]) : $cart->items()->save($line);
+                $ready++;
+            }
+
+            return ['ready' => $ready, 'conflicts' => $conflicts];
         });
     }
 

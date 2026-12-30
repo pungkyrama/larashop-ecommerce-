@@ -16,6 +16,7 @@ Route::prefix('v1')->group(function () {
     Route::get('tags', [V1\CatalogController::class, 'tags']);
     Route::get('couriers', [V1\CatalogController::class, 'couriers']);
     Route::get('provinces', [V1\CatalogController::class, 'provinces']);
+    Route::get('footer', [V1\CatalogController::class, 'footer']);
 
     Route::get('products', [V1\ProductController::class, 'index']);
     Route::get('products/{product:slug}', [V1\ProductController::class, 'show']);
@@ -61,7 +62,12 @@ Route::prefix('v1')->group(function () {
         Route::post('orders/{order}/complete', [V1\OrderController::class, 'complete']);
         Route::post('orders/{order}/returns', [V1\OrderController::class, 'requestReturn'])->middleware('throttle:10,1,returns');
         Route::post('returns/{return}/cancel', [V1\OrderController::class, 'cancelReturn']);
+        Route::post('orders/{order}/reorder', [V1\CartController::class, 'reorder'])->middleware('throttle:20,1,reorder');
 
-        Route::post('products/{product:slug}/reviews', [V1\ReviewController::class, 'store']);
+        Route::post('products/{product:slug}/reviews', [V1\ReviewController::class, 'store'])->middleware('throttle:10,1,reviews');
+
+        Route::get('notifications', [V1\NotificationController::class, 'index']);
+        Route::post('notifications/read', [V1\NotificationController::class, 'readAll']);
+        Route::post('notifications/{notification}/read', [V1\NotificationController::class, 'read'])->whereUuid('notification');
     });
 });

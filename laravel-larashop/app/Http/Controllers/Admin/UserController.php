@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Concerns\HandlesUploads;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UserRequest;
+use App\Models\ReviewPhoto;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\ReviewPhotoService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -94,7 +96,7 @@ class UserController extends Controller
         return redirect()->route('admin.users.index')->with('success', 'Pengguna berhasil diperbarui.');
     }
 
-    public function destroy(User $user)
+    public function destroy(User $user, ReviewPhotoService $reviewPhotos)
     {
         Gate::authorize('delete', $user);
 
@@ -102,8 +104,11 @@ class UserController extends Controller
             return back()->with('error', "{$user->name} punya riwayat pesanan, jadi tidak bisa dihapus. Nonaktifkan akunnya lewat menu edit.");
         }
 
+        $photos = ReviewPhoto::whereRelation('review', 'user_id', $user->id)->get();
+        $user->notifications()->delete();
         $user->delete();
         $this->deleteFile($user->avatar);
+        $reviewPhotos->deleteFiles($photos);
 
         return back()->with('success', 'Pengguna berhasil dihapus.');
     }

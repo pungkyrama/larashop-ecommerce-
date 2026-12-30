@@ -25,7 +25,7 @@ use Throwable;
  */
 class ReturnService
 {
-    public function __construct(protected StockService $stock) {}
+    public function __construct(protected StockService $stock, protected ShopNotifier $notifier) {}
 
     /**
      * Dana untuk 1, 2, dan seterusnya unit yang masih bisa diretur dari setiap barang. Barang yang sudah habis tidak ada di daftar.
@@ -93,6 +93,7 @@ class ReturnService
                     'refund_amount' => array_sum(array_column($lines, 'refund_amount')),
                 ]);
                 $return->items()->createMany($lines);
+                $this->notifier->returnRequested($return);
 
                 return $return;
             }, OrderService::ATTEMPTS);
@@ -105,7 +106,7 @@ class ReturnService
 
     public function cancel(OrderReturn $return): void
     {
-        $this->change($return, [ReturnStatus::Requested], fn (OrderReturn $locked) => $locked->update(['status' => ReturnStatus::Cancelled]));
+        $this->change($return, [ReturnStatus::Requested], null, fn (OrderReturn $locked) => $locked->update(['status' => ReturnStatus::Cancelled]));
     }
 
     /**
@@ -113,7 +114,7 @@ class ReturnService
      */
     public function approve(OrderReturn $return, User $by, bool $withShipping, ?string $note): void
     {
-        $this->change($return, [ReturnStatus::Requested], function (OrderReturn $locked, Order $order) use ($by, $withShipping, $note) {
+        $this->change($return, [ReturnStatus::Requested], $by, function (OrderReturn $locked, Order $order) use ($by, $withShipping, $note) {
             $shipping = $withShipping && ! $order->hasShippingRefund() ? $order->shipping_cost : 0;
 
             $locked->update([
@@ -134,7 +135,7 @@ class ReturnService
      */
     public function reject(OrderReturn $return, User $by, string $reason): void
     {
-        $this->change($return, [ReturnStatus::Requested, ReturnStatus::Approved], fn (OrderReturn $locked) => $locked->update([
+        $this->change($return, [ReturnStatus::Requested, ReturnStatus::Approved], $by, fn (OrderReturn $locked) => $locked->update([
             'status' => ReturnStatus::Rejected,
             'staff_note' => $reason,
             'reviewed_by' => $by->id,
@@ -151,7 +152,7 @@ class ReturnService
      */
     public function receive(OrderReturn $return, User $by, array $sellable): void
     {
-        $this->change($return, [ReturnStatus::Approved], function (OrderReturn $locked, Order $order) use ($by, $sellable) {
+        $this->change($return, [ReturnStatus::Approved], $by, function (OrderReturn $locked, Order $order) use ($by, $sellable) {
             // Urutan product_id sama dengan checkout, supaya dua transaksi tidak saling menunggu.
             foreach ($locked->items()->with('orderItem')->get()->sortBy('orderItem.product_id') as $item) {
                 $this->receiveItem($item, $order, $by, $sellable[$item->id] ?? -1);
@@ -165,7 +166,7 @@ class ReturnService
 
     public function refund(OrderReturn $return, User $by, string $reference): void
     {
-        $this->change($return, [ReturnStatus::Received], fn (OrderReturn $locked) => $locked->update([
+        $this->change($return, [ReturnStatus::Received], $by, fn (OrderReturn $locked) => $locked->update([
             'status' => ReturnStatus::Refunded,
             'refund_reference' => $reference,
             'refunded_by' => $by->id,
@@ -191,11 +192,12 @@ class ReturnService
 
     /**
      * @param  list<ReturnStatus>  $from
+     * @param  User|null  $by  null = pembeli sendiri
      * @param  Closure(OrderReturn, Order): mixed  $apply
      */
-    private function change(OrderReturn $return, array $from, Closure $apply): void
+    private function change(OrderReturn $return, array $from, ?User $by, Closure $apply): void
     {
-        DB::transaction(function () use ($return, $from, $apply) {
+        DB::transaction(function () use ($return, $from, $by, $apply) {
             $order = Order::lockForUpdate()->findOrFail($return->order_id);
             $locked = $order->returns()->lockForUpdate()->findOrFail($return->id);
 
@@ -204,6 +206,7 @@ class ReturnService
             }
 
             $apply($locked, $order);
+            $this->notifier->returnUpdated($locked, $by);
         }, OrderService::ATTEMPTS);
 
         $return->refresh();

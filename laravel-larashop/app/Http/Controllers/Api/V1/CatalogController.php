@@ -12,6 +12,7 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Courier;
 use App\Models\Product;
+use App\Models\StoreSetting;
 use App\Models\Tag;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
@@ -69,7 +70,7 @@ class CatalogController extends Controller
     {
         $categories = Category::active()
             ->withCount(['products' => fn ($query) => $query->active()])
-            ->orderBy('name')
+            ->ordered()
             ->get();
 
         return CategoryResource::collection($categories);
@@ -89,6 +90,14 @@ class CatalogController extends Controller
     {
         // Ongkirnya bergantung pada alamat dan berat, lihat shipping/quotes
         return response()->json(['data' => Courier::active()->orderBy('name')->get(['id', 'name', 'service'])]);
+    }
+
+    /**
+     * Teks footer dari panel admin. Kontak yang kosong tidak ditampilkan toko.
+     */
+    public function footer(): JsonResponse
+    {
+        return response()->json(['data' => StoreSetting::footer()]);
     }
 
     public function provinces(): JsonResponse

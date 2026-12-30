@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Notifications\ShopNotification;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -22,6 +23,7 @@ class UserResource extends JsonResource
                 'birth_date' => $this->profile?->birth_date?->toDateString(),
                 'bio' => $this->profile?->bio,
             ]),
+            'unread_notifications' => $this->unreadNotifications()->where('type', ShopNotification::SHOP)->count(),
             'created_at' => $this->created_at,
         ];
     }

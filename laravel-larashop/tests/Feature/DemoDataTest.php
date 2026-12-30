@@ -6,6 +6,8 @@ use App\Models\OrderItem;
 use App\Models\OrderReturn;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\Review;
+use App\Models\ReviewPhoto;
 use App\Models\User;
 use Database\Seeders\CatalogSeeder;
 use Database\Seeders\UserSeeder;
@@ -86,12 +88,14 @@ test('demo refresh replaces the data, keeps the login accounts and gives the sam
     $counts = [];
     foreach ([1, 2] as $run) {
         $this->artisan('demo:refresh', ['--force' => true])->assertSuccessful();
-        $counts[] = collect(['users', 'products', 'product_variants', 'categories', 'brands', 'tags', 'orders', 'coupons', 'banners', 'couriers', 'profiles'])
+        $counts[] = collect(['users', 'products', 'product_variants', 'categories', 'brands', 'tags', 'orders', 'coupons', 'banners', 'couriers', 'profiles', 'notifications'])
             ->mapWithKeys(fn (string $table) => [$table => DB::table($table)->count()])->all();
     }
 
     expect($counts[0])->toBe($counts[1]);
     expect($counts[0]['products'])->toBe(75);
+    // Ulasan contoh dibuat acak, jadi jumlah foto mengikuti ulasan yang memenuhi syarat, paling banyak 8.
+    expect(ReviewPhoto::count())->toBe(min(8, Review::approved()->where('rating', '>=', 4)->whereRelation('product', 'is_active', true)->count()));
     expect(Product::where('name', 'Produk Lama')->exists())->toBeFalse();
     expect(User::where('email', 'orang@luar.test')->exists())->toBeFalse();
     expect(User::whereIn('email', array_keys(UserSeeder::LOGIN_ACCOUNTS))->count())->toBe(3);

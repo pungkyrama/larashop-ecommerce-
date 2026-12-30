@@ -3,6 +3,7 @@ import api from '../lib/api'
 import { forgetAccount } from '../lib/guestCart'
 
 const AuthContext = createContext(null)
+const REFRESH_AFTER = 60000
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
@@ -65,13 +66,16 @@ export function AuthProvider({ children }) {
     }
   }, [fetchUser])
 
-  // Email biasanya diverifikasi di tab lain, jadi periksa lagi saat pengguna kembali ke tab ini
-  const awaitingVerification = Boolean(user) && !user.email_verified
+  // Email biasanya diverifikasi di tab lain, dan notifikasi bisa bertambah, jadi periksa lagi saat pengguna kembali ke tab ini
+  const signedIn = Boolean(user)
+  const awaitingVerification = signedIn && !user.email_verified
   useEffect(() => {
-    if (!awaitingVerification) return
+    if (!signedIn) return
+    let checkedAt = Date.now()
 
     const refresh = async () => {
-      if (document.visibilityState !== 'visible') return
+      if (document.visibilityState !== 'visible' || (!awaitingVerification && Date.now() - checkedAt < REFRESH_AFTER)) return
+      checkedAt = Date.now()
       try {
         const { data } = await api.get('/me')
         setUser((current) => (current?.id === data.data.id ? data.data : current))
@@ -81,7 +85,7 @@ export function AuthProvider({ children }) {
     }
     document.addEventListener('visibilitychange', refresh)
     return () => document.removeEventListener('visibilitychange', refresh)
-  }, [awaitingVerification])
+  }, [signedIn, awaitingVerification])
 
   const saveSession = (data) => {
     localStorage.setItem('token', data.token)

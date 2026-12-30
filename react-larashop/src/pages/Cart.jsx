@@ -143,7 +143,7 @@ function CartLine({ item }) {
   )
 }
 
-// Barang pilihan tamu yang tidak bisa digabung utuh. Pembeli yang memutuskan, bukan sistem.
+// Barang pilihan tamu atau dari pesanan lama yang tidak bisa ditambahkan utuh. Pembeli yang memutuskan, bukan sistem.
 function Conflicts({ conflicts }) {
   const { acceptAvailable, dismissConflict } = useCart()
   const toast = useToast()
@@ -163,13 +163,13 @@ function Conflicts({ conflicts }) {
   return (
     <Notice className="mb-6">
       <h2 className="font-semibold">Barang yang belum masuk keranjang</h2>
-      <p className="mt-1">Anda memilih barang ini sebelum masuk, tetapi jumlahnya tidak bisa ditambahkan utuh.</p>
+      <p className="mt-1">Jumlah yang Anda pilih sebelum masuk atau dari pesanan lama tidak bisa ditambahkan utuh.</p>
       <ul className="mt-3 divide-y divide-amber-600/20">
         {conflicts.map((conflict) => {
           const canUseRest = conflict.reason === 'stock' && conflict.available > conflict.in_cart
 
           return (
-            <li key={lineKey(conflict)} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <li key={`${lineKey(conflict)}-${conflict.name}`} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div className="min-w-0">
                 <p className="font-semibold">{conflict.name ?? 'Barang yang sudah dihapus dari toko'}{conflict.variant_label && ` (${conflict.variant_label})`}</p>
                 <p>

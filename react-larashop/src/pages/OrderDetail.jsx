@@ -6,6 +6,7 @@ import Input from '../components/Input'
 import Notice from '../components/Notice'
 import OnlinePayment from '../components/OnlinePayment'
 import OrderReturns from '../components/OrderReturns'
+import ReorderButton from '../components/ReorderButton'
 import { PageLoader } from '../components/Spinner'
 import StatusBadge from '../components/StatusBadge'
 import { useToast } from '../context/ToastContext'
@@ -97,9 +98,9 @@ export default function OrderDetail() {
           {/* ========== ITEM ========== */}
           <section className="card divide-y divide-ink/10">
             {order.items.map((item) => (
-              <div key={item.id} className="flex items-center gap-4 p-5">
-                <img src={item.thumbnail_url} alt="" className="size-16 rounded-xl bg-ink/5 object-cover" />
-                <div className="flex-1 text-sm">
+              <div key={item.id} className="flex items-center gap-3 p-4 sm:gap-4 sm:p-5">
+                <img src={item.thumbnail_url} alt="" className="size-14 shrink-0 rounded-xl bg-ink/5 object-cover sm:size-16" />
+                <div className="min-w-0 flex-1 text-sm">
                   <p className="font-semibold">{item.product_name}</p>
                   {item.variant_label && <p>{item.variant_label}</p>}
                   <p className="text-ink/70">{item.quantity} x {formatRupiah(item.price)}</p>
@@ -145,6 +146,8 @@ export default function OrderDetail() {
               )}
             </section>
           )}
+
+          {order.status !== 'pending' && <ReorderButton orderId={order.id} className="w-full" />}
 
           <section className="card p-5">
             <h2 className="mb-4 font-semibold">Riwayat</h2>

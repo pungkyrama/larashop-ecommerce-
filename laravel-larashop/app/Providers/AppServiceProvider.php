@@ -5,8 +5,10 @@ namespace App\Providers;
 use App\Models\Order;
 use App\Models\OrderReturn;
 use App\Models\PaymentAttempt;
+use App\Models\ReviewPhoto;
 use App\Models\Role;
 use App\Models\User;
+use App\Notifications\ShopNotification;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -29,10 +31,12 @@ class AppServiceProvider extends ServiceProvider
         $this->defineGates();
         $this->customizeAuthEmails();
 
-        // Angka di menu Pembayaran dan Retur, tampil di semua halaman panel.
+        // Angka di menu dan lonceng, tampil di semua halaman panel.
         View::composer('components.layouts.admin', fn ($view) => $view->with([
             'waitingPayments' => Order::paymentState('review')->count() + PaymentAttempt::needsAttention()->count(),
             'waitingReturns' => OrderReturn::needsAction()->count(),
+            'waitingPhotos' => ReviewPhoto::waiting()->count(),
+            'unreadNotifications' => auth()->user()->unreadNotifications()->where('type', ShopNotification::PANEL)->count(),
         ]));
     }
 
@@ -41,6 +45,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('access-admin', fn (User $user) => $user->hasRole(Role::ADMIN, Role::STAFF));
 
         Gate::define('manage-marketing', fn (User $user) => $user->isAdmin());
+
+        Gate::define('export-reports', fn (User $user) => $user->isAdmin());
     }
 
     /**

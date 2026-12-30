@@ -18,7 +18,7 @@ class PageMeta
     /**
      * Halaman yang sah, tetapi isinya milik satu pengunjung. Harus sama dengan daftar di react-larashop/src/App.jsx.
      */
-    private const PRIVATE_PAGES = '~^(cart|checkout|orders(/[^/]+)?|wishlist|account(/addresses)?|login|register|forgot-password|reset-password)$~';
+    private const PRIVATE_PAGES = '~^(cart|checkout|orders(/[^/]+)?|wishlist|notifications|account(/addresses)?|login|register|forgot-password|reset-password)$~';
 
     /**
      * Halaman informasi. Isinya di react-larashop/src/pages/info.

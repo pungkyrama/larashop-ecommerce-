@@ -97,7 +97,7 @@ Folder `LARASHOP-cadangan/` di akar proyek menyimpan **satu** salinan terbaru da
 
 | Isi sekarang | Dibuat | Hasil uji pulih |
 |---|---|---|
-| `larashop-sebelum-midtrans-20261230-144241.sql` | 30 Desember 2026, tepat sebelum migrasi pembayaran Midtrans | 35 tabel sama persis dengan database asli |
+| `larashop-sebelum-langkah-8-20261230-164305.sql` | 30 Desember 2026, tepat sebelum migrasi langkah 8 | 38 tabel sama persis dengan database asli |
 
 - **Jangan dimasukkan ke Git atau dibagikan.** Isinya data pengguna, sedangkan repositori GitHub proyek ini publik. `.gitignore` sudah mengabaikan folder ini.
 - **Cadangan ikut hilang** jika folder proyek dihapus atau `git clean -fdx` dijalankan.
@@ -119,7 +119,7 @@ Buktikan berkasnya bisa dipulihkan ke database sementara, bandingkan isinya deng
 cmd /c "$mysql\mysql.exe -u <pengguna> -p larashop_uji_pulih < LARASHOP-cadangan\<berkas>.sql"
 ```
 
-**Memulihkan database asli** memakai perintah kedua dengan nama `larashop`. Semua perubahan data setelah cadangan dibuat akan hilang, jadi minta izin pengguna dulu. Cadangan yang ada sekarang dibuat sebelum tabel retur ada. Hapus dulu `order_return_items`, lalu `order_returns` di `larashop`, pulihkan, lalu jalankan `php artisan migrate` di `laravel-larashop/`. Tanpa menghapusnya, migrasi gagal karena tabelnya sudah ada.
+**Memulihkan database asli** memakai perintah kedua dengan nama `larashop`. Semua perubahan data setelah cadangan dibuat akan hilang, jadi minta izin pengguna dulu. Cadangan yang ada sekarang dibuat sebelum langkah 8. Hapus dulu tabel `review_photos`, `notifications`, dan `store_settings` di `larashop`, pulihkan, lalu jalankan `php artisan migrate` di `laravel-larashop/`. Tanpa menghapusnya, migrasi gagal karena tabelnya sudah ada.
 
 ## Cara membagikan dan memelihara
 

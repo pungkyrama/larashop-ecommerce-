@@ -10,18 +10,44 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['title', 'subtitle', 'image', 'link', 'sort_order', 'is_active'])]
+#[Fillable(['title', 'subtitle', 'image', 'link', 'sort_order', 'is_active', 'starts_at', 'ends_at'])]
 class Banner extends Model
 {
     protected function casts(): array
     {
-        return ['is_active' => 'boolean', 'sort_order' => 'integer'];
+        return ['is_active' => 'boolean', 'sort_order' => 'integer', 'starts_at' => 'datetime', 'ends_at' => 'datetime'];
     }
 
+    /**
+     * Banner yang tampil di toko sekarang: aktif dan berada di dalam jadwalnya.
+     */
     #[Scope]
     protected function active(Builder $query): void
     {
-        $query->where('is_active', true);
+        $query->where('is_active', true)
+            ->where(fn (Builder $start) => $start->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
+            ->where(fn (Builder $end) => $end->whereNull('ends_at')->orWhere('ends_at', '>', now()));
+    }
+
+    /**
+     * Penanda isi formulir edit, supaya perubahan admin lain tidak tertimpa diam-diam.
+     */
+    public function formVersion(): string
+    {
+        return hash('sha256', json_encode($this->only($this->getFillable())));
+    }
+
+    /**
+     * Keadaan di toko sekarang: off, scheduled, ended, atau live.
+     */
+    protected function state(): Attribute
+    {
+        return Attribute::get(fn () => match (true) {
+            ! $this->is_active => 'off',
+            $this->ends_at?->isPast() === true => 'ended',
+            $this->starts_at?->isFuture() === true => 'scheduled',
+            default => 'live',
+        });
     }
 
     /** Kategori yang dituju tautannya, misalnya "olahraga" dari /products?category=olahraga. */

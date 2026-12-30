@@ -52,7 +52,7 @@ export default function Terms() {
         title="Ulasan"
         points={[
           'Ulasan hanya bisa ditulis untuk barang dari pesanan yang sudah selesai, satu kali per barang.',
-          'Ulasan yang kasar, menyesatkan, atau memuat data pribadi bisa disembunyikan.',
+          'Ulasan atau foto yang kasar, menyesatkan, atau memuat data pribadi bisa disembunyikan atau dihapus.',
         ]}
       />
       <Section

@@ -53,7 +53,12 @@ Route::middleware(['auth', 'verified', 'active', 'role:admin,staff'])
     ->group(function () {
         Route::redirect('/', '/admin/dashboard')->name('home');
         Route::get('dashboard', Admin\DashboardController::class)->name('dashboard');
+        Route::get('dashboard/products.csv', [Admin\DashboardController::class, 'exportProducts'])->name('dashboard.products.export');
         Route::get('search', Admin\SearchController::class)->name('search');
+
+        Route::get('notifications', [Admin\NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('notifications/read', [Admin\NotificationController::class, 'readAll'])->name('notifications.read-all');
+        Route::get('notifications/{notification}', [Admin\NotificationController::class, 'open'])->whereUuid('notification')->name('notifications.open');
 
         Route::get('profile', [Admin\ProfileController::class, 'edit'])->name('profile.edit');
         Route::put('profile', [Admin\ProfileController::class, 'update'])->name('profile.update');
@@ -68,12 +73,14 @@ Route::middleware(['auth', 'verified', 'active', 'role:admin,staff'])
         Route::get('inventory/{product}', [Admin\InventoryController::class, 'show'])->name('inventory.show');
         Route::post('inventory/{product}', [Admin\InventoryController::class, 'store'])->name('inventory.store');
         Route::resource('categories', Admin\CategoryController::class)->except('show');
+        Route::patch('categories/{category}/move', [Admin\CategoryController::class, 'move'])->middleware('can:manage-marketing')->name('categories.move');
         Route::resource('brands', Admin\BrandController::class)->except('show');
         Route::resource('tags', Admin\TagController::class)->except('show');
         Route::resource('couriers', Admin\CourierController::class)->except('show');
 
         Route::get('payments', Admin\PaymentController::class)->name('payments.index');
         Route::get('orders', [Admin\OrderController::class, 'index'])->name('orders.index');
+        Route::get('orders/export.csv', [Admin\OrderController::class, 'export'])->name('orders.export');
         Route::get('orders/{order}', [Admin\OrderController::class, 'show'])->name('orders.show');
         Route::patch('orders/{order}/status', [Admin\OrderController::class, 'updateStatus'])->name('orders.status');
         Route::get('orders/{order}/payment/proof', [Admin\OrderController::class, 'paymentProof'])->name('orders.payment.proof');
@@ -92,10 +99,15 @@ Route::middleware(['auth', 'verified', 'active', 'role:admin,staff'])
         Route::get('reviews', [Admin\ReviewController::class, 'index'])->name('reviews.index');
         Route::patch('reviews/{review}/toggle', [Admin\ReviewController::class, 'toggle'])->name('reviews.toggle');
         Route::delete('reviews/{review}', [Admin\ReviewController::class, 'destroy'])->name('reviews.destroy');
+        Route::get('review-photos/{photo}', [Admin\ReviewPhotoController::class, 'show'])->name('review-photos.show');
+        Route::patch('review-photos/{photo}/approve', [Admin\ReviewPhotoController::class, 'approve'])->name('review-photos.approve');
+        Route::delete('review-photos/{photo}', [Admin\ReviewPhotoController::class, 'destroy'])->name('review-photos.destroy');
 
         Route::middleware('can:manage-marketing')->group(function () {
             Route::resource('coupons', Admin\CouponController::class)->except('show');
             Route::resource('banners', Admin\BannerController::class)->except('show');
+            Route::get('footer', [Admin\StoreSettingController::class, 'editFooter'])->name('footer.edit');
+            Route::put('footer', [Admin\StoreSettingController::class, 'updateFooter'])->name('footer.update');
         });
 
         Route::resource('users', Admin\UserController::class)->except('show');

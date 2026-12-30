@@ -37,7 +37,7 @@ class OrderService
      */
     public const ATTEMPTS = 3;
 
-    public function __construct(protected StockService $stock, protected ShippingService $shipping) {}
+    public function __construct(protected StockService $stock, protected ShippingService $shipping, protected ShopNotifier $notifier) {}
 
     /**
      * Ubah isi keranjang menjadi pesanan. Jika "direct" diisi, hanya barang itu yang dipesan dan keranjang tidak disentuh.
@@ -153,6 +153,8 @@ class OrderService
             ]);
 
             $coupon?->users()->attach($user->id, ['order_id' => $order->id]);
+
+            $this->notifier->orderPlaced($order);
 
             // Hanya baris yang dipesan. Barang yang baru ditambahkan dari tab lain tetap ada.
             $cart?->items()->whereKey($items->modelKeys())->delete();
@@ -298,6 +300,8 @@ class OrderService
                     'note' => 'Bukti pembayaran diunggah, menunggu verifikasi admin',
                 ]);
 
+                $this->notifier->proofSubmitted($locked);
+
                 return $oldPath;
             });
         } catch (Throwable $exception) {
@@ -368,6 +372,7 @@ class OrderService
                     // Dana lain yang sudah ditandai, atau yang pesanannya batal, memang seharusnya dikembalikan.
                     if (in_array($attempt->issue, [null, PaymentIssue::ProofUploaded], true) && $locked->status !== OrderStatus::Cancelled) {
                         $attempt->fill(['issue' => PaymentIssue::Reversed, 'resolution' => null, 'resolved_by' => null, 'resolved_at' => null]);
+                        $this->notifier->onlinePaymentIssue($attempt);
                     }
                 }
 
@@ -395,6 +400,10 @@ class OrderService
             };
             $attempt->save();
 
+            if ($attempt->issue) {
+                $this->notifier->onlinePaymentIssue($attempt);
+            }
+
             if ($attempt->issue && $attempt->issue !== PaymentIssue::ProofUploaded) {
                 return false;
             }
@@ -409,6 +418,10 @@ class OrderService
 
             $locked->paid_at = now();
             $this->applyStatus($locked, OrderStatus::Paid, null, "Pembayaran online diterima lewat {$attempt->method}");
+
+            if (! $attempt->issue) {
+                $this->notifier->paidOnline($locked);
+            }
 
             return true;
         }, self::ATTEMPTS);
@@ -441,6 +454,8 @@ class OrderService
                 'user_id' => $by->id,
                 'note' => "Bukti pembayaran ditolak: {$reason}",
             ]);
+
+            $this->notifier->proofRejected($locked, $reason, $by);
         });
 
         $this->refreshAndNotify($order);
@@ -488,6 +503,8 @@ class OrderService
             'user_id' => $by?->id,
             'note' => $note ?: 'Status diubah menjadi '.$status->label(),
         ]);
+
+        $this->notifier->statusChanged($order, $by);
     }
 
     protected function refreshAndNotify(Order $order): Order

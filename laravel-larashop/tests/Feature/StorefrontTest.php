@@ -115,7 +115,7 @@ test('personal pages stay out of search results and never repeat the reset token
         ->assertSee('<meta name="robots" content="noindex" />', false)
         ->assertDontSee('rahasia123')
         ->assertDontSee('a@b.test');
-})->with(['cart', 'checkout', 'orders', 'orders/12', 'wishlist', 'account', 'account/addresses', 'login', 'register', 'forgot-password', 'reset-password']);
+})->with(['cart', 'checkout', 'orders', 'orders/12', 'wishlist', 'notifications', 'account', 'account/addresses', 'login', 'register', 'forgot-password', 'reset-password']);
 
 test('catalog lists only plain, category and brand pages in search results', function (string $query, ?string $canonical, string $title) {
     Product::factory()->count(12)->for($this->category)->create(['brand_id' => null]);

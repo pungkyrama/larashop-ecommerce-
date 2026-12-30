@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\ProductImage;
+use App\Models\ReviewPhoto;
 use App\Models\User;
 use Database\Seeders\CatalogSeeder;
 use Database\Seeders\DatabaseSeeder;
@@ -25,9 +26,9 @@ class RefreshDemoData extends Command
      * Urutan hapus: tabel yang merujuk lebih dulu.
      */
     private const TABLES = [
-        'stock_movements', 'cart_merges', 'order_status_histories', 'shipments', 'payments', 'payment_attempts', 'coupon_user', 'order_return_items', 'order_returns', 'order_items', 'orders', 'reviews', 'wishlists',
+        'stock_movements', 'cart_merges', 'order_status_histories', 'shipments', 'payments', 'payment_attempts', 'coupon_user', 'order_return_items', 'order_returns', 'order_items', 'orders', 'review_photos', 'reviews', 'wishlists',
         'cart_items', 'carts', 'product_tag', 'product_variants', 'product_images', 'products', 'brands', 'tags', 'categories', 'coupons',
-        'banners', 'couriers', 'addresses', 'personal_access_tokens', 'profiles',
+        'banners', 'couriers', 'addresses', 'personal_access_tokens', 'profiles', 'notifications',
     ];
 
     public function handle(): int
@@ -117,6 +118,23 @@ class RefreshDemoData extends Command
 
         $disk->delete($unused->all());
 
-        return $unused->count();
+        return $unused->count() + $this->deleteUnusedReviewPhotos();
+    }
+
+    /**
+     * Foto yang menunggu persetujuan ada di disk privat, yang sudah tampil di disk public.
+     */
+    private function deleteUnusedReviewPhotos(): int
+    {
+        $count = 0;
+
+        foreach ([false, true] as $isApproved) {
+            $disk = Storage::disk((new ReviewPhoto(['is_approved' => $isApproved]))->disk());
+            $unused = array_diff($disk->allFiles(ReviewPhoto::FOLDER), ReviewPhoto::where('is_approved', $isApproved)->pluck('path')->all());
+            $disk->delete($unused);
+            $count += count($unused);
+        }
+
+        return $count;
     }
 }

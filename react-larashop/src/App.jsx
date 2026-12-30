@@ -22,6 +22,7 @@ const Privacy = page(() => import('./pages/info/Privacy.jsx'))
 const Terms = page(() => import('./pages/info/Terms.jsx'))
 const Cart = page(() => import('./pages/Cart.jsx'))
 const Checkout = page(() => import('./pages/Checkout.jsx'))
+const Notifications = page(() => import('./pages/Notifications.jsx'))
 const OrderDetail = page(() => import('./pages/OrderDetail.jsx'))
 const Orders = page(() => import('./pages/Orders.jsx'))
 const Wishlist = page(() => import('./pages/Wishlist.jsx'))
@@ -53,6 +54,7 @@ export default function App() {
           <Route path="orders" element={<Orders />} />
           <Route path="orders/:id" element={<OrderDetail />} />
           <Route path="wishlist" element={<Wishlist />} />
+          <Route path="notifications" element={<Notifications />} />
           <Route path="account" element={<Profile />} />
           <Route path="account/addresses" element={<Addresses />} />
         </Route>

@@ -39,7 +39,7 @@
                 <x-sidebar-link :href="route('admin.orders.index')" icon="receipt" :active="request()->routeIs('admin.orders.*')">Pesanan</x-sidebar-link>
                 <x-sidebar-link :href="route('admin.payments.index')" icon="credit-card" :active="request()->routeIs('admin.payments.*')" :count="$waitingPayments" count-label="pembayaran perlu diperiksa">Pembayaran</x-sidebar-link>
                 <x-sidebar-link :href="route('admin.returns.index')" icon="undo-2" :active="request()->routeIs('admin.returns.*')" :count="$waitingReturns" count-label="retur perlu ditindak">Retur</x-sidebar-link>
-                <x-sidebar-link :href="route('admin.reviews.index')" icon="star" :active="request()->routeIs('admin.reviews.*')">Ulasan</x-sidebar-link>
+                <x-sidebar-link :href="route('admin.reviews.index')" icon="star" :active="request()->routeIs('admin.reviews.*')" :count="$waitingPhotos" count-label="foto menunggu persetujuan">Ulasan</x-sidebar-link>
                 <x-sidebar-link :href="route('admin.couriers.index')" icon="truck" :active="request()->routeIs('admin.couriers.*')">Kurir</x-sidebar-link>
             </x-sidebar-group>
 
@@ -56,6 +56,7 @@
                 <x-sidebar-group title="Marketing">
                     <x-sidebar-link :href="route('admin.coupons.index')" icon="ticket-percent" :active="request()->routeIs('admin.coupons.*')">Kupon</x-sidebar-link>
                     <x-sidebar-link :href="route('admin.banners.index')" icon="image" :active="request()->routeIs('admin.banners.*')">Banner</x-sidebar-link>
+                    <x-sidebar-link :href="route('admin.footer.edit')" icon="panel-bottom" :active="request()->routeIs('admin.footer.*')">Footer</x-sidebar-link>
                 </x-sidebar-group>
             @endcan
 
@@ -88,6 +89,13 @@
                 <input type="search" name="q" value="{{ request()->routeIs('admin.search') ? request()->string('q') : '' }}" aria-label="Cari produk, pesanan, atau pengguna" placeholder="Cari produk atau pesanan" maxlength="100" class="form-input pl-9">
             </form>
             <a href="{{ route('admin.search') }}" aria-label="Cari" class="icon-btn ml-auto md:hidden"><i data-lucide="search" class="size-5"></i></a>
+
+            <a href="{{ route('admin.notifications.index') }}" aria-label="Notifikasi{{ $unreadNotifications ? ", {$unreadNotifications} belum dibaca" : '' }}" class="icon-btn relative" @if (request()->routeIs('admin.notifications.*')) aria-current="page" @endif>
+                <i data-lucide="bell" class="size-5"></i>
+                @if ($unreadNotifications)
+                    <span aria-hidden="true" class="absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-brand px-1 text-center text-xs leading-5 font-semibold text-white">{{ $unreadNotifications > 99 ? '99+' : $unreadNotifications }}</span>
+                @endif
+            </a>
 
             <details data-dropdown class="relative">
                 <summary aria-label="Menu akun {{ auth()->user()->name }}" class="flex cursor-pointer list-none items-center gap-3 rounded-lg p-1.5 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">

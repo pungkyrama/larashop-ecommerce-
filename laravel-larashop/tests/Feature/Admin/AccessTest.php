@@ -29,9 +29,10 @@ function panelPages(): array
             route('admin.inventory.index'), route('admin.inventory.show', $product),
             route('admin.categories.index'), route('admin.brands.index'), route('admin.tags.index'), route('admin.couriers.index'),
             route('admin.orders.index'), route('admin.orders.show', $order), route('admin.payments.index'), route('admin.reviews.index'),
+            route('admin.notifications.index'),
         ],
         'admin only' => [
-            route('admin.coupons.index'), route('admin.banners.index'), route('admin.users.index'),
+            route('admin.coupons.index'), route('admin.banners.index'), route('admin.footer.edit'), route('admin.users.index'),
         ],
     ];
 }

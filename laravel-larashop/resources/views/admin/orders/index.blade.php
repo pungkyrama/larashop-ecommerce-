@@ -61,9 +61,12 @@
             </div>
         </form>
 
-        <p class="border-b border-slate-100 px-4 py-3 text-sm text-slate-600">
-            <strong class="text-slate-900">{{ number_format($orders->total(), 0, ',', '.') }} pesanan</strong> · nilai {{ rupiah($total) }}, termasuk ongkir
-        </p>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 text-sm text-slate-600">
+            <p><strong class="text-slate-900">{{ number_format($orders->total(), 0, ',', '.') }} pesanan</strong> · nilai {{ rupiah($total) }}, termasuk ongkir</p>
+            @can('export-reports')
+                <a href="{{ route('admin.orders.export', array_filter(['status' => $status, ...$query])) }}" class="btn btn-secondary btn-sm"><i data-lucide="download" class="size-4"></i> Unduh CSV</a>
+            @endcan
+        </div>
 
         <div class="overflow-x-auto">
             <table class="table-base">

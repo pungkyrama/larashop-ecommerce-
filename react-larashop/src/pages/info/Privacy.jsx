@@ -12,7 +12,7 @@ export default function Privacy() {
           'Akun: nama, email, nomor HP jika diisi, foto profil jika diunggah, dan password dalam bentuk acak.',
           'Belanja: alamat, keranjang, favorit, pesanan, dan riwayat statusnya.',
           'Pembayaran dan retur: bukti transfer, foto barang, dan rekening untuk pengembalian dana.',
-          'Ulasan: nilai dan tulisan Anda. Nama dan foto profil Anda tampil di sampingnya.',
+          'Ulasan: nilai, tulisan, dan foto yang Anda unggah. Nama dan foto profil Anda tampil di sampingnya. Foto ulasan tampil untuk umum setelah disetujui petugas.',
         ]}
       />
       <Section

@@ -10,7 +10,9 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductImage;
+use App\Models\ReviewPhoto;
 use App\Models\Tag;
+use App\Services\ReviewPhotoService;
 use App\Services\StockService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -130,14 +132,16 @@ class ProductController extends Controller
         return redirect()->route('admin.products.index')->with('success', 'Produk berhasil diperbarui.');
     }
 
-    public function destroy(Product $product)
+    public function destroy(Product $product, ReviewPhotoService $reviewPhotos)
     {
         Gate::authorize('delete', $product);
 
         $this->deleteFile($product->thumbnail);
         $product->images->each(fn (ProductImage $image) => $this->deleteFile($image->path));
 
+        $photos = ReviewPhoto::whereRelation('review', 'product_id', $product->id)->get();
         $product->delete();
+        $reviewPhotos->deleteFiles($photos);
 
         return back()->with('success', 'Produk berhasil dihapus.');
     }

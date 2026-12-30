@@ -182,6 +182,15 @@ export function CartProvider({ children }) {
     patch(owner, { conflicts: list })
   }
 
+  /** Harga dan stoknya dibaca ulang di server. Barang yang belum bisa ditambahkan ikut tampil di halaman keranjang. */
+  const reorder = async (orderId) => {
+    const { data } = await api.post(`/orders/${orderId}/reorder`)
+    const isSame = (a, b) => lineKey(a) === lineKey(b) && a.name === b.name
+    patch(owner, { cart: data.data })
+    saveConflicts([...conflicts.filter((old) => !data.conflicts.some((item) => isSame(item, old))), ...data.conflicts])
+    toast[data.conflicts.length ? 'error' : 'success'](data.message)
+  }
+
   const dismissConflict = (conflict) => saveConflicts(conflicts.filter((item) => item !== conflict))
 
   /** Pakai semua stok yang tersisa, setelah pembeli menyetujuinya. */
@@ -219,6 +228,7 @@ export function CartProvider({ children }) {
         addToCart,
         updateItem,
         removeItem,
+        reorder,
         acceptAvailable,
         dismissConflict,
       }}

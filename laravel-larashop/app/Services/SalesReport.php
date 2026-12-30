@@ -147,11 +147,12 @@ class SalesReport
 
     /**
      * Produk terlaris dari pesanan yang sudah dibayar dan tidak batal, dikurangi unit yang sudah kembali ke toko lewat retur.
-     * Produk bernama sama tidak digabung.
+     * Produk bernama sama tidak digabung. Nilainya harga jual dikali jumlah, sebelum diskon kupon.
      *
+     * @param  int|null  $limit  null = semua produk yang terjual
      * @return Collection<int, OrderItem>
      */
-    public function topProducts(int $limit = 5): Collection
+    public function topProducts(?int $limit = 5): Collection
     {
         $returned = OrderReturnItem::query()
             ->whereRelation('orderReturn', fn (Builder $return) => $return->whereIn('status', [ReturnStatus::Received, ReturnStatus::Refunded]))

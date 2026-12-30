@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CategoryRequest;
 use App\Models\Category;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class CategoryController extends Controller
 {
@@ -16,7 +17,7 @@ class CategoryController extends Controller
     {
         $categories = Category::withCount('products')
             ->when($request->search, fn ($query, $search) => $query->where('name', 'like', "%{$search}%"))
-            ->latest()
+            ->ordered()
             ->paginate(10)
             ->withQueryString();
 
@@ -32,6 +33,7 @@ class CategoryController extends Controller
     {
         $data = $request->validated();
         $data['image'] = $this->uploadFile($request, 'image', 'categories');
+        $data['sort_order'] = Category::max('sort_order') + 1;
 
         Category::create($data);
 
@@ -51,6 +53,32 @@ class CategoryController extends Controller
         $category->update($data);
 
         return redirect()->route('admin.categories.index')->with('success', 'Kategori berhasil diperbarui.');
+    }
+
+    /**
+     * Tukar tempat dengan kategori di atas atau di bawahnya. Nomornya dirapikan sekalian, jadi nomor kembar tidak mengganggu.
+     */
+    public function move(Request $request, Category $category)
+    {
+        $step = $request->validate(['direction' => ['required', 'in:up,down']])['direction'] === 'up' ? -1 : 1;
+
+        DB::transaction(function () use ($category, $step) {
+            $ids = Category::ordered()->lockForUpdate()->pluck('id')->all();
+            $from = array_search($category->id, $ids, true);
+            $to = $from + $step;
+
+            if (! isset($ids[$to])) {
+                return;
+            }
+
+            [$ids[$from], $ids[$to]] = [$ids[$to], $ids[$from]];
+
+            foreach ($ids as $index => $id) {
+                Category::whereKey($id)->where('sort_order', '!=', $index + 1)->update(['sort_order' => $index + 1]);
+            }
+        });
+
+        return back()->withFragment("kategori-{$category->id}");
     }
 
     public function destroy(Category $category)

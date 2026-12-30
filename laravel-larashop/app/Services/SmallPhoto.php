@@ -87,6 +87,25 @@ class SmallPhoto
         return ob_get_clean();
     }
 
+    /**
+     * Versi WebP yang digambar ulang. Catatan di berkas asli, misalnya lokasi pengambilan foto, tidak ikut.
+     * Return null jika foto tidak bisa dibaca atau terlalu besar.
+     */
+    public static function redraw(string $contents, int $maxWidth): ?string
+    {
+        $size = @getimagesizefromstring($contents);
+        $image = $size ? self::open($contents, $size) : null;
+
+        if (! $image) {
+            return null;
+        }
+
+        ob_start();
+        imagewebp(self::resize($image, min($maxWidth, imagesx($image))), null, 80);
+
+        return ob_get_clean();
+    }
+
     public static function delete(string $path): void
     {
         Storage::disk('public')->delete(self::path($path));

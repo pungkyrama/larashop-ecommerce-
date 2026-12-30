@@ -17,6 +17,8 @@ use Illuminate\Validation\ValidationException;
  */
 class StockService
 {
+    public function __construct(protected ShopNotifier $notifier) {}
+
     /**
      * Ubah stok dan catat sisanya. Baris produk harus sudah dikunci oleh transaksi pemanggil.
      *
@@ -31,6 +33,9 @@ class StockService
         if ($variant) {
             $product->syncVariants();
         }
+
+        $stock = ($variant ?? $product)->stock;
+        $this->notifier->stockChanged($product, $variant, $stock - $change, $stock, $by);
 
         return $this->record($product, $change, $reason, $by, $order, $note, $variant);
     }

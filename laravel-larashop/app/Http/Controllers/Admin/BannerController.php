@@ -25,7 +25,7 @@ class BannerController extends Controller
 
     public function store(BannerRequest $request)
     {
-        $data = $request->validated();
+        $data = $request->safe()->except('version');
         $data['image'] = $this->uploadFile($request, 'image', 'banners');
 
         Banner::create($data);
@@ -40,7 +40,7 @@ class BannerController extends Controller
 
     public function update(BannerRequest $request, Banner $banner)
     {
-        $data = $request->validated();
+        $data = $request->safe()->except('version');
         $data['image'] = $this->uploadFile($request, 'image', 'banners', $banner->image);
 
         $banner->update($data);
