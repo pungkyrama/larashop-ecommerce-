@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\DemoLogin;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
@@ -63,6 +65,14 @@ class AuthController extends Controller
             'token' => $user->createToken('react-app')->plainTextToken,
             'user' => new UserResource($user->load(['role', 'profile'])),
         ]);
+    }
+
+    /**
+     * Isi formulir masuk untuk tab "Pembeli". Selalu null di luar komputer pengembangan.
+     */
+    public function demoLogin(DemoLogin $demoLogin): JsonResponse
+    {
+        return response()->json(['data' => $demoLogin->for(Role::CUSTOMER)]);
     }
 
     public function logout(Request $request)

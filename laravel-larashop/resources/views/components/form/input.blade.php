@@ -9,7 +9,7 @@
     @endif
 
     <input type="{{ $type }}" id="{{ $name }}" name="{{ $name }}"
-        value="{{ $type === 'password' ? '' : old($field, $value) }}"
+        value="{{ $type === 'password' ? $value : old($field, $value) }}"
         {{ $attributes->class(['form-input', 'ring-rose-500' => $errors->has($field)]) }}>
 
     @if ($hint)

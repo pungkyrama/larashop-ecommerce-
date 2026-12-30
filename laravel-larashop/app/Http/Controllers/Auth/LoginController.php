@@ -3,15 +3,20 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Role;
+use App\Services\DemoLogin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class LoginController extends Controller
 {
-    public function create()
+    public function create(Request $request, DemoLogin $demoLogin): View
     {
-        return view('auth.login');
+        $demo = $demoLogin->for(Role::ADMIN);
+
+        return view('auth.login', ['hasDemo' => $demo !== null, 'filled' => $request->boolean('demo') ? $demo : null]);
     }
 
     public function store(Request $request)

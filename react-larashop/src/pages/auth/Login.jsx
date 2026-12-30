@@ -1,11 +1,12 @@
 import { LayoutDashboard, Store } from 'lucide-react'
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import AuthCard from '../../components/AuthCard'
 import Input from '../../components/Input'
 import Notice from '../../components/Notice'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
+import { useApi } from '../../lib/useApi'
 import { usePageTitle } from '../../lib/usePageTitle'
 import { useSubmit } from '../../lib/useSubmit'
 
@@ -24,6 +25,21 @@ export default function Login() {
     // Redirect ditangani oleh <GuestRoute> (kembali ke halaman asal)
   })
 
+  // Akun demo hanya dikirim server di komputer pengembangan
+  const demo = useApi('/demo-login').data?.data
+  const submitButton = useRef(null)
+  const fillDemo = useCallback(() => {
+    if (!demo) return
+    setForm(demo)
+    submitButton.current?.focus()
+  }, [demo])
+
+  // Dibuka lewat tab "Pembeli" di halaman masuk panel
+  const wantsDemo = searchParams.has('demo')
+  useEffect(() => {
+    if (wantsDemo) fillDemo()
+  }, [wantsDemo, fillDemo])
+
   return (
     <AuthCard
       title="Selamat datang kembali"
@@ -34,11 +50,18 @@ export default function Login() {
       <nav aria-label="Masuk sebagai" className="mb-6">
         <p className="mb-2 text-sm font-medium">Masuk sebagai</p>
         <div className="grid grid-cols-2 gap-1 rounded-full bg-ink/5 p-1">
-          <span aria-current="page" className={`${TAB} bg-brand text-white`}><Store className="size-4" /> Pembeli</span>
-          <a href={`${import.meta.env.VITE_ADMIN_URL}/login`} className={`${TAB} text-ink/70 hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-brand`}>
+          <button type="button" onClick={fillDemo} aria-current="page" className={`${TAB} bg-brand text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand`}>
+            <Store className="size-4" /> Pembeli
+          </button>
+          <a href={`${import.meta.env.VITE_ADMIN_URL}/login${demo ? '?demo=1' : ''}`} className={`${TAB} text-ink/70 hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-brand`}>
             <LayoutDashboard className="size-4" /> Admin
           </a>
         </div>
+        {demo && (
+          <p className="mt-2 text-xs text-slate-600">
+            {form.email === demo.email ? 'Akun demo sudah terisi. Tekan Masuk.' : 'Klik Pembeli atau Admin untuk mengisi akun demo.'}
+          </p>
+        )}
       </nav>
 
       {searchParams.get('verified') && <Notice tone="success" className="mb-5">Email berhasil diverifikasi. Silakan masuk.</Notice>}
@@ -56,7 +79,7 @@ export default function Login() {
           onChange={(e) => setForm({ ...form, password: e.target.value })}
           error={errors.password}
         />
-        <button disabled={loading} className="btn btn-primary w-full py-3">{loading ? 'Memproses...' : 'Masuk'}</button>
+        <button ref={submitButton} disabled={loading} className="btn btn-primary w-full py-3">{loading ? 'Memproses...' : 'Masuk'}</button>
       </form>
     </AuthCard>
   )

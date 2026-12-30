@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->group(function () {
     Route::post('register', [V1\AuthController::class, 'register'])->middleware('throttle:6,1,register');
     Route::post('login', [V1\AuthController::class, 'login'])->middleware('throttle:6,1');
+    Route::get('demo-login', [V1\AuthController::class, 'demoLogin']);
     Route::post('forgot-password', [V1\AuthController::class, 'forgotPassword'])->middleware('throttle:6,1');
     Route::post('reset-password', [V1\AuthController::class, 'resetPassword'])->middleware('throttle:6,1,reset-password');
 
