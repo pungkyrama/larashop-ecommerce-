@@ -1,5 +1,5 @@
 import { CircleCheck, Clock, Landmark, Upload } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import ErrorState from '../components/ErrorState'
 import Input from '../components/Input'
@@ -185,10 +185,16 @@ function PaymentSection({ order, onUpdated }) {
 
   return (
     <section className="card space-y-5 p-6">
-      <div className="flex items-start gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">
-        <Clock className="mt-0.5 size-5 shrink-0" />
-        <p>Selesaikan pembayaran sebelum <b>{formatDate(order.payment_deadline)}</b> atau pesanan akan dibatalkan otomatis.</p>
-      </div>
+      {/* Selama bukti diperiksa server tidak mengirim tenggat, karena pesanan tidak akan dibatalkan otomatis */}
+      {order.payment_deadline && (
+        <div className="flex items-start gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">
+          <Clock className="mt-0.5 size-5 shrink-0" />
+          <p>
+            {payment?.status === 'rejected' ? 'Unggah ulang bukti transfer' : 'Selesaikan pembayaran'} sebelum{' '}
+            <b>{formatDate(order.payment_deadline)}</b> atau pesanan akan dibatalkan otomatis.
+          </p>
+        </div>
+      )}
 
       <div>
         <h2 className="mb-3 flex items-center gap-2 font-semibold"><Landmark className="size-5 text-indigo-600" /> Transfer ke rekening berikut</h2>
@@ -204,12 +210,12 @@ function PaymentSection({ order, onUpdated }) {
         <p className="mt-3 text-sm">Jumlah transfer: <b className="text-indigo-600">{formatRupiah(order.total)}</b></p>
       </div>
 
-      {payment?.proof_url && (
+      {payment?.has_proof && (
         <div className={`rounded-xl p-4 text-sm ${payment.status === 'rejected' ? 'bg-rose-50 text-rose-700' : 'bg-sky-50 text-sky-700'}`}>
           {payment.status === 'rejected'
-            ? 'Bukti pembayaran ditolak admin. Silakan unggah ulang bukti yang benar.'
+            ? `Bukti pembayaran ditolak admin${payment.rejection_reason ? `: ${payment.rejection_reason}` : ''}. Silakan unggah ulang bukti yang benar.`
             : 'Bukti pembayaran sudah diunggah dan sedang diverifikasi admin.'}{' '}
-          <a href={payment.proof_url} target="_blank" rel="noreferrer" className="font-semibold underline">Lihat bukti</a>
+          <ProofPreview key={order.histories[0]?.created_at} orderId={order.id} />
         </div>
       )}
 
@@ -224,10 +230,42 @@ function PaymentSection({ order, onUpdated }) {
             {errors.proof && <p className="mt-1.5 text-xs text-rose-600">{errors.proof[0]}</p>}
           </div>
           <button disabled={uploading} className="btn btn-primary sm:col-span-2">
-            <Upload className="size-4" /> {uploading ? 'Mengunggah...' : payment?.proof_url ? 'Unggah Ulang Bukti' : 'Kirim Bukti Pembayaran'}
+            <Upload className="size-4" /> {uploading ? 'Mengunggah...' : payment?.has_proof ? 'Unggah Ulang Bukti' : 'Kirim Bukti Pembayaran'}
           </button>
         </form>
       )}
     </section>
+  )
+}
+
+// Bukti transfer bersifat privat, jadi gambarnya diambil lewat axios supaya token login ikut terkirim
+function ProofPreview({ orderId }) {
+  const toast = useToast()
+  const [url, setUrl] = useState(null)
+  const [loading, setLoading] = useState(false)
+
+  // Lepaskan gambar dari memori saat ditutup atau pindah halaman
+  useEffect(() => () => url && URL.revokeObjectURL(url), [url])
+
+  const toggle = async () => {
+    if (url) return setUrl(null)
+    setLoading(true)
+    try {
+      const { data } = await api.get(`/orders/${orderId}/payment/proof`, { responseType: 'blob' })
+      setUrl(URL.createObjectURL(data))
+    } catch (error) {
+      toast.error(error.response?.status === 404 ? 'Berkas bukti tidak ditemukan.' : errorMessage(error))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <>
+      <button type="button" onClick={toggle} disabled={loading} aria-expanded={Boolean(url)} className="font-semibold underline">
+        {loading ? 'Memuat...' : url ? 'Tutup bukti' : 'Lihat bukti'}
+      </button>
+      {url && <img src={url} alt="Bukti transfer Anda" className="mt-3 max-h-80 rounded-lg" />}
+    </>
   )
 }

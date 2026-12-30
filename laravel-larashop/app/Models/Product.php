@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 #[Fillable([
     'category_id', 'brand_id', 'name', 'sku', 'description', 'price',
@@ -95,10 +96,16 @@ class Product extends Model
     #[Scope]
     protected function applyFilters(Builder $query, array $filters): void
     {
+        // Isi URL bebas diubah pengunjung, jadi filter yang bukan teks (mis. search[]=a) diabaikan.
+        $filters = array_filter($filters, 'is_string');
+
         $query
             ->when($filters['search'] ?? null, function ($query, $search) {
-                $query->where(fn ($q) => $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('sku', 'like', "%{$search}%"));
+                // % dan _ dicari sebagai huruf biasa. Tanda "!" dipakai sebagai escape karena bawaan MySQL dan SQLite berbeda.
+                $keyword = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], Str::limit($search, 100, '')).'%';
+
+                $query->where(fn ($q) => $q->whereRaw("name like ? escape '!'", [$keyword])
+                    ->orWhereRaw("sku like ? escape '!'", [$keyword]));
             })
             ->when($filters['category'] ?? null, fn ($query, $slug) => $query->whereHas('category', fn ($q) => $q->where('slug', $slug)))
             ->when($filters['brand'] ?? null, fn ($query, $slug) => $query->whereHas('brand', fn ($q) => $q->where('slug', $slug)))

@@ -87,13 +87,10 @@ class AuthController extends Controller
     {
         $request->validate(['email' => ['required', 'email']]);
 
-        $status = Password::sendResetLink($request->only('email'));
+        // Jawabannya selalu sama, supaya orang lain tidak bisa mengecek email mana yang terdaftar.
+        Password::sendResetLink($request->only('email'));
 
-        if ($status !== Password::RESET_LINK_SENT) {
-            throw ValidationException::withMessages(['email' => __($status)]);
-        }
-
-        return response()->json(['message' => __($status)]);
+        return response()->json(['message' => __('passwords.requested')]);
     }
 
     public function resetPassword(Request $request)

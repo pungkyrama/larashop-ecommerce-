@@ -8,11 +8,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 #[Fillable([
     'invoice_number', 'user_id', 'courier_id', 'coupon_id', 'recipient_name', 'phone',
-    'shipping_address', 'subtotal', 'discount', 'shipping_cost', 'total', 'status', 'notes', 'paid_at',
+    'shipping_address', 'subtotal', 'discount', 'shipping_cost', 'total', 'status', 'notes', 'paid_at', 'payment_due_at',
 ])]
 class Order extends Model
 {
@@ -25,6 +26,7 @@ class Order extends Model
             'shipping_cost' => 'integer',
             'total' => 'integer',
             'paid_at' => 'datetime',
+            'payment_due_at' => 'datetime',
         ];
     }
 
@@ -75,5 +77,14 @@ class Order extends Model
     public function isPending(): bool
     {
         return $this->status === OrderStatus::Pending;
+    }
+
+    /**
+     * Batas waktu pembayaran. Pesanan yang dibuat sebelum kolom payment_due_at ada memakai created_at.
+     */
+    public function paymentDeadline(): Carbon
+    {
+        return $this->payment_due_at
+            ?? $this->created_at->copy()->addMinutes(config('shop.payment_deadline_minutes'));
     }
 }

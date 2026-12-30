@@ -23,6 +23,8 @@ Dokumen ini menghubungkan tahap 05, 07, 09, 10 dan 11. **Bagian “Saat ini” m
 
 ## 2. Perbaikan berprioritas tinggi
 
+**F08 dan F09 sudah diperbaiki pada 30 Desember 2026.** Hasilnya ada di [STATUS](STATUS.md). Teks di bawah adalah rancangan awalnya.
+
 ### F08 · Bukti transfer
 
 Alur yang harus dilacak mencakup `Api/V1/OrderController::pay`, trait `HandlesUploads`, `Models/Payment.php`, `Http/Resources/OrderResource.php`, `resources/views/admin/orders/show.blade.php` dan `react-larashop/src/pages/OrderDetail.jsx`. Berkas bukti menggunakan penyimpanan publik saat ini. Jangan mengubah akses gambar katalog atau avatar secara massal saat memperbaikinya.

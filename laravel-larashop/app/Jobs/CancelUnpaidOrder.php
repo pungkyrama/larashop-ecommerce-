@@ -2,7 +2,6 @@
 
 namespace App\Jobs;
 
-use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Services\OrderService;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -22,19 +21,8 @@ class CancelUnpaidOrder implements ShouldQueue
      */
     public function handle(OrderService $orderService): void
     {
-        $order = $this->order->fresh('payment');
-
-        if (! $order->isPending() || filled($order->payment?->proof)) {
-            return;
+        if ($orderService->cancelIfUnpaid($this->order)) {
+            Log::info("Pesanan {$this->order->invoice_number} dibatalkan otomatis.");
         }
-
-        $deadline = $order->created_at->copy()->addMinutes(config('shop.payment_deadline_minutes'));
-        if (now()->lt($deadline)) {
-            return;
-        }
-
-        $orderService->changeStatus($order, OrderStatus::Cancelled, null, 'Dibatalkan otomatis: melewati batas waktu pembayaran');
-
-        Log::info("Pesanan {$order->invoice_number} dibatalkan otomatis.");
     }
 }

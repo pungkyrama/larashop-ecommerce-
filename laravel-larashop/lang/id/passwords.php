@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 return [
+    'requested' => 'Jika email terdaftar, tautan untuk mereset kata sandi sudah dikirim. Periksa kotak masuk Anda.',
     'reset' => 'Kata sandi Anda sudah direset!',
     'sent' => 'Kami sudah mengirim surel yang berisi tautan untuk mereset kata sandi Anda!',
     'throttled' => 'Harap tunggu sebelum mencoba lagi.',

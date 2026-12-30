@@ -14,6 +14,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     $this->seed();
     Storage::fake('public');
+    Storage::fake('local');
 });
 
 test('guest can register as customer via api', function () {

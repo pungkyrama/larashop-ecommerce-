@@ -87,6 +87,10 @@ class UserController extends Controller
 
         $user->update($data);
 
+        if (isset($data['password'])) {
+            $user->tokens()->delete();
+        }
+
         return redirect()->route('admin.users.index')->with('success', 'Pengguna berhasil diperbarui.');
     }
 
@@ -94,8 +98,12 @@ class UserController extends Controller
     {
         Gate::authorize('delete', $user);
 
-        $this->deleteFile($user->avatar);
+        if ($user->orders()->exists()) {
+            return back()->with('error', "{$user->name} punya riwayat pesanan, jadi tidak bisa dihapus. Nonaktifkan akunnya lewat menu edit.");
+        }
+
         $user->delete();
+        $this->deleteFile($user->avatar);
 
         return back()->with('success', 'Pengguna berhasil dihapus.');
     }

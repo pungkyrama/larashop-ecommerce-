@@ -1,5 +1,11 @@
 <?php
 
+use App\Models\Address;
+use App\Models\Courier;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\User;
+use App\Services\OrderService;
 use Tests\TestCase;
 
 /*
@@ -42,4 +48,18 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something() {}
+/**
+ * Isi keranjang lalu checkout lewat OrderService, supaya data pesanan sama dengan alur asli.
+ */
+function placeOrder(User $customer, Product $product, int $quantity = 1): Order
+{
+    $address = $customer->addresses()->first() ?? Address::factory()->for($customer)->create();
+    $courier = Courier::first() ?? Courier::factory()->create();
+
+    $customer->cart()->firstOrCreate()->items()->create(['product_id' => $product->id, 'quantity' => $quantity]);
+
+    return app(OrderService::class)->checkout($customer, [
+        'address_id' => $address->id,
+        'courier_id' => $courier->id,
+    ]);
+}

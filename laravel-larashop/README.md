@@ -982,7 +982,7 @@ return new class extends Migration
 php artisan migrate
 ```
 
-Cek hasilnya dengan `php artisan migrate:status`: semua (27 file) harus berstatus **Ran**. Di HeidiSQL/phpMyAdmin, database `larashop` kini berisi **32 tabel** (31 tabel + tabel `migrations`). Untuk menguji, migration bisa di-*rollback*:
+Cek hasilnya dengan `php artisan migrate:status`: semua (29 file) harus berstatus **Ran**. Di HeidiSQL/phpMyAdmin, database `larashop` kini berisi **32 tabel** (31 tabel + tabel `migrations`). Untuk menguji, migration bisa di-*rollback*:
 
 ```bash
 php artisan migrate:rollback   # membatalkan batch terakhir
@@ -11599,6 +11599,7 @@ createRoot(document.getElementById('root')).render(
 | 1 | `larashop` | `php artisan serve` | http://127.0.0.1:8100 |
 | 2 | `larashop` | `npm run dev` | port 5184 (aset CSS/JS panel admin) |
 | 3 | `larashop` | `php artisan queue:work` | (queue worker) |
+| opsional | `larashop` | `php artisan schedule:work` | membersihkan token login yang kedaluwarsa setiap hari |
 | 4 | `larashop-web` | `npm run dev` | http://localhost:5183 |
 
 > 💡 Agar data kembali bersih seperti awal: `php artisan migrate:fresh --seed`.

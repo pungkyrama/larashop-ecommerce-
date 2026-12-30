@@ -9,6 +9,7 @@ use App\Services\OrderService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
@@ -43,6 +44,13 @@ class OrderController extends Controller
         return view('admin.orders.show', compact('order'));
     }
 
+    public function paymentProof(Order $order)
+    {
+        Gate::authorize('view', $order);
+
+        return $order->payment->proofResponse();
+    }
+
     public function updateStatus(Request $request, Order $order)
     {
         Gate::authorize('update', $order);
@@ -53,13 +61,11 @@ class OrderController extends Controller
             'note' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $status = OrderStatus::from($data['status']);
-
-        if (! $order->status->canTransitionTo($status)) {
-            return back()->with('error', "Status tidak bisa diubah dari {$order->status->label()} ke {$status->label()}.");
+        try {
+            $this->orderService->changeStatus($order, OrderStatus::from($data['status']), $request->user(), $data['note'] ?? null, $data['tracking_number'] ?? null);
+        } catch (ValidationException $exception) {
+            return back()->with('error', $exception->getMessage());
         }
-
-        $this->orderService->changeStatus($order, $status, $request->user(), $data['note'] ?? null, $data['tracking_number'] ?? null);
 
         return back()->with('success', 'Status pesanan berhasil diperbarui.');
     }
@@ -68,11 +74,13 @@ class OrderController extends Controller
     {
         Gate::authorize('update', $order);
 
-        if (! $order->isPending() || blank($order->payment?->proof)) {
-            return back()->with('error', 'Pembayaran ini tidak dapat diverifikasi.');
-        }
+        $data = $request->validate(['proof_version' => ['nullable', 'string']]);
 
-        $this->orderService->verifyPayment($order, $request->user());
+        try {
+            $this->orderService->verifyPayment($order, $request->user(), $data['proof_version'] ?? null);
+        } catch (ValidationException $exception) {
+            return back()->with('error', $exception->getMessage());
+        }
 
         return back()->with('success', 'Pembayaran berhasil diverifikasi.');
     }
@@ -81,9 +89,16 @@ class OrderController extends Controller
     {
         Gate::authorize('update', $order);
 
-        $data = $request->validate(['reason' => ['required', 'string', 'max:255']]);
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:200'],
+            'proof_version' => ['nullable', 'string'],
+        ]);
 
-        $this->orderService->rejectPayment($order, $request->user(), $data['reason']);
+        try {
+            $this->orderService->rejectPayment($order, $request->user(), $data['reason'], $data['proof_version'] ?? null);
+        } catch (ValidationException $exception) {
+            return back()->with('error', $exception->getMessage());
+        }
 
         return back()->with('success', 'Bukti pembayaran ditolak. Customer dapat mengunggah ulang.');
     }

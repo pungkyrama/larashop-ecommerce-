@@ -1,7 +1,9 @@
 <?php
 
+use App\Models\Order;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
@@ -159,7 +161,7 @@ test('admin can delete another user and their avatar is removed', function () {
     Storage::fake('public');
 
     $admin = User::whereRelation('role', 'slug', Role::ADMIN)->first();
-    $customer = User::whereRelation('role', 'slug', Role::CUSTOMER)->first();
+    $customer = User::factory()->customer()->create();
 
     $avatarPath = 'avatars/dummy.jpg';
     Storage::disk('public')->put($avatarPath, 'dummy content');
@@ -172,4 +174,30 @@ test('admin can delete another user and their avatar is removed', function () {
 
     $this->assertDatabaseMissing('users', ['id' => $customer->id]);
     Storage::disk('public')->assertMissing($avatarPath);
+});
+
+test('admin cannot delete a user with orders so the sales history stays intact', function () {
+    Storage::fake('public');
+
+    $admin = User::whereRelation('role', 'slug', Role::ADMIN)->first();
+    $customer = Order::first()->user;
+    $orderCount = Order::count();
+    $revenue = Order::sum('total');
+
+    $avatarPath = 'avatars/pelanggan.jpg';
+    Storage::disk('public')->put($avatarPath, 'dummy content');
+    $customer->update(['avatar' => $avatarPath]);
+
+    $this->actingAs($admin)
+        ->delete(route('admin.users.destroy', $customer))
+        ->assertRedirect()
+        ->assertSessionHas('error');
+
+    $this->assertDatabaseHas('users', ['id' => $customer->id]);
+    expect(Order::count())->toBe($orderCount)
+        ->and(Order::sum('total'))->toEqual($revenue);
+    Storage::disk('public')->assertExists($avatarPath);
+
+    // Penghapusan langsung di database juga ditolak oleh kunci asing.
+    expect(fn () => User::whereKey($customer->id)->delete())->toThrow(QueryException::class);
 });

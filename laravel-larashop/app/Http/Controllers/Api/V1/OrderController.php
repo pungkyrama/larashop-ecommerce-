@@ -3,19 +3,17 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\OrderStatus;
-use App\Http\Controllers\Concerns\HandlesUploads;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\OrderResource;
 use App\Models\Order;
 use App\Services\OrderService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
 {
-    use HandlesUploads;
-
     public function __construct(protected OrderService $orderService) {}
 
     public function index(Request $request)
@@ -23,7 +21,7 @@ class OrderController extends Controller
         $request->validate(['status' => ['nullable', Rule::enum(OrderStatus::class)]]);
 
         $orders = $request->user()->orders()
-            ->with(['items.product'])
+            ->with(['items.product', 'payment'])
             ->withCount('items')
             ->when($request->status, fn ($query, $status) => $query->where('status', $status))
             ->latest()
@@ -50,27 +48,23 @@ class OrderController extends Controller
             'proof' => ['required', 'image', 'max:2048'],
         ]);
 
-        $order->payment->update([
-            'bank_name' => $data['bank_name'],
-            'account_name' => $data['account_name'],
-            'proof' => $this->uploadFile($request, 'proof', 'payments', $order->payment->proof),
-            'status' => 'pending',
-        ]);
-
-        $order->histories()->create([
-            'status' => $order->status,
-            'user_id' => $request->user()->id,
-            'note' => 'Bukti pembayaran diunggah, menunggu verifikasi admin',
-        ]);
+        $this->orderService->submitProof($order, $request->user(), $request->file('proof'), Arr::only($data, ['bank_name', 'account_name']));
 
         return $this->show($order)->additional(['message' => 'Bukti pembayaran berhasil diunggah.']);
+    }
+
+    public function paymentProof(Order $order)
+    {
+        Gate::authorize('view', $order);
+
+        return $order->payment->proofResponse();
     }
 
     public function cancel(Request $request, Order $order)
     {
         Gate::authorize('cancel', $order);
 
-        $this->orderService->changeStatus($order, OrderStatus::Cancelled, $request->user(), 'Dibatalkan oleh pembeli');
+        $this->orderService->cancelByCustomer($order, $request->user());
 
         return $this->show($order)->additional(['message' => 'Pesanan berhasil dibatalkan.']);
     }

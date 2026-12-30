@@ -8,6 +8,7 @@ use App\Http\Resources\UserResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class ProfileController extends Controller
 {
@@ -58,8 +59,14 @@ class ProfileController extends Controller
             'password' => ['required', 'confirmed', Password::defaults()],
         ]);
 
-        $request->user()->update(['password' => $data['password']]);
+        $user = $request->user();
+        $user->update(['password' => $data['password']]);
 
-        return response()->json(['message' => 'Password berhasil diubah.']);
+        $currentToken = $user->currentAccessToken();
+        $user->tokens()
+            ->when($currentToken instanceof PersonalAccessToken, fn ($query) => $query->whereKeyNot($currentToken->getKey()))
+            ->delete();
+
+        return response()->json(['message' => 'Password berhasil diubah. Perangkat lain sudah dikeluarkan.']);
     }
 }

@@ -30,7 +30,7 @@ class OrderResource extends JsonResource
             'paid_at' => $this->paid_at,
             'payment_deadline' => $this->when(
                 $this->status === OrderStatus::Pending,
-                fn () => $this->created_at->copy()->addMinutes(config('shop.payment_deadline_minutes'))
+                fn () => $this->payment?->isWaitingForReview() ? null : $this->paymentDeadline()
             ),
             'bank_accounts' => $this->when($this->status === OrderStatus::Pending, config('shop.bank_accounts')),
             'courier' => $this->whenLoaded('courier', fn () => $this->courier?->only(['name', 'service', 'estimate'])),
@@ -48,7 +48,8 @@ class OrderResource extends JsonResource
                 'status' => $this->payment->status,
                 'bank_name' => $this->payment->bank_name,
                 'account_name' => $this->payment->account_name,
-                'proof_url' => $this->payment->proof_url,
+                'has_proof' => filled($this->payment->proof),
+                'rejection_reason' => $this->payment->rejection_reason,
             ]),
             'shipment' => $this->whenLoaded('shipment', fn () => $this->shipment?->only(['tracking_number', 'shipped_at', 'delivered_at'])),
             'histories' => $this->whenLoaded('histories', fn () => $this->histories->map(fn ($history) => [

@@ -4,10 +4,10 @@ use App\Http\Controllers\Api\V1;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
-    Route::post('register', [V1\AuthController::class, 'register']);
+    Route::post('register', [V1\AuthController::class, 'register'])->middleware('throttle:6,1,register');
     Route::post('login', [V1\AuthController::class, 'login'])->middleware('throttle:6,1');
     Route::post('forgot-password', [V1\AuthController::class, 'forgotPassword'])->middleware('throttle:6,1');
-    Route::post('reset-password', [V1\AuthController::class, 'resetPassword']);
+    Route::post('reset-password', [V1\AuthController::class, 'resetPassword'])->middleware('throttle:6,1,reset-password');
 
     Route::get('banners', [V1\CatalogController::class, 'banners']);
     Route::get('categories', [V1\CatalogController::class, 'categories']);
@@ -38,12 +38,13 @@ Route::prefix('v1')->group(function () {
         Route::get('wishlist', [V1\WishlistController::class, 'index']);
         Route::post('wishlist/{product}', [V1\WishlistController::class, 'toggle']);
 
-        Route::post('coupons/check', [V1\CheckoutController::class, 'checkCoupon']);
-        Route::post('checkout', [V1\CheckoutController::class, 'store']);
+        Route::post('coupons/check', [V1\CheckoutController::class, 'checkCoupon'])->middleware('throttle:10,1,coupon');
+        Route::post('checkout', [V1\CheckoutController::class, 'store'])->middleware('throttle:10,1,checkout');
 
         Route::get('orders', [V1\OrderController::class, 'index']);
         Route::get('orders/{order}', [V1\OrderController::class, 'show']);
-        Route::post('orders/{order}/payment', [V1\OrderController::class, 'pay']);
+        Route::post('orders/{order}/payment', [V1\OrderController::class, 'pay'])->middleware('throttle:10,1,payment');
+        Route::get('orders/{order}/payment/proof', [V1\OrderController::class, 'paymentProof']);
         Route::post('orders/{order}/cancel', [V1\OrderController::class, 'cancel']);
         Route::post('orders/{order}/complete', [V1\OrderController::class, 'complete']);
 

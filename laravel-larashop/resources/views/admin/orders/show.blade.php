@@ -66,9 +66,9 @@
                     </dl>
 
                     <div>
-                        @if ($payment?->proof_url)
-                            <a href="{{ $payment->proof_url }}" target="_blank">
-                                <img src="{{ $payment->proof_url }}" alt="Bukti transfer" class="max-h-56 rounded-xl ring-1 ring-slate-200">
+                        @if ($payment?->proof)
+                            <a href="{{ route('admin.orders.payment.proof', $order) }}" target="_blank">
+                                <img src="{{ route('admin.orders.payment.proof', $order) }}" alt="Bukti transfer" class="max-h-56 rounded-xl ring-1 ring-slate-200">
                             </a>
                         @else
                             <div class="grid h-40 place-items-center rounded-xl border-2 border-dashed border-slate-200 text-sm text-slate-400">Belum ada bukti transfer</div>
@@ -76,15 +76,17 @@
                     </div>
                 </div>
 
-                @if ($order->isPending() && $payment?->proof && $payment?->status === 'pending')
+                @if ($order->isPending() && $payment?->isWaitingForReview())
                     <div class="mt-6 flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row">
                         <form method="POST" action="{{ route('admin.orders.payment.verify', $order) }}" data-confirm="Verifikasi pembayaran ini?">
                             @csrf
+                            <input type="hidden" name="proof_version" value="{{ $payment->proof_version }}">
                             <button class="btn btn-primary"><i data-lucide="badge-check" class="size-4"></i> Verifikasi Pembayaran</button>
                         </form>
                         <form method="POST" action="{{ route('admin.orders.payment.reject', $order) }}" class="flex flex-1 gap-2">
                             @csrf
-                            <input name="reason" placeholder="Alasan penolakan..." class="form-input" required>
+                            <input type="hidden" name="proof_version" value="{{ $payment->proof_version }}">
+                            <input name="reason" placeholder="Alasan penolakan..." maxlength="200" class="form-input" required>
                             <button class="btn btn-danger">Tolak</button>
                         </form>
                     </div>

@@ -56,6 +56,7 @@ Route::middleware(['auth', 'verified', 'active', 'role:admin,staff'])
         Route::get('orders', [Admin\OrderController::class, 'index'])->name('orders.index');
         Route::get('orders/{order}', [Admin\OrderController::class, 'show'])->name('orders.show');
         Route::patch('orders/{order}/status', [Admin\OrderController::class, 'updateStatus'])->name('orders.status');
+        Route::get('orders/{order}/payment/proof', [Admin\OrderController::class, 'paymentProof'])->name('orders.payment.proof');
         Route::post('orders/{order}/payment/verify', [Admin\OrderController::class, 'verifyPayment'])->name('orders.payment.verify');
         Route::post('orders/{order}/payment/reject', [Admin\OrderController::class, 'rejectPayment'])->name('orders.payment.reject');
 

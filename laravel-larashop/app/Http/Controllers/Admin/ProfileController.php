@@ -68,6 +68,7 @@ class ProfileController extends Controller
         ]);
 
         $request->user()->update(['password' => $data['password']]);
+        $request->user()->tokens()->delete();
 
         return back()->with('success', 'Password berhasil diubah.');
     }

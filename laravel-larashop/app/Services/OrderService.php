@@ -9,10 +9,15 @@ use App\Jobs\SendOrderStatusUpdate;
 use App\Models\Coupon;
 use App\Models\Courier;
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\Product;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * Semua logika bisnis pesanan dikumpulkan di sini supaya bisa dipakai ulang
@@ -27,29 +32,46 @@ class OrderService
      */
     public function checkout(User $user, array $data): Order
     {
-        $cart = $user->cart()->with('items.product')->first();
-
-        if (! $cart || $cart->items->isEmpty()) {
-            throw ValidationException::withMessages(['cart' => 'Keranjang belanja masih kosong.']);
-        }
-
         $address = $user->addresses()->findOrFail($data['address_id']);
         $courier = Courier::active()->findOrFail($data['courier_id']);
 
-        $order = DB::transaction(function () use ($user, $cart, $address, $courier, $data) {
-            $subtotal = 0;
+        $order = DB::transaction(function () use ($user, $address, $courier, $data) {
+            // Kunci keranjang dan kupon sebelum membaca isinya, supaya checkout kedua melihat hasil yang pertama.
+            $cart = $user->cart()->lockForUpdate()->first();
 
-            foreach ($cart->items as $item) {
-                $product = Product::lockForUpdate()->find($item->product_id);
+            if (filled($data['coupon_code'] ?? null)) {
+                Coupon::where('code', strtoupper($data['coupon_code']))->lockForUpdate()->first();
+            }
+
+            $items = $cart?->items()->orderBy('product_id')->get();
+
+            if (! $items || $items->isEmpty()) {
+                throw ValidationException::withMessages(['cart' => 'Keranjang belanja masih kosong.']);
+            }
+
+            // Subtotal, item, dan pengurangan stok memakai produk terkunci yang sama.
+            $products = Product::whereKey($items->pluck('product_id'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $lines = [];
+
+            foreach ($items as $item) {
+                $product = $products->get($item->product_id);
 
                 if (! $product?->is_active || $product->stock < $item->quantity) {
                     throw ValidationException::withMessages([
-                        'cart' => "Stok produk {$item->product->name} tidak mencukupi.",
+                        'cart' => $product ? "Stok produk {$product->name} tidak mencukupi." : 'Ada produk yang sudah tidak dijual.',
                     ]);
                 }
 
-                $subtotal += $product->price * $item->quantity;
+                $lines[] = [
+                    'product_id' => $product->id,
+                    'product_name' => $product->name,
+                    'price' => $product->price,
+                    'quantity' => $item->quantity,
+                    'subtotal' => $product->price * $item->quantity,
+                ];
             }
+
+            $subtotal = array_sum(array_column($lines, 'subtotal'));
 
             [$coupon, $discount] = $this->resolveCoupon($user, $data['coupon_code'] ?? null, $subtotal);
 
@@ -66,18 +88,13 @@ class OrderService
                 'total' => $subtotal - $discount + $courier->cost,
                 'status' => OrderStatus::Pending,
                 'notes' => $data['notes'] ?? null,
+                'payment_due_at' => $this->newPaymentDeadline(),
             ]);
 
-            foreach ($cart->items as $item) {
-                $order->items()->create([
-                    'product_id' => $item->product_id,
-                    'product_name' => $item->product->name,
-                    'price' => $item->product->price,
-                    'quantity' => $item->quantity,
-                    'subtotal' => $item->product->price * $item->quantity,
-                ]);
+            $order->items()->createMany($lines);
 
-                $item->product->decrement('stock', $item->quantity);
+            foreach ($lines as $line) {
+                $products->get($line['product_id'])->decrement('stock', $line['quantity']);
             }
 
             $order->payment()->create(['amount' => $order->total]);
@@ -97,8 +114,7 @@ class OrderService
 
         SendOrderInvoice::dispatch($order);
 
-        CancelUnpaidOrder::dispatch($order)
-            ->delay(now()->addMinutes(config('shop.payment_deadline_minutes')));
+        CancelUnpaidOrder::dispatch($order)->delay($order->payment_due_at);
 
         return $order;
     }
@@ -124,67 +140,234 @@ class OrderService
 
     /**
      * Ubah status pesanan + catat riwayat + kirim notifikasi email (via queue).
+     * Status "paid" hanya bisa dicapai lewat verifyPayment().
      */
     public function changeStatus(Order $order, OrderStatus $status, ?User $by = null, ?string $note = null, ?string $trackingNumber = null): Order
     {
         DB::transaction(function () use ($order, $status, $by, $note, $trackingNumber) {
-            $order->update(['status' => $status]);
+            $locked = $this->lockOrder($order);
 
-            match ($status) {
-                OrderStatus::Cancelled => $this->restoreStockAndCoupon($order),
-                OrderStatus::Shipped => $order->shipment()->update([
-                    'tracking_number' => $trackingNumber,
-                    'shipped_at' => now(),
-                ]),
-                OrderStatus::Completed => $order->shipment()->update(['delivered_at' => now()]),
-                default => null,
-            };
+            if (! $locked->status->canTransitionTo($status)) {
+                throw ValidationException::withMessages([
+                    'status' => "Status tidak bisa diubah dari {$locked->status->label()} ke {$status->label()}.",
+                ]);
+            }
 
-            $order->histories()->create([
-                'status' => $status,
-                'user_id' => $by?->id,
-                'note' => $note ?: 'Status diubah menjadi '.$status->label(),
+            $this->applyStatus($locked, $status, $by, $note, $trackingNumber);
+        });
+
+        return $this->refreshAndNotify($order);
+    }
+
+    /**
+     * Pembeli hanya boleh membatalkan selama pesanan belum dibayar, termasuk saat petugas memverifikasi di waktu yang sama.
+     */
+    public function cancelByCustomer(Order $order, User $customer): Order
+    {
+        DB::transaction(function () use ($order, $customer) {
+            $locked = $this->lockOrder($order);
+
+            if (! $locked->isPending()) {
+                throw ValidationException::withMessages([
+                    'status' => "Pesanan tidak bisa dibatalkan karena sudah berstatus {$locked->status->label()}.",
+                ]);
+            }
+
+            $note = $locked->payment?->proof
+                ? 'Dibatalkan oleh pembeli. Bukti transfer pernah diunggah, periksa apakah dana sudah masuk.'
+                : 'Dibatalkan oleh pembeli';
+
+            $this->applyStatus($locked, OrderStatus::Cancelled, $customer, $note);
+        });
+
+        return $this->refreshAndNotify($order);
+    }
+
+    /**
+     * Batalkan pesanan yang melewati tenggat tanpa bukti, atau yang buktinya ditolak dan tidak diunggah ulang.
+     * Return false jika pesanan sudah tidak memenuhi syarat.
+     */
+    public function cancelIfUnpaid(Order $order): bool
+    {
+        $cancelled = DB::transaction(function () use ($order) {
+            $locked = $this->lockOrder($order);
+
+            if (! $locked->isPending() || $locked->payment?->isWaitingForReview() || now()->lt($locked->paymentDeadline())) {
+                return false;
+            }
+
+            $this->applyStatus($locked, OrderStatus::Cancelled, null, 'Dibatalkan otomatis: melewati batas waktu pembayaran');
+
+            return true;
+        });
+
+        if ($cancelled) {
+            $this->refreshAndNotify($order);
+        }
+
+        return $cancelled;
+    }
+
+    /**
+     * Simpan bukti transfer. Berkas lama baru dihapus setelah data yang baru tersimpan.
+     *
+     * @param  array{bank_name:string, account_name:string}  $data
+     */
+    public function submitProof(Order $order, User $by, UploadedFile $file, array $data): Order
+    {
+        $disk = Storage::disk(Payment::PROOF_DISK);
+        $path = $file->store('payments', Payment::PROOF_DISK);
+
+        try {
+            $oldPath = DB::transaction(function () use ($order, $by, $data, $path) {
+                $locked = $this->lockOrder($order);
+
+                if (! $locked->isPending()) {
+                    throw ValidationException::withMessages([
+                        'proof' => "Pesanan ini sudah berstatus {$locked->status->label()}.",
+                    ]);
+                }
+
+                $oldPath = $locked->payment->proof;
+
+                $locked->payment->update([
+                    'bank_name' => $data['bank_name'],
+                    'account_name' => $data['account_name'],
+                    'proof' => $path,
+                    'status' => 'pending',
+                    'rejection_reason' => null,
+                    'verified_by' => null,
+                    'verified_at' => null,
+                ]);
+
+                $locked->histories()->create([
+                    'status' => $locked->status,
+                    'user_id' => $by->id,
+                    'note' => 'Bukti pembayaran diunggah, menunggu verifikasi admin',
+                ]);
+
+                return $oldPath;
+            });
+        } catch (Throwable $exception) {
+            $disk->delete($path);
+
+            throw $exception;
+        }
+
+        if ($oldPath) {
+            $disk->delete($oldPath);
+        }
+
+        return $order->refresh();
+    }
+
+    public function verifyPayment(Order $order, User $by, ?string $proofVersion = null): void
+    {
+        DB::transaction(function () use ($order, $by, $proofVersion) {
+            $locked = $this->lockOrder($order);
+            $this->ensureReviewable($locked, $proofVersion);
+
+            $locked->payment->update([
+                'status' => 'verified',
+                'verified_by' => $by->id,
+                'verified_at' => now(),
+            ]);
+
+            $locked->paid_at = now();
+            $this->applyStatus($locked, OrderStatus::Paid, $by, 'Pembayaran diverifikasi');
+        });
+
+        $this->refreshAndNotify($order);
+    }
+
+    /**
+     * Tolak bukti dan beri pelanggan tenggat baru untuk mengunggah ulang.
+     */
+    public function rejectPayment(Order $order, User $by, string $reason, ?string $proofVersion = null): void
+    {
+        DB::transaction(function () use ($order, $by, $reason, $proofVersion) {
+            $locked = $this->lockOrder($order);
+            $this->ensureReviewable($locked, $proofVersion);
+
+            $locked->payment->update([
+                'status' => 'rejected',
+                'rejection_reason' => $reason,
+                'verified_by' => $by->id,
+                'verified_at' => now(),
+            ]);
+
+            $locked->update(['payment_due_at' => $this->newPaymentDeadline()]);
+
+            $locked->histories()->create([
+                'status' => $locked->status,
+                'user_id' => $by->id,
+                'note' => "Bukti pembayaran ditolak: {$reason}",
             ]);
         });
 
-        SendOrderStatusUpdate::dispatch($order);
+        $this->refreshAndNotify($order);
+
+        CancelUnpaidOrder::dispatch($order)->delay($order->payment_due_at);
+    }
+
+    /**
+     * Baca ulang pesanan dengan kunci baris. Hanya berlaku di dalam transaksi.
+     */
+    protected function lockOrder(Order $order): Order
+    {
+        return Order::lockForUpdate()->findOrFail($order->id);
+    }
+
+    protected function ensureReviewable(Order $order, ?string $proofVersion): void
+    {
+        if (! $order->isPending() || ! $order->payment?->isWaitingForReview()) {
+            throw ValidationException::withMessages(['payment' => 'Pembayaran ini tidak sedang menunggu pemeriksaan.']);
+        }
+
+        if ($proofVersion !== null && $proofVersion !== $order->payment->proof_version) {
+            throw ValidationException::withMessages([
+                'payment' => 'Pelanggan baru saja mengganti bukti transfer. Periksa bukti yang terbaru.',
+            ]);
+        }
+    }
+
+    protected function applyStatus(Order $order, OrderStatus $status, ?User $by, ?string $note, ?string $trackingNumber = null): void
+    {
+        $order->update(['status' => $status]);
+
+        match ($status) {
+            OrderStatus::Cancelled => $this->restoreStockAndCoupon($order),
+            OrderStatus::Shipped => $order->shipment()->update([
+                'tracking_number' => $trackingNumber,
+                'shipped_at' => now(),
+            ]),
+            OrderStatus::Completed => $order->shipment()->update(['delivered_at' => now()]),
+            default => null,
+        };
+
+        $order->histories()->create([
+            'status' => $status,
+            'user_id' => $by?->id,
+            'note' => $note ?: 'Status diubah menjadi '.$status->label(),
+        ]);
+    }
+
+    protected function refreshAndNotify(Order $order): Order
+    {
+        SendOrderStatusUpdate::dispatch($order->refresh());
 
         return $order;
     }
 
-    public function verifyPayment(Order $order, User $by): void
+    protected function newPaymentDeadline(): Carbon
     {
-        $order->payment->update([
-            'status' => 'verified',
-            'verified_by' => $by->id,
-            'verified_at' => now(),
-        ]);
-
-        $order->update(['paid_at' => now()]);
-
-        $this->changeStatus($order, OrderStatus::Paid, $by, 'Pembayaran diverifikasi');
-    }
-
-    public function rejectPayment(Order $order, User $by, string $reason): void
-    {
-        $order->payment->update([
-            'status' => 'rejected',
-            'verified_by' => $by->id,
-            'verified_at' => now(),
-        ]);
-
-        $order->histories()->create([
-            'status' => $order->status,
-            'user_id' => $by->id,
-            'note' => "Bukti pembayaran ditolak: {$reason}",
-        ]);
-
-        SendOrderStatusUpdate::dispatch($order);
+        return now()->addMinutes(config('shop.payment_deadline_minutes'));
     }
 
     protected function restoreStockAndCoupon(Order $order): void
     {
-        foreach ($order->items()->with('product')->get() as $item) {
+        // Urutan product_id sama dengan checkout, supaya dua transaksi tidak saling menunggu.
+        foreach ($order->items()->with('product')->orderBy('product_id')->get() as $item) {
             $item->product?->increment('stock', $item->quantity);
         }
 

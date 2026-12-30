@@ -28,7 +28,7 @@ class ProductController extends Controller
             default => $query->latest(),
         };
 
-        $perPage = min($request->integer('per_page', 12), 48);
+        $perPage = max(1, min($request->integer('per_page') ?: 12, 48));
 
         return ProductResource::collection($query->paginate($perPage)->withQueryString());
     }
