@@ -2,7 +2,11 @@
 
 Toko online multikategori dengan panel admin, dari memilih produk sampai retur dan pengembalian dana. Tokonya dibuat dengan React, sedangkan API dan panel adminnya dengan Laravel.
 
-![Beranda toko LaraShop](docs/gambar/beranda.jpg)
+**[Buka toko](https://larashop.my.id)** · [Masuk sebagai pembeli demo](https://larashop.my.id/login?demo) · [Masuk ke panel admin demo](https://panel.larashop.my.id/login?demo=1)
+
+Akun demo sudah terisi di halaman masuk, jadi cukup tekan **Masuk**.
+
+[![Beranda toko LaraShop](docs/gambar/beranda.jpg)](https://larashop.my.id)
 
 > LaraShop adalah proyek portofolio. Produk, harga, ulasan, dan nomor rekeningnya hanya contoh. Pembayaran online memakai mode uji Midtrans, jadi tidak ada uang sungguhan yang berpindah.
 
