@@ -2,7 +2,7 @@
 
 [Panduan](README.md) · [Rencana eksekusi](08-rencana-eksekusi.md) · [Data dummy](09-data-dummy.md)
 
-**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Logo A dipilih, belum dipasang. Langkah 3 selesai: database asli berisi 75 produk baru dan data contohnya, dan kodenya di-commit ke branch yang sama.
+**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Langkah 3 selesai: database asli berisi 75 produk baru dan data contohnya, dan kodenya di-commit ke branch yang sama. Langkah 4 selesai, teruji di salinan database, dan di-commit ke branch yang sama. Langkah 5 selesai, teruji, dan sudah dimigrasi di database `larashop`, tetapi belum di-commit.
 
 ## Aturan pencatatan
 
@@ -22,8 +22,8 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | 1 | Kecepatan | **Selesai**, 30 Desember 2026. Branch lokal `tahap-1-kecepatan`. |
 | 2 | Bug transaksi dan keamanan | **Selesai**, 30 Desember 2026. Database asli sudah dimigrasi. Branch lokal `tahap-1-kecepatan`. |
 | 3 | Data dummy 75 produk | **Selesai**, 30 Desember 2026. Database asli sudah diisi. Branch lokal `tahap-1-kecepatan`. |
-| 4 | Logo, navbar, beranda, katalog, detail | Logo A dipilih (K-06), belum dipasang. Sisanya belum mulai. |
-| 5 | Keranjang tamu, autentikasi, admin inti | Belum mulai |
+| 4 | Logo, navbar, beranda, katalog, detail | **Selesai dan teruji di salinan database**, 30 Desember 2026. Branch lokal `tahap-1-kecepatan`. Sasaran LCP ponsel 2,5 detik belum tercapai. |
+| 5 | Keranjang tamu, autentikasi, admin inti | **Selesai dan teruji**, 30 Desember 2026. Database asli sudah dimigrasi. Belum di-commit. |
 | 6 | Varian, pembayaran otomatis, ongkir, retur | Belum mulai |
 | 7 | SEO dan persiapan online | Belum mulai |
 | 8 | CMS sederhana dan fitur tambahan | Belum mulai |
@@ -38,16 +38,95 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | K-04 | Sumber dan izin mengunduh 121 foto | **Disetujui pengguna**, 30 Desember 2026 | Unsplash, Pexels, atau Wikimedia Commons |
 | K-05 | Tiga akun login contoh dipertahankan saat data lama dihapus | Diterapkan di `demo:refresh` | Pertahankan sampai toko online |
 | K-06 | Pilihan logo | **A, disetujui pengguna** pada 30 Desember 2026. Dipasang di langkah 4 | Lihat [perbandingan](bukti/logo/perbandingan.png) |
-| K-07 | Penyedia pembayaran | Menunggu, langkah 6 | Bandingkan Midtrans dan Xendit dalam mode uji |
-| K-08 | Penyedia ongkir | Menunggu, langkah 6 | Bandingkan Biteship dan RajaOngkir |
+| K-07 | Penyedia pembayaran | **Midtrans, diputuskan pengguna** pada 30 Desember 2026 | Langkah 6, mulai dari mode uji (sandbox) |
+| K-08 | Penyedia ongkir | **RajaOngkir, diputuskan pengguna** pada 30 Desember 2026 | Langkah 6 |
 | K-09 | Aturan retur dan pengembalian dana | Menunggu, langkah 6 | Ditentukan pemilik toko |
-| K-10 | Tujuan akhir: portofolio atau toko sungguhan | Menunggu, langkah 7 | Menentukan kedalaman langkah 7 |
+| K-10 | Tujuan akhir: portofolio atau toko sungguhan | **Portofolio, diputuskan pengguna** pada 30 Desember 2026 | Langkah 7 cukup untuk demo yang aman. Pembayaran tetap di mode uji |
 | K-11 | Seluruh data dummy lama dihapus dan diganti data baru | **Disetujui pengguna.** Jumlahnya diubah dari 109 menjadi 75 produk pada 30 Desember 2026 | Langkah 3 |
 | K-12 | Setiap pekerjaan dicatat | **Disetujui pengguna** | Berlaku sekarang |
 | K-13 | Tenggat baru setelah bukti transfer ditolak | **Menunggu konfirmasi.** Sementara sama dengan tenggat awal, 24 jam sejak ditolak | Pertahankan |
 | K-14 | Sumber foto tambahan (Pexels) | **Tidak diperlukan lagi**, karena 75 foto produk sudah lengkap dari Wikimedia Commons | — |
 
 ## Catatan kerja
+
+### 30 Desember 2026 · Migrasi langkah 5 di database asli
+
+- **Izin.** Pengguna menyetujui pencadangan dan migrasi. Commit belum termasuk.
+- **Cadangan.** `LARASHOP-cadangan/larashop-sebelum-migrasi-langkah-5-20261230-105147.sql`. Dipulihkan ke database sementara, 32 tabel, tidak ada perbedaan. Database sementara sudah dihapus. Berkas ini berisi data pengguna, jadi jangan dibagikan.
+- **Migrasi.** Tiga migrasi `2026_12_30_1008*` berjalan. Sebelum dan sesudahnya sama: 150 pesanan, total Rp78.414.000, 75 produk, stok 2.110, 28 pengguna. Kelima bukti transfer mendapat waktu unggah.
+- **Diperiksa di database asli, hanya membaca.** Delapan halaman panel terbuka tanpa galat, dan pratinjau keranjang tamu menjawab lewat server di port 8000. Tidak ada pesanan percobaan yang dibuat.
+- **Kendala.** Server masih di port 8000, sedangkan toko meneruskan permintaan ke 8100. `queue:work` tidak berjalan.
+- **Cara membatalkan.** `php artisan migrate:rollback --step=3`, atau pulihkan cadangan di atas.
+- **Berikutnya.** Pengguna menyalakan ulang server dan `queue:work`, lalu commit langkah 4 dan 5 setelah diizinkan.
+
+### 30 Desember 2026 · Langkah 4, beranda, katalog, dan detail produk
+
+- **Permintaan.** Pengguna menyetujui perubahan beranda, katalog, dan detail produk serta penggantian warna ungu menjadi hijau, tanpa commit dulu.
+- **Beranda.** Satu produk utama tanpa geser otomatis, yaitu produk unggulan terbaru yang masih ada stoknya. Disusul kategori, pilihan kami, koleksi, paling banyak diulas, baru datang, dan info layanan. Setiap bagian punya pesan gagal dan tombol ulang sendiri.
+- **F07 selesai.** Klaim "Garansi uang kembali 100%" dan "Gratis ongkir" dihapus. Info layanan hanya memuat hal yang berlaku di toko. Footer menyebut toko ini proyek portofolio.
+- **Katalog.** Filter tersimpan di URL dan mengikuti tombol kembali dan maju. Filter bisa dihapus satu per satu. Di ponsel dan tablet, pilihan di panel bawah baru berlaku setelah "Terapkan". Posisi gulir kembali seperti semula saat pulang dari halaman produk.
+- **Detail.** Foto bisa diperbesar, spesifikasi menjadi tabel, dan jumlah selalu antara 1 dan stok. Tamu bisa menambah ke keranjang. "Beli langsung" memakai kontrak dari langkah 5. Di ponsel hanya ada satu bilah bawah.
+- **Pencarian.** Saran muncul setelah dua huruf dan bisa dipilih dengan panah. Jawaban lama yang datang terlambat tidak menimpa yang baru.
+- **API katalog.** Daftar produk dan produk terkait membawa status favorit pengguna dan jumlah ulasan. Urutan kini punya penentu kedua, supaya produk dengan nilai sama tidak muncul di dua halaman.
+- **Font.** Inter dan Playfair Display disimpan di `public/fonts`, jadi toko tidak lagi meminta font ke Google. Playfair yang diperkecil dinamai "LaraShop Display" karena lisensinya melarang nama asli untuk versi yang diubah. Lisensinya ikut disimpan.
+- **Warna.** Tidak ada lagi kelas ungu di toko, tampilan Blade, maupun kode Laravel. Status "diproses" menjadi biru dan "dikirim" menjadi sian. Avatar bawaan menjadi hijau. Aset panel sudah di-build ulang.
+- **Dibuat.** `WishlistButton.jsx`, `useAddToCart.js`, `useScrollPosition.js`, dan `CatalogApiTest.php`.
+- **Tes otomatis.** Semua 187 tes dengan 1.371 pemeriksaan lulus, termasuk 6 tes katalog baru. Pint lulus.
+- **Browser, salinan database.** 127 pemeriksaan lulus: 73 untuk halaman baru dan 54 untuk navbar yang diuji ulang. Mencakup ID-02, HOME-01, HOME-02, CAT-01, dan A11Y-01 pada 7 lebar layar (320 sampai 1440 px).
+- **HOME-01.** Pada 390×844, tombol beli produk utama berakhir di 546 px, di atas menu bawah yang mulai di 779 px. Pada 1366×855, di 484 px. Versi lama tidak menampilkan harga di layar pertama ponsel.
+- **Kecepatan.** Edge tanpa layar, 390×844, cache kosong, 1,6 Mbps, latensi 150 ms, CPU diperlambat 4×, median 3 kali, versi lama dan baru bergantian:
+
+  | Halaman | LCP lama | LCP baru | Harga pertama terlihat | Pergeseran (CLS) | Unduhan |
+  |---|---|---|---|---|---|
+  | Beranda | 4,75 detik | 4,10 detik | tidak ada → 3,4 detik | 0 → 0,021 | 649 → 1.055 kB |
+  | Katalog | 4,15 detik | 3,92 detik | tidak ada → 3,0 detik | 0,089 → 0 | 677 → 803 kB |
+
+- **Sasaran belum tercapai.** LCP ponsel masih di atas 2,5 detik. Unduhan beranda naik 406 kB. Empat foto koleksi (466 kB) dan delapan foto kategori (197 kB) disimpan jauh lebih besar dari ukuran tampilnya.
+- **Dicoba, tidak membantu.** "Baru datang" dikurangi dari 8 menjadi 4 produk, tetapi unduhan tetap sama. Perubahannya dipertahankan supaya beranda lebih pendek.
+- **Gagal di tengah jalan.** Spasi berlebih pada jumlah ulasan dan judul yang terlalu rapat dengan navbar, keduanya sudah diperbaiki. Beberapa kegagalan lain berasal dari skrip uji. Dua pengukuran kecepatan awal dibuang karena skripnya salah dan versi lama dibangun tanpa alamat API.
+- **Gambar.** [Beranda](bukti/langkah-4/beranda-desktop.jpg), [katalog](bukti/langkah-4/katalog-desktop.jpg), [detail](bukti/langkah-4/detail-desktop.jpg), [saran pencarian](bukti/langkah-4/saran-pencarian.jpg), [ponsel](bukti/langkah-4/beranda-katalog-detail-ponsel.jpg). Sebagian diambil sesaat sebelum "Baru datang" dikurangi.
+- **Belum diuji.** Safari, Firefox, ponsel sungguhan, pembesaran 200%, pembaca layar, dan INP.
+- **Perlu diputuskan nanti.** Avatar bawaan diambil dari ui-avatars.com, jadi nama pengguna terkirim ke layanan luar. Sebaiknya diganti inisial yang dibuat sendiri sebelum toko online.
+- **Commit.** Pengguna mengizinkan commit lokal tanpa push. `User.php` (warna avatar) ikut commit langkah 5 karena berisi perubahan kedua langkah. Berkas langkah 4 sudah dicoba di-build sendiri dan berhasil, tetapi tes Laravel hanya dijalankan bersama perubahan langkah 5. Sampai langkah 5 di-commit, keranjang tamu dan "Beli langsung" belum berfungsi di branch ini.
+- **Berikutnya.** Commit langkah 5, lalu foto kecil untuk kategori dan koleksi di langkah 7.
+
+### 30 Desember 2026 · Langkah 5, keranjang tamu, autentikasi, dan admin inti
+
+- **Permintaan.** Pengguna meminta langkah 5 dikerjakan bersamaan dengan langkah 4 di sesi lain, lalu info tahap yang bisa berjalan paralel.
+- **Harus dilakukan sebelum dipakai.** Cadangkan `larashop`, lalu jalankan `php artisan migrate` untuk tiga migrasi `2026_12_30_1008*`. Menunggu izin pengguna. Sampai itu dijalankan, checkout, dashboard, dan stok di database asli galat.
+- **Keranjang tamu.** Browser hanya menyimpan ID produk dan jumlah. Harga dan stok selalu dari `POST /cart/preview`. Setelah masuk, `POST /cart/merge` menggabungkannya tepat satu kali berkat `merge_id`. Jumlah yang melebihi stok dan barang nonaktif ditampilkan sebagai konflik, dan pembeli yang memutuskan.
+- **Beli langsung.** `/checkout?product=ID&quantity=N`. Isi keranjang tidak berubah.
+- **Checkout.** `checkout_id` membuat pengiriman ulang mengembalikan pesanan yang sama.
+- **Autentikasi.** Kembali ke halaman asal beserta filternya, tujuan ke situs lain ditolak, pesan saat sesi berakhir, tab lain ikut masuk dan keluar, tombol lihat password, dan pesan gagal di dalam formulir.
+- **Admin.** Sidebar geser di ponsel dan mode ikon di desktop, pencarian, dashboard dengan rentang tanggal, antrean pembayaran, serta halaman stok dengan riwayat. Stok hanya diubah lewat halaman Stok. Formulir produk menolak menimpa perubahan petugas lain. JavaScript panel turun dari 424 kB menjadi 11 kB.
+- **F11 selesai.** Terlaris dan pendapatan hanya menghitung pesanan yang dibayar dan tidak dibatalkan. Pesanan yang dibayar lalu dibatalkan ditampilkan terpisah.
+- **Dibuat.** `CartService`, `StockService`, `SalesReport`, `StockReason`, `CartMerge`, `StockMovement`, tiga controller admin, trait `ReadsFilters`, tiga migrasi, tampilan `inventory`, `payments`, dan `search`, serta tes `GuestCartTest`, `DirectCheckoutTest`, dan `Admin/{Access,Inventory,Layout,PaymentQueue,SalesReport}Test`. Di toko: `src/lib/{id,guestCart,redirect,useSubmit}.js` dan `Notice.jsx`.
+- **Tes otomatis.** Semua 187 tes dengan 1.371 pemeriksaan lulus, dijalankan dalam empat proses. Pint lulus.
+- **MySQL, salinan database.** Migrasi naik, mundur, dan naik lagi berhasil. Jumlah pesanan (150) dan totalnya tetap. Empat server bersamaan, tiga putaran: gabung, tambah barang, checkout, dan koreksi stok tidak menghasilkan barang, pesanan, atau stok ganda. Ini bukan uji beban.
+- **Browser, salinan database.** 115 pemeriksaan lulus: 76 di toko dan 39 di panel. Mencakup AUTH-01, AUTH-02, CART-01 sampai CART-03, ERR-02 untuk checkout, dan ADM-01 sampai ADM-03. Halaman panel yang diperiksa (25), keranjang, checkout, akun, dan halaman masuk tidak melebar pada 320 sampai 1366 px atau lebih.
+- **Gambar.** [Dashboard](bukti/langkah-5/admin-dashboard.jpg), [dashboard ponsel](bukti/langkah-5/admin-dashboard-ponsel.jpg), [pembayaran](bukti/langkah-5/admin-pembayaran.jpg), [stok](bukti/langkah-5/admin-stok.jpg), [konflik keranjang](bukti/langkah-5/keranjang-konflik.jpg), [keranjang ponsel](bukti/langkah-5/keranjang-ponsel.jpg).
+- **Ditemukan dan diperbaiki saat uji.** Empat jenis halaman panel melebar di lebar tertentu, fokus tidak masuk ke sidebar ponsel, beberapa kotak cari dan tombol alamat tanpa nama untuk pembaca layar, serta sumbu grafik memakai titik desimal.
+- **Tidak terjelaskan.** Satu putaran uji browser berhenti di skenario sesi karena batas waktu. Tiga putaran berikutnya lulus, dan kedua tab terbukti diam setelah berganti akun. Penyebabnya tidak ditemukan.
+- **Belum dikerjakan.** Favorit untuk tamu tetap perlu login. Pengembalian dana baru berupa angka dan peringatan, menunggu K-09.
+- **Belum diuji.** Safari, Firefox, ponsel sungguhan, pembaca layar, dan pengiriman email sungguhan.
+- **Kecepatan dengan 75 produk, sebelum langkah 5, laptop memakai baterai.** Katalog 81–83 ms, beranda tamu 281–298 ms (sasaran 250 ms belum tercapai). Perlu diukur ulang saat laptop dicolok listrik.
+- **Commit.** Belum. `AuthCard.jsx` dan layout admin memakai logo dari langkah 4, jadi langkah 4 harus di-commit lebih dulu atau bersamaan.
+- **Cara membatalkan.** `php artisan migrate:rollback --step=3`, lalu kembalikan berkas dari Git. Riwayat stok ikut terhapus.
+- **Berikutnya.** Migrasi database asli, commit, lalu langkah 6. Yang bisa paralel dengan sisa langkah 4: varian bagian server dan panel, serta bagian langkah 7 yang tidak menyentuh halaman toko.
+
+### 30 Desember 2026 · Langkah 4, logo A dan navbar toko
+
+- **Permintaan.** Pengguna menyetujui pemasangan logo A dan perapian navbar, tanpa commit dulu. Halaman lain menunggu pengguna melihat hasilnya.
+- **Pembagian berkas.** Langkah 5 dikerjakan sesi lain bersamaan. Sesi ini memegang navbar, footer, layout, kartu produk, tiga halaman utama toko, `index.css`, dan aset logo. Logo di layout admin dan `AuthCard.jsx` dipasang sesi langkah 5.
+- **Logo.** Komponen `Logo.jsx` di toko dan `<x-logo>` di Blade. Terpasang di navbar, footer, halaman masuk admin, dan halaman awal Laravel. Favicon SVG menyesuaikan tema gelap, ditambah `favicon.ico` dan ikon 180 px.
+- **Navbar.** Mengikuti [03](03-identitas-navigasi.md): melayang, mengecil setelah gulir lebih dari 36 px, dan melebar saat dibuka. Menu, pencarian, dan akun memakai satu panel. Kategori baru diambil saat menu akan dibuka.
+- **Ponsel.** Menu bawah berisi Beranda, Kategori, Favorit, Keranjang, dan Akun. Disembunyikan di checkout dan saat panel terbuka.
+- **Berbeda dari spesifikasi.** Kepekatan latar 92% sejak awal, karena 84% terlihat pucat di latar terang. Kategori berupa tautan, jadi klik langsung membuka katalog. Belum ada pintasan panel admin, kampanye di akhir menu ponsel, logo susunan vertikal, dan ikon 192/512.
+- **Diperiksa.** 54 pemeriksaan browser lulus di salinan database: NAV-01 sampai NAV-03 dan A11Y-01 sampai A11Y-03 untuk navbar, pada 7 lebar layar (320 sampai 1440 px), sebagai tamu dan pelanggan. `BrandingTest` 8 tes lulus. Gambar: [desktop dan admin](bukti/langkah-4/navbar-desktop-dan-admin.jpg), [ponsel](bukti/langkah-4/navbar-ponsel.jpg).
+- **Gagal di tengah jalan.** Garis ikon menu menimpa tulisan, serta area klik logo dan tombol Daftar kurang dari 44 px. Ketiganya sudah diperbaiki dan diuji ulang.
+- **Ukuran.** JavaScript toko naik dari 119 kB menjadi 122 kB, dan CSS dari 8 kB menjadi 10 kB (terkompresi).
+- **Belum diuji.** Safari, iPhone, Firefox, pembesaran 200%, pembaca layar, dan kecepatan setelah perubahan. Halaman masuk admin diperiksa dengan CSS uji. Warnanya baru benar setelah sesi langkah 5 menambah warna di `app.css` dan menjalankan build.
+- **Berikutnya.** Pengguna melihat hasilnya, lalu beranda, katalog, dan detail. Tombol dan tautan di isi halaman masih ungu.
 
 ### 30 Desember 2026 · Database asli diisi 75 produk
 
