@@ -39,6 +39,6 @@ class Category extends Model
     {
         return Attribute::get(fn () => $this->image
             ? Storage::disk('public')->url($this->image)
-            : "https://picsum.photos/seed/category-{$this->slug}/400/400");
+            : config('app.url').'/images/tanpa-gambar.svg');
     }
 }

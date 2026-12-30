@@ -9,105 +9,125 @@ use App\Models\Tag;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 class CatalogSeeder extends Seeder
 {
+    private const CATEGORIES = [
+        'Elektronik' => 'Audio, pengisi daya, dan perlengkapan meja kerja.',
+        'Fashion Pria' => 'Pakaian, sepatu, dan aksesori pria untuk sehari-hari.',
+        'Fashion Wanita' => 'Pakaian, hijab, tas, dan sepatu wanita.',
+        'Rumah Tangga' => 'Peralatan dapur, kamar, dan penataan rumah.',
+        'Olahraga' => 'Perlengkapan latihan di rumah dan kegiatan luar ruang.',
+        'Buku' => 'Buku pengetahuan, cerita, dan jurnal.',
+        'Spare Part Motor' => 'Suku cadang dan perawatan sepeda motor.',
+        'Spare Part Mobil' => 'Suku cadang dan perawatan mobil.',
+    ];
+
     public function run(): void
     {
-        $catalog = [
-            'Elektronik' => ['Earbuds Bluetooth ANC', 'Power Bank 20000mAh', 'Smartwatch Fitness', 'Speaker Portable Mini', 'Keyboard Mechanical RGB', 'Mouse Wireless Silent'],
-            'Fashion Pria' => ['Kemeja Flanel Kotak', 'Kaos Polos Cotton Combed', 'Celana Chino Slim Fit', 'Jaket Bomber Waterproof', 'Sneakers Canvas Classic', 'Topi Baseball Basic'],
-            'Fashion Wanita' => ['Blouse Linen Oversize', 'Rok Plisket Panjang', 'Tote Bag Kanvas', 'Hijab Voal Premium', 'Cardigan Rajut Lembut', 'Flat Shoes Comfort'],
-            'Rumah Tangga' => ['Rice Cooker Digital 1.8L', 'Blender Serbaguna', 'Set Pisau Dapur Stainless', 'Rak Sepatu Susun 5', 'Lampu Meja LED', 'Botol Minum 1 Liter'],
-            'Olahraga' => ['Matras Yoga Anti Slip', 'Dumbbell Set 10kg', 'Sepatu Lari Ringan', 'Jersey Futsal Dry-Fit', 'Tali Skipping Speed', 'Tas Gym Duffel'],
-            'Buku' => ['Belajar Laravel', 'Penulisan Clean Code Edisi Indonesia', 'Atomic Habits', 'Mahir JavaScript Modern', 'Desain UI/UX Praktis', 'Filosofi Teras'],
-            'Spare Part Motor' => [
-                'Busi Iridium Racing Motor',
-                'Kampas Rem Cakram Depan Motor',
-                'Oli Mesin Motor Matic 10W-40 0.8L',
-                'Aki Kering Motor GTZ5S 12V 3.5Ah',
-                'V-Belt & Roller Set CVT Motor Matic',
-                'Filter Udara Motor Matic Injeksi',
-                'Rantai & Gear Paket Motor Bebek',
-                'Shockbreaker Belakang Motor 330mm',
-            ],
-            'Spare Part Mobil' => [
-                'Filter Oli Mesin Mobil Universal',
-                'Kampas Rem Depan Mobil (Brake Pads)',
-                'Oli Mesin Mobil Full Synthetic 5W-30 4L',
-                'Aki Kering Mobil Maintenance Free 12V 45Ah',
-                'Wiper Blade Frameless Kaca Depan Mobil',
-                'Filter Udara Mesin Mobil (Air Filter)',
-                'Busi Mobil Iridium Long Life',
-                'Kopling Set (Clutch Disc & Cover) Mobil',
-            ],
-        ];
+        $rows = self::rows();
 
-        $brands = collect([
-            'Nusantara', 'Arkana', 'Bumi Living', 'Kinetik',
-            'Pustaka Kita', 'Lumina', 'Rimba', 'Sentosa',
-            'Aspira', 'Federal Parts', 'Denso', 'Bosch', 'Astra Otoparts',
-        ])
-            ->map(fn ($name) => Brand::create([
-                'name' => $name,
-                'description' => "Produk original dari brand {$name}.",
-            ]));
+        $categories = collect(self::CATEGORIES)->map(fn (string $description, string $name) => Category::create([
+            'name' => $name,
+            'description' => $description,
+            'image' => 'categories/'.Str::slug($name).'.webp',
+        ]));
 
-        $tags = collect(['Best Seller', 'Promo', 'Terbaru', 'Original', 'Eksklusif', 'Ramah Lingkungan'])
-            ->map(fn ($name) => Tag::create(['name' => $name]));
+        $brands = collect($rows)->groupBy('merek')->map(fn ($items, string $name) => Brand::create([
+            'name' => $name,
+            'description' => "Merek contoh untuk {$items->pluck('kategori')->unique()->implode(' dan ')}.",
+        ]));
 
-        $categoryBrandMap = [
-            'Spare Part Motor' => ['Aspira', 'Federal Parts', 'Denso', 'Bosch', 'Astra Otoparts'],
-            'Spare Part Mobil' => ['Bosch', 'Denso', 'Astra Otoparts', 'Aspira', 'Federal Parts'],
-            'Buku' => ['Pustaka Kita', 'Nusantara', 'Sentosa'],
-            'Elektronik' => ['Lumina', 'Kinetik', 'Arkana', 'Bosch'],
-            'Fashion Pria' => ['Nusantara', 'Arkana', 'Rimba'],
-            'Fashion Wanita' => ['Nusantara', 'Arkana', 'Lumina'],
-            'Rumah Tangga' => ['Bumi Living', 'Lumina', 'Sentosa'],
-            'Olahraga' => ['Kinetik', 'Rimba', 'Nusantara'],
-        ];
+        $tags = collect($rows)->flatMap(fn (array $row) => explode(',', $row['tag']))->unique()->values()
+            ->mapWithKeys(fn (string $name) => [$name => Tag::create(['name' => $name])->id]);
 
-        foreach ($catalog as $categoryName => $productNames) {
-            $catSlug = Str::slug($categoryName);
-            $categoryImage = Storage::disk('public')->exists("categories/{$catSlug}.jpg")
-                ? "categories/{$catSlug}.jpg"
-                : null;
-
-            $category = Category::create([
-                'name' => $categoryName,
-                'description' => "Koleksi produk {$categoryName} pilihan.",
-                'image' => $categoryImage,
+        foreach ($rows as $index => $row) {
+            $product = new Product([
+                'category_id' => $categories[$row['kategori']]->id,
+                'brand_id' => $brands[$row['merek']]->id,
+                'name' => $row['nama'],
+                'sku' => $row['sku'],
+                'description' => self::description($row),
+                'price' => (int) $row['harga'],
+                'stock' => (int) $row['stok'],
+                'weight' => (int) $row['berat_gram'],
+                'thumbnail' => "products/{$row['slug']}.webp",
+                'is_active' => true,
+                'is_featured' => $row['unggulan'] === '1',
             ]);
 
-            $matchedBrandNames = $categoryBrandMap[$categoryName] ?? null;
-            $categoryBrands = $matchedBrandNames
-                ? $brands->filter(fn (Brand $brand) => in_array($brand->name, $matchedBrandNames))
-                : $brands;
+            // Tersebar sebelum penjualan contoh (90 hari), supaya urutan "terbaru" mencampur semua kategori.
+            $createdAt = now()->subDays(91 + ($index * 29) % 75);
+            $product->forceFill(['created_at' => $createdAt, 'updated_at' => $createdAt])->save();
+            $product->tags()->attach(collect(explode(',', $row['tag']))->map(fn (string $name) => $tags[$name]));
+        }
 
-            if ($categoryBrands->isEmpty()) {
-                $categoryBrands = $brands;
-            }
+        // Tes tidak perlu menyalin berkas.
+        if (! app()->runningUnitTests()) {
+            self::copyAssets();
+        }
+    }
 
-            foreach ($productNames as $productName) {
-                $brand = $categoryBrands->random();
+    /**
+     * @return list<array<string, string>>
+     */
+    public static function rows(): array
+    {
+        $file = fopen(database_path('seeders/data/produk.csv'), 'r');
+        $header = fgetcsv($file, escape: '');
+        $rows = [];
 
-                $prodSlug = Str::slug($productName);
-                $thumbnail = Storage::disk('public')->exists("products/{$prodSlug}.jpg")
-                    ? "products/{$prodSlug}.jpg"
-                    : null;
+        while (($values = fgetcsv($file, escape: '')) !== false) {
+            $rows[] = array_combine($header, $values);
+        }
 
-                $product = Product::factory()->create([
-                    'category_id' => $category->id,
-                    'brand_id' => $brand->id,
-                    'name' => $productName,
-                    'thumbnail' => $thumbnail,
-                    'description' => "{$productName} dari {$brand->name} adalah pilihan tepat untuk kebutuhan {$categoryName} Anda.\n\n"
-                        ."Dibuat dengan material berkualitas, nyaman digunakan sehari-hari, dan sudah melalui quality control sebelum dikirim.\n\n"
-                        .'Garansi 7 hari tukar barang jika produk yang diterima tidak sesuai.',
-                ]);
+        fclose($file);
 
-                $product->tags()->attach($tags->random(rand(1, 3))->pluck('id'));
+        return $rows;
+    }
+
+    /**
+     * Lokasi semua foto contoh, relatif terhadap database/seeders/assets dan disk public.
+     *
+     * @return list<string>
+     */
+    public static function assetPaths(): array
+    {
+        return [
+            ...array_map(fn (array $row) => "products/{$row['slug']}.webp", self::rows()),
+            ...array_map(fn (string $name) => 'categories/'.Str::slug($name).'.webp', array_keys(self::CATEGORIES)),
+            ...array_map(fn (int $number) => "banners/banner-{$number}.webp", range(1, 4)),
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function missingAssets(): array
+    {
+        return array_values(array_filter(
+            self::assetPaths(),
+            fn (string $path) => ! is_file(database_path("seeders/assets/{$path}")),
+        ));
+    }
+
+    public static function copyAssets(): void
+    {
+        foreach (self::assetPaths() as $path) {
+            if (! Storage::disk('public')->put($path, file_get_contents(database_path("seeders/assets/{$path}")))) {
+                throw new RuntimeException("Foto {$path} gagal disalin.");
             }
         }
+    }
+
+    /**
+     * @param  array<string, string>  $row
+     */
+    private static function description(array $row): string
+    {
+        $specifications = collect(explode(';', $row['spesifikasi']))->map(fn (string $item) => '• '.trim($item));
+
+        return "{$row['keterangan']}\n\nSpesifikasi:\n{$specifications->implode("\n")}";
     }
 }

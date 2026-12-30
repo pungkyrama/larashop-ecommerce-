@@ -10,14 +10,22 @@ class BannerSeeder extends Seeder
     public function run(): void
     {
         $banners = [
-            ['title' => 'Belanja Hemat Akhir Bulan', 'subtitle' => 'Pakai kupon HEMAT10 untuk diskon 10%', 'image' => 'https://picsum.photos/seed/banner-1/1600/600'],
-            ['title' => 'Koleksi Elektronik Terbaru', 'subtitle' => 'Gadget pilihan dengan garansi resmi', 'image' => 'https://picsum.photos/seed/banner-2/1600/600'],
-            ['title' => 'Spare Part Motor & Mobil Terlengkap', 'subtitle' => 'Suku cadang original dan bergaransi untuk kendaraan Anda', 'image' => 'https://picsum.photos/seed/banner-sparepart/1600/600'],
-            ['title' => 'Gratis Ongkir Tanpa Drama', 'subtitle' => 'Potongan Rp 25.000 dengan kode DISKON25K', 'image' => 'https://picsum.photos/seed/banner-3/1600/600'],
+            ['title' => 'Rumah Rapi, Hati Senang', 'subtitle' => 'Perlengkapan dapur, kamar, dan kamar mandi', 'category' => 'rumah-tangga'],
+            ['title' => 'Warna Baru untuk Gaya Anda', 'subtitle' => 'Hijab, tas, dan sepatu untuk setiap hari', 'category' => 'fashion-wanita'],
+            ['title' => 'Siap Menjelajah', 'subtitle' => 'Tenda, ransel, dan perlengkapan latihan', 'category' => 'olahraga'],
+            ['title' => 'Rawat Motor Anda', 'subtitle' => 'Suku cadang dan perawatan sepeda motor', 'category' => 'spare-part-motor'],
         ];
 
         foreach ($banners as $index => $banner) {
-            Banner::create($banner + ['link' => '/products', 'sort_order' => $index + 1]);
+            $number = $index + 1;
+
+            Banner::create([
+                'title' => $banner['title'],
+                'subtitle' => $banner['subtitle'],
+                'image' => "banners/banner-{$number}.webp",
+                'link' => "/products?category={$banner['category']}",
+                'sort_order' => $number,
+            ]);
         }
     }
 }

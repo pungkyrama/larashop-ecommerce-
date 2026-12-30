@@ -4,36 +4,51 @@ namespace Database\Seeders;
 
 use App\Models\Address;
 use App\Models\Profile;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class UserSeeder extends Seeder
 {
+    /**
+     * Akun tetap untuk login (password semua: "password").
+     */
+    public const LOGIN_ACCOUNTS = [
+        'admin@larashop.test' => ['Admin LaraShop', Role::ADMIN],
+        'staff@larashop.test' => ['Staff Gudang', Role::STAFF],
+        'customer@larashop.test' => ['Budi Santoso', Role::CUSTOMER],
+    ];
+
     public function run(): void
     {
-        // Akun tetap untuk login (password semua: "password")
-        User::factory()->admin()->has(Profile::factory(), 'profile')->create([
-            'name' => 'Admin LaraShop',
-            'email' => 'admin@larashop.test',
-        ]);
+        foreach (self::LOGIN_ACCOUNTS as $email => [$name, $role]) {
+            // Akun yang sudah ada dibiarkan, termasuk password dan avatarnya.
+            $user = User::where('email', $email)->first()
+                ?? User::factory()->{$role}()->create(['name' => $name, 'email' => $email]);
 
-        User::factory()->staff()->has(Profile::factory(), 'profile')->create([
-            'name' => 'Staff Gudang',
-            'email' => 'staff@larashop.test',
-        ]);
+            if ($user->profile()->doesntExist()) {
+                Profile::factory()->for($user)->create();
+            }
 
-        User::factory()->customer()
-            ->has(Profile::factory(), 'profile')
-            ->has(Address::factory()->default()->state(['label' => 'Rumah', 'recipient_name' => 'Budi Santoso']), 'addresses')
-            ->create([
-                'name' => 'Budi Santoso',
-                'email' => 'customer@larashop.test',
+            if ($role === Role::CUSTOMER && $user->addresses()->doesntExist()) {
+                Address::factory()->default()->for($user)->create(['label' => 'Rumah', 'recipient_name' => $user->name]);
+            }
+        }
+
+        foreach (range(1, app()->runningUnitTests() ? 8 : 25) as $number) {
+            $name = fake()->firstName().' '.fake()->lastName();
+            $joinedAt = now()->subDays(fake()->numberBetween(91, 180));
+
+            $user = User::factory()->customer()->create([
+                'name' => $name,
+                'email' => Str::slug($name, '.').$number.'@example.com',
+                'created_at' => $joinedAt,
+                'updated_at' => $joinedAt,
             ]);
 
-        // 20 customer acak, masing-masing punya profil + 2 alamat
-        User::factory(20)->customer()
-            ->has(Profile::factory(), 'profile')
-            ->has(Address::factory()->count(2), 'addresses')
-            ->create();
+            Profile::factory()->for($user)->create();
+            Address::factory()->default()->for($user)->create(['label' => 'Rumah', 'recipient_name' => $name, 'phone' => $user->phone]);
+        }
     }
 }

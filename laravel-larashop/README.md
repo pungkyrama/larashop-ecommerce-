@@ -11602,7 +11602,7 @@ createRoot(document.getElementById('root')).render(
 | opsional | `larashop` | `php artisan schedule:work` | membersihkan token login yang kedaluwarsa setiap hari |
 | 4 | `larashop-web` | `npm run dev` | http://localhost:5183 |
 
-> 💡 Agar data kembali bersih seperti awal: `php artisan migrate:fresh --seed`.
+> 💡 Agar data contoh kembali seperti awal: `php artisan demo:refresh`. Semua data toko dihapus, kecuali akun admin, staff, dan customer contoh.
 
 ### 30.2 Skenario uji end-to-end
 

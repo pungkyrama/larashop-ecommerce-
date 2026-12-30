@@ -26,6 +26,6 @@ class Brand extends Model
     {
         return Attribute::get(fn () => $this->logo
             ? Storage::disk('public')->url($this->logo)
-            : 'https://placehold.co/200x200/f1f5f9/475569?text='.urlencode($this->name));
+            : config('app.url').'/images/tanpa-gambar.svg');
     }
 }

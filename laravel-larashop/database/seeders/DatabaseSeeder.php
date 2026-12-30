@@ -14,6 +14,9 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // Nilai tetap, supaya data contoh bisa dibuat ulang dengan isi yang sama.
+        fake()->seed(75);
+
         $this->call([
             RoleSeeder::class,
             UserSeeder::class,

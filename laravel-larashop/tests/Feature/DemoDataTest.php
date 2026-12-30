@@ -1,0 +1,82 @@
+<?php
+
+use App\Enums\OrderStatus;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\User;
+use Database\Seeders\UserSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    Storage::fake('public');
+    Storage::fake('local');
+    $this->seed();
+});
+
+test('sample orders are consistent', function () {
+    $paid = [OrderStatus::Paid, OrderStatus::Processing, OrderStatus::Shipped, OrderStatus::Completed];
+
+    Order::with(['items', 'payment', 'shipment', 'histories'])->get()->each(function (Order $order) use ($paid) {
+        $isPaid = in_array($order->status, $paid, true);
+
+        expect($order->subtotal)->toBe((int) $order->items->sum('subtotal'));
+        expect($order->total)->toBe($order->subtotal + $order->shipping_cost - $order->discount);
+        expect($order->payment->amount)->toBe($order->total);
+        expect($order->payment->status === 'verified')->toBe($isPaid);
+        expect($order->paid_at !== null)->toBe($isPaid);
+        expect($order->shipment->shipped_at !== null)->toBe(in_array($order->status, [OrderStatus::Shipped, OrderStatus::Completed], true));
+        expect($order->histories->first()->status)->toBe($order->status);
+
+        $times = $order->histories->reverse()->pluck('created_at')->map->getTimestamp()->values();
+        expect($times->all())->toBe($times->sort()->values()->all());
+        expect($times->last())->toBeLessThanOrEqual(now()->getTimestamp());
+    });
+});
+
+test('demo refresh replaces the data, keeps the login accounts and gives the same result twice', function () {
+    $admin = User::where('email', 'admin@larashop.test')->first();
+    $admin->update(['password' => 'rahasia-baru', 'avatar' => 'avatars/admin.png']);
+    Storage::disk('public')->put('avatars/admin.png', 'avatar');
+    Storage::disk('public')->put('products/lama.jpg', 'foto lama');
+    Product::factory()->create(['name' => 'Produk Lama']);
+    User::factory()->customer()->create(['email' => 'orang@luar.test']);
+
+    $counts = [];
+    foreach ([1, 2] as $run) {
+        $this->artisan('demo:refresh', ['--force' => true])->assertSuccessful();
+        $counts[] = collect(['users', 'products', 'categories', 'brands', 'tags', 'orders', 'coupons', 'banners', 'couriers', 'profiles'])
+            ->mapWithKeys(fn (string $table) => [$table => DB::table($table)->count()])->all();
+    }
+
+    expect($counts[0])->toBe($counts[1]);
+    expect($counts[0]['products'])->toBe(75);
+    expect(Product::where('name', 'Produk Lama')->exists())->toBeFalse();
+    expect(User::where('email', 'orang@luar.test')->exists())->toBeFalse();
+    expect(User::whereIn('email', array_keys(UserSeeder::LOGIN_ACCOUNTS))->count())->toBe(3);
+    expect(Hash::check('rahasia-baru', $admin->refresh()->password))->toBeTrue();
+    Storage::disk('public')->assertExists('avatars/admin.png');
+    Storage::disk('public')->assertMissing('products/lama.jpg');
+});
+
+test('demo refresh does nothing when it is declined', function () {
+    $before = Order::pluck('invoice_number')->all();
+
+    $this->artisan('demo:refresh')
+        ->expectsConfirmation('Hapus semua data di atas dan isi dengan data contoh?', 'no')
+        ->assertFailed();
+
+    expect(Order::pluck('invoice_number')->all())->toBe($before);
+});
+
+test('demo refresh refuses to run in production', function () {
+    $this->app['env'] = 'production';
+
+    $this->artisan('demo:refresh', ['--force' => true])->assertFailed();
+
+    expect(Product::count())->toBe(75);
+});

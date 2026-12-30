@@ -5,6 +5,7 @@ use App\Models\Product;
 use App\Models\Role;
 use App\Models\Tag;
 use App\Models\User;
+use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -163,25 +164,46 @@ test('admin can filter products by spare part motor and mobil categories', funct
         ->get(route('admin.products.index', ['category' => 'spare-part-motor']))
         ->assertOk()
         ->assertSee('Spare Part Motor')
-        ->assertSee('Busi Iridium Racing Motor');
+        ->assertSee('Busi Iridium Motor');
 
     $this->actingAs($admin)
         ->get(route('admin.products.index', ['category' => 'spare-part-mobil']))
         ->assertOk()
         ->assertSee('Spare Part Mobil')
-        ->assertSee('Filter Oli Mesin Mobil Universal');
+        ->assertSee('Filter Oli Mobil');
 });
 
-test('products have thumbnails matching their names and categories', function () {
-    $clutchProduct = Product::where('slug', 'kopling-set-clutch-disc-cover-mobil')->first();
-    $oilProduct = Product::where('slug', 'oli-mesin-motor-matic-10w-40-08l')->first();
+test('seeded products match the product list and each has its own photo', function () {
+    $rows = CatalogSeeder::rows();
 
-    expect($clutchProduct)->not->toBeNull();
-    expect($oilProduct)->not->toBeNull();
+    expect($rows)->toHaveCount(75);
+    expect(Product::count())->toBe(75);
+    expect(CatalogSeeder::missingAssets())->toBe([]);
 
-    expect($clutchProduct->thumbnail)->toBe('products/kopling-set-clutch-disc-cover-mobil.jpg');
-    expect($oilProduct->thumbnail)->toBe('products/oli-mesin-motor-matic-10w-40-08l.jpg');
+    foreach ($rows as $row) {
+        $product = Product::where('sku', $row['sku'])->first();
 
-    expect($clutchProduct->thumbnail_url)->toContain('kopling-set-clutch-disc-cover-mobil.jpg');
-    expect($oilProduct->thumbnail_url)->toContain('oli-mesin-motor-matic-10w-40-08l.jpg');
+        expect($product?->slug)->toBe($row['slug']);
+        expect($product->thumbnail)->toBe("products/{$row['slug']}.webp");
+    }
+
+    $hashes = array_map(fn (string $path) => md5_file(database_path("seeders/assets/{$path}")), CatalogSeeder::assetPaths());
+    expect(array_unique($hashes))->toHaveCount(87);
+});
+
+test('sample photos are copied to the public disk', function () {
+    Storage::fake('public');
+
+    CatalogSeeder::copyAssets();
+
+    Storage::disk('public')->assertExists(CatalogSeeder::assetPaths());
+});
+
+test('missing images fall back to a local file', function () {
+    $product = Product::factory()->create(['thumbnail' => null]);
+
+    expect($product->thumbnail_url)->toBe(config('app.url').'/images/tanpa-gambar.svg');
+    expect($product->category->image_url)->toBe(config('app.url').'/images/tanpa-gambar.svg');
+    expect($product->brand->logo_url)->toBe(config('app.url').'/images/tanpa-gambar.svg');
+    expect(public_path('images/tanpa-gambar.svg'))->toBeFile();
 });

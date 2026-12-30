@@ -13,6 +13,7 @@ class CouponSeeder extends Seeder
             'code' => 'HEMAT10',
             'description' => 'Diskon 10% maksimal Rp 50.000, min. belanja Rp 100.000',
             'min_purchase' => 100000,
+            'expires_at' => now()->addMonths(3),
         ]);
 
         Coupon::factory()->create([
@@ -20,11 +21,14 @@ class CouponSeeder extends Seeder
             'description' => 'Potongan Rp 25.000, min. belanja Rp 150.000',
             'value' => 25000,
             'min_purchase' => 150000,
+            'expires_at' => now()->addMonths(3),
         ]);
 
         Coupon::factory()->expired()->create([
             'code' => 'KADALUARSA',
-            'description' => 'Contoh kupon yang sudah kedaluwarsa',
+            'description' => 'Potongan Rp 10.000, min. belanja Rp 50.000. Contoh kupon yang sudah kedaluwarsa',
+            'value' => 10000,
+            'min_purchase' => 50000,
         ]);
     }
 }

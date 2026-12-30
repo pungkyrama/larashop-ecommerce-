@@ -120,6 +120,6 @@ class Product extends Model
     {
         return Attribute::get(fn () => $this->thumbnail
             ? Storage::disk('public')->url($this->thumbnail)
-            : "https://picsum.photos/seed/{$this->slug}/600/600");
+            : config('app.url').'/images/tanpa-gambar.svg');
     }
 }
