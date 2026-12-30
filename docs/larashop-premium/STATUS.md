@@ -54,6 +54,14 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 
 ## Catatan kerja
 
+### 30 Desember 2026 · Tes pertama di GitHub
+
+- **Hasil.** Setelah push ke `main`, tes toko dan alur belanja lulus. Tes Laravel gagal, 524 dari 525.
+- **Penyebab.** `.env.example` memakai bahasa `en`, sedangkan `.env` di komputer pengembangan memakai `id`. Tanggal di panel menjadi "31 Dec 2026". Pemasangan baru juga mendapat pesan galat berbahasa Inggris.
+- **Perbaikan.** `.env.example` memakai `APP_NAME=LaraShop`, `APP_LOCALE=id`, dan `APP_FAKER_LOCALE=id_ID`. Kegagalannya bisa diulang dengan `en` dan hilang dengan `id`.
+- **Lulus.** Tes penuh dengan pengaturan `.env.example`: 525 dari 525.
+- **Commit dan push.** Ke `main` di GitHub atas izin pengguna.
+
 ### 30 Desember 2026 · README halaman depan
 
 - **Permintaan.** Pengguna meminta pekerjaan lain diselesaikan dulu sambil menyiapkan server dan domain.
