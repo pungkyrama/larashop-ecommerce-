@@ -1,16 +1,14 @@
-import { Heart, Minus, Plus, ShoppingCart } from 'lucide-react'
-import { useState } from 'react'
+import { Minus, Plus, ShoppingCart, X, ZoomIn } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import ErrorState from '../components/ErrorState'
 import ProductCard from '../components/ProductCard'
 import ProductReviews from '../components/ProductReviews'
 import Rating from '../components/Rating'
-import { PageLoader } from '../components/Spinner'
-import { useAuth } from '../context/AuthContext'
-import { useCart } from '../context/CartContext'
-import { useToast } from '../context/ToastContext'
-import api from '../lib/api'
-import { errorMessage, formatRupiah } from '../lib/format'
+import { Skeleton } from '../components/Skeleton'
+import WishlistButton from '../components/WishlistButton'
+import { formatRupiah } from '../lib/format'
+import { useAddToCart } from '../lib/useAddToCart'
 import { useApi } from '../lib/useApi'
 import NotFound from './NotFound'
 
@@ -22,161 +20,195 @@ export default function ProductDetail() {
   if (error?.response?.status === 404) return <NotFound />
   if (error) {
     return (
-      <div className="container-page py-8">
+      <div className="container-page pb-8">
         <ErrorState title="Produk gagal dimuat" error={error} onRetry={retry} />
       </div>
     )
   }
-  if (!data) return <PageLoader />
+  if (!data) return <ProductSkeleton />
 
   // key: jumlah dan gambar terpilih kembali ke awal saat pindah produk
   return <ProductView key={slug} slug={slug} product={data.data} related={data.related} canReview={data.can_review} />
 }
 
 function ProductView({ slug, product, related, canReview: initialCanReview }) {
-  const { user } = useAuth()
-  const { addToCart } = useCart()
-  const toast = useToast()
   const navigate = useNavigate()
-
-  const [wishlisted, setWishlisted] = useState(product.is_wishlisted)
+  const { adding, add } = useAddToCart()
   const [canReview, setCanReview] = useState(initialCanReview)
-  const [activeImage, setActiveImage] = useState(product.thumbnail_url)
+  const [review, setReview] = useState({ rating: product.rating, count: product.reviews_count })
   const [quantity, setQuantity] = useState(1)
-  const [adding, setAdding] = useState(false)
 
-  // Arahkan ke login jika belum login, lalu kembali ke halaman ini
-  const requireLogin = () => {
-    if (user) return false
-    navigate('/login', { state: { from: { pathname: `/products/${slug}` } } })
-    return true
+  const soldOut = product.stock === 0
+  const { text, specs } = parseDescription(product.description)
+
+  // Rata-rata ikut berubah tanpa memuat ulang halaman
+  const handleReviewed = (rating) => {
+    setCanReview(false)
+    setReview(({ rating: average, count }) => ({ rating: Math.round(((average * count + rating) / (count + 1)) * 10) / 10, count: count + 1 }))
   }
 
-  const handleAddToCart = async () => {
-    if (requireLogin()) return
-    setAdding(true)
-    try {
-      await addToCart(product.id, quantity)
-    } catch (error) {
-      toast.error(errorMessage(error))
-    } finally {
-      setAdding(false)
-    }
-  }
+  // Pembelian langsung tidak mengubah isi keranjang. Tamu diminta login dulu oleh ProtectedRoute.
+  const buyNow = () => navigate(`/checkout?product=${product.id}&quantity=${quantity}`)
 
-  const toggleWishlist = async () => {
-    if (requireLogin()) return
-    try {
-      const { data } = await api.post(`/wishlist/${product.id}`)
-      setWishlisted(data.is_wishlisted)
-      toast.success(data.message)
-    } catch (error) {
-      toast.error(errorMessage(error))
-    }
-  }
-
-  const gallery = [product.thumbnail_url, ...product.images.map((image) => image.url)]
+  const addButton = (
+    <button type="button" onClick={() => add(product.id, quantity)} disabled={adding || soldOut} className="btn btn-primary min-h-12 flex-1 px-3">
+      <ShoppingCart className="size-5" /> {soldOut ? 'Stok habis' : adding ? 'Menambahkan...' : 'Tambah ke keranjang'}
+    </button>
+  )
 
   return (
-    <div className="container-page space-y-12 py-8">
-      <nav className="text-sm text-slate-500">
-        <Link to="/products" className="hover:text-indigo-600">Produk</Link> /{' '}
-        <Link to={`/products?category=${product.category.slug}`} className="hover:text-indigo-600">{product.category.name}</Link> /{' '}
-        <span className="text-slate-700">{product.name}</span>
-      </nav>
+    <div className="container-page space-y-12 pb-8 md:pt-4">
+      <div>
+        <nav aria-label="Lokasi halaman" className="mb-5 flex flex-wrap gap-x-2 text-sm text-ink/70">
+          <Link to="/products" className="hover:underline">Produk</Link> <span aria-hidden="true">/</span>
+          <Link to={`/products?category=${product.category.slug}`} className="hover:underline">{product.category.name}</Link> <span aria-hidden="true">/</span>
+          <span aria-current="page" className="text-ink">{product.name}</span>
+        </nav>
 
-      <div className="grid gap-10 lg:grid-cols-2">
-        {/* ========== GALERI ========== */}
-        <div className="space-y-4">
-          <div className="card overflow-hidden">
-            <img src={activeImage} alt={product.name} className="aspect-square w-full object-cover" />
-          </div>
-          {gallery.length > 1 && (
-            <div className="grid grid-cols-5 gap-3">
-              {gallery.map((url) => (
-                <button
-                  key={url}
-                  onClick={() => setActiveImage(url)}
-                  className={`overflow-hidden rounded-xl ring-2 transition ${activeImage === url ? 'ring-indigo-600' : 'ring-transparent hover:ring-slate-300'}`}
-                >
-                  <img src={url} alt="" className="aspect-square w-full object-cover" />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <div className="grid gap-8 md:grid-cols-2 lg:gap-12">
+          <Gallery product={product} />
 
-        {/* ========== INFO PRODUK ========== */}
-        <div className="space-y-6">
-          <div>
-            <p className="text-sm font-semibold text-indigo-600">{product.brand?.name ?? product.category.name}</p>
-            <h1 className="mt-1 text-3xl font-bold tracking-tight">{product.name}</h1>
-            <div className="mt-3 flex items-center gap-3 text-sm text-slate-500">
-              <Rating value={product.rating} />
-              <span>{product.rating > 0 ? `${product.rating} · ${product.reviews_count} ulasan` : 'Belum ada ulasan'}</span>
-            </div>
-          </div>
-
-          <p className="text-3xl font-extrabold">{formatRupiah(product.price)}</p>
-
-          <div className="flex flex-wrap gap-2">
-            {product.tags.map((tag) => (
-              <Link key={tag.id} to={`/products?tag=${tag.slug}`} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600 hover:bg-indigo-50 hover:text-indigo-700">
-                #{tag.name}
-              </Link>
-            ))}
-          </div>
-
-          <div className="card space-y-5 p-5">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-slate-500">Stok tersedia</span>
-              <span className={`font-semibold ${product.stock > 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                {product.stock > 0 ? `${product.stock} pcs` : 'Habis'}
-              </span>
+          <div className="space-y-6">
+            <div>
+              <p className="text-sm font-semibold text-brand">{product.brand?.name ?? product.category.name}</p>
+              <h1 className="mt-1 font-display text-3xl leading-tight font-semibold lg:text-4xl">{product.name}</h1>
+              <a href="#reviews" className="mt-3 flex w-fit items-center gap-3 text-sm text-ink/70 hover:underline">
+                <Rating value={review.rating} />
+                {review.count > 0 ? `${review.rating.toLocaleString('id-ID')} · ${review.count} ulasan` : 'Belum ada ulasan'}
+              </a>
             </div>
 
-            <div className="flex items-center gap-3">
-              <div className="flex items-center rounded-xl ring-1 ring-slate-200">
-                <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="p-3 text-slate-600 hover:text-indigo-600">
-                  <Minus className="size-4" />
-                </button>
-                <span className="w-10 text-center font-semibold">{quantity}</span>
-                <button onClick={() => setQuantity(Math.min(product.stock, quantity + 1))} className="p-3 text-slate-600 hover:text-indigo-600">
-                  <Plus className="size-4" />
-                </button>
+            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+              <p className="text-3xl font-bold">{formatRupiah(product.price)}</p>
+              <p className={`text-sm font-medium ${soldOut ? 'text-rose-700' : 'text-emerald-800'}`}>{soldOut ? 'Stok habis' : `Stok ${product.stock}`}</p>
+            </div>
+
+            <div className="space-y-3">
+              <div className="flex items-center gap-3">
+                {!soldOut && (
+                  <div role="group" aria-label="Jumlah" className="flex items-center rounded-xl bg-white ring-1 ring-ink/15 ring-inset">
+                    <button type="button" aria-label="Kurangi jumlah" disabled={quantity <= 1} onClick={() => setQuantity(quantity - 1)} className="grid size-12 place-items-center rounded-xl hover:bg-brand/8 disabled:opacity-40"><Minus className="size-4" /></button>
+                    <span aria-live="polite" className="w-8 text-center font-semibold">{quantity}</span>
+                    <button type="button" aria-label="Tambah jumlah" disabled={quantity >= product.stock} onClick={() => setQuantity(quantity + 1)} className="grid size-12 place-items-center rounded-xl hover:bg-brand/8 disabled:opacity-40"><Plus className="size-4" /></button>
+                  </div>
+                )}
+                <WishlistButton product={product} className="size-12 bg-white ring-1 ring-ink/15 ring-inset hover:bg-brand/8" />
               </div>
-              <button onClick={handleAddToCart} disabled={adding || product.stock === 0} className="btn btn-primary flex-1 py-3">
-                <ShoppingCart className="size-5" /> {adding ? 'Menambahkan...' : 'Tambah ke Keranjang'}
-              </button>
-              <button
-                onClick={toggleWishlist}
-                className={`btn btn-secondary p-3 ${wishlisted ? 'text-rose-500' : ''}`}
-                title="Wishlist"
-              >
-                <Heart className={`size-5 ${wishlisted ? 'fill-rose-500' : ''}`} />
-              </button>
+              {/* Di ponsel tombol beli ada di bilah bawah */}
+              <div className="flex gap-3 max-md:hidden">
+                {addButton}
+                {!soldOut && <button type="button" onClick={buyNow} className="btn btn-secondary min-h-12 flex-1">Beli langsung</button>}
+              </div>
+              <p className="text-sm text-ink/70">Ongkir mengikuti kurir yang dipilih saat checkout.</p>
             </div>
-          </div>
 
-          <div>
-            <h2 className="mb-2 font-semibold">Deskripsi</h2>
-            <p className="text-sm leading-relaxed whitespace-pre-line text-slate-600">{product.description}</p>
+            <div>
+              <h2 className="mb-2 font-semibold">Deskripsi</h2>
+              <p className="leading-relaxed whitespace-pre-line text-ink/80">{text}</p>
+            </div>
+
+            <div>
+              <h2 className="mb-2 font-semibold">Spesifikasi</h2>
+              <dl className="divide-y divide-ink/10 text-sm">
+                {[...specs, ['Berat kirim', `${product.weight.toLocaleString('id-ID')} gram`], ['SKU', product.sku]].map(([name, value]) => (
+                  <div key={name} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 py-2.5">
+                    <dt className="text-ink/70">{name}</dt>
+                    <dd className="font-medium break-words first-letter:uppercase">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+
+            {product.tags.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {product.tags.map((tag) => (
+                  <Link key={tag.id} to={`/products?tag=${tag.slug}`} className="flex min-h-9 items-center rounded-full bg-brand/8 px-3 text-sm font-medium text-brand hover:bg-brand/15">
+                    #{tag.name}
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
 
-      <ProductReviews key={slug} slug={slug} canReview={canReview} onReviewed={() => setCanReview(false)} />
+      <ProductReviews key={slug} slug={slug} canReview={canReview} onReviewed={handleReviewed} />
 
       {related.length > 0 && (
         <section>
-          <h2 className="mb-5 text-xl font-bold tracking-tight">Produk Terkait</h2>
-          <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+          <h2 className="section-title mb-5">Produk terkait</h2>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:gap-x-6 lg:grid-cols-4">
             {related.map((item) => (
               <ProductCard key={item.id} product={item} />
             ))}
           </div>
         </section>
       )}
+
+      <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-ink/10 bg-white p-3 md:hidden">
+        {!soldOut && <button type="button" onClick={buyNow} className="btn btn-secondary min-h-12 px-4">Beli langsung</button>}
+        {addButton}
+      </div>
+    </div>
+  )
+}
+
+function Gallery({ product }) {
+  const photos = [product.thumbnail_url, ...product.images.map((image) => image.url)]
+  const [active, setActive] = useState(photos[0])
+  const dialogRef = useRef(null)
+  const closeZoom = () => dialogRef.current.close()
+
+  return (
+    <div className="space-y-3 md:sticky md:top-28 md:self-start">
+      <button type="button" onClick={() => dialogRef.current.showModal()} aria-label="Perbesar foto" className="group relative block w-full overflow-hidden rounded-3xl bg-white">
+        <img src={active} alt={product.name} width="800" height="800" fetchPriority="high" className="aspect-square w-full object-cover" />
+        <span className="absolute right-3 bottom-3 grid size-11 place-items-center rounded-full bg-white shadow-sm group-hover:bg-ivory"><ZoomIn className="size-5" /></span>
+      </button>
+
+      {photos.length > 1 && (
+        <div className="grid grid-cols-5 gap-3">
+          {photos.map((url, index) => (
+            <button key={url} type="button" aria-label={`Foto ${index + 1}`} aria-pressed={active === url} onClick={() => setActive(url)} className={`overflow-hidden rounded-xl ring-2 transition ${active === url ? 'ring-brand' : 'ring-transparent hover:ring-ink/20'}`}>
+              <img src={url} alt="" className="aspect-square w-full object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
+
+      <dialog ref={dialogRef} aria-label={`Foto ${product.name}`} onClick={closeZoom} className="m-auto max-h-none max-w-none bg-transparent p-4 backdrop:bg-ink/85">
+        <img src={active} alt={product.name} className="max-h-[88dvh] max-w-full rounded-2xl" />
+        <button type="button" onClick={closeZoom} aria-label="Tutup foto" className="absolute top-6 right-6 grid size-11 place-items-center rounded-full bg-white text-ink shadow"><X className="size-5" /></button>
+      </dialog>
+    </div>
+  )
+}
+
+// Baris "• Nama: isi" di deskripsi ditampilkan sebagai tabel spesifikasi
+function parseDescription(description) {
+  const lines = (description ?? '').split('\n')
+  const isSpec = (line) => /^• [^:]+: ./.test(line)
+
+  return {
+    text: lines.filter((line) => !isSpec(line) && line.trim() !== 'Spesifikasi:').join('\n').trim() || 'Belum ada deskripsi.',
+    specs: lines.filter(isSpec).map((line) => line.slice(2).split(/: (.*)/)),
+  }
+}
+
+function ProductSkeleton() {
+  return (
+    <div role="status" aria-label="Memuat produk" className="container-page pb-8 md:pt-4">
+      <Skeleton className="mb-5 h-5 w-60 max-w-full" />
+      <div className="grid gap-8 md:grid-cols-2 lg:gap-12">
+        <Skeleton className="aspect-square rounded-3xl" />
+        <div className="space-y-5">
+          <Skeleton className="h-5 w-28" />
+          <Skeleton className="h-20" />
+          <Skeleton className="h-9 w-44" />
+          <Skeleton className="h-12" />
+          <Skeleton className="h-48" />
+        </div>
+      </div>
     </div>
   )
 }

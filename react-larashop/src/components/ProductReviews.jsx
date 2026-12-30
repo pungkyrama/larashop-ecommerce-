@@ -40,7 +40,8 @@ export default function ProductReviews({ slug, canReview, onReviewed }) {
       const { data } = await api.post(`/products/${slug}/reviews`, form)
       setReviews((current) => [data.data, ...current])
       toast.success(data.message)
-      onReviewed()
+      setMeta((current) => current && { ...current, total: current.total + 1 })
+      onReviewed(form.rating)
     } catch (error) {
       toast.error(errorMessage(error))
     } finally {
@@ -49,32 +50,32 @@ export default function ProductReviews({ slug, canReview, onReviewed }) {
   }
 
   return (
-    <section id="reviews" className="card p-6">
-      <h2 className="text-lg font-semibold">Ulasan Pembeli {meta && <span className="text-slate-400">({meta.total})</span>}</h2>
+    <section id="reviews" className="card p-5 sm:p-6">
+      <h2 className="text-lg font-semibold">Ulasan Pembeli {meta && <span className="text-ink/60">({meta.total})</span>}</h2>
 
       {canReview && (
-        <form onSubmit={handleSubmit} className="mt-5 space-y-3 rounded-xl bg-indigo-50/60 p-4">
+        <form onSubmit={handleSubmit} className="mt-5 space-y-3 rounded-xl bg-brand/5 p-4">
           <p className="text-sm font-medium">Bagaimana pengalaman Anda dengan produk ini?</p>
           <div className="flex gap-1">
             {[1, 2, 3, 4, 5].map((star) => (
-              <button type="button" key={star} onClick={() => setForm({ ...form, rating: star })} className="text-2xl leading-none">
-                <span className={star <= form.rating ? 'text-amber-400' : 'text-slate-300'}>★</span>
+              <button type="button" key={star} aria-label={`${star} bintang`} aria-pressed={star === form.rating} onClick={() => setForm({ ...form, rating: star })} className="size-11 text-2xl leading-none">
+                <span className={star <= form.rating ? 'text-amber-400' : 'text-ink/25'}>★</span>
               </button>
             ))}
           </div>
-          <textarea value={form.comment} onChange={(e) => setForm({ ...form, comment: e.target.value })} rows={3} placeholder="Tulis ulasan Anda..." className="input" />
+          <textarea value={form.comment} onChange={(e) => setForm({ ...form, comment: e.target.value })} rows={3} aria-label="Ulasan" placeholder="Tulis ulasan Anda..." className="input" />
           <button disabled={submitting} className="btn btn-primary">{submitting ? 'Mengirim...' : 'Kirim Ulasan'}</button>
         </form>
       )}
 
-      <div className="mt-5 divide-y divide-slate-100">
+      <div className="mt-5 divide-y divide-ink/10">
         {!meta && !loadError && (
-          <p role="status" className="flex items-center gap-2 py-6 text-sm text-slate-500">
+          <p role="status" className="flex items-center gap-2 py-6 text-sm text-ink/70">
             <Spinner className="size-4" /> Memuat ulasan...
           </p>
         )}
         {meta && reviews.length === 0 && (
-          <p className="flex items-center gap-2 py-6 text-sm text-slate-500">
+          <p className="flex items-center gap-2 py-6 text-sm text-ink/70">
             <MessageSquare className="size-4" /> Belum ada ulasan untuk produk ini.
           </p>
         )}
@@ -85,9 +86,9 @@ export default function ProductReviews({ slug, canReview, onReviewed }) {
               <p className="text-sm font-semibold">{review.user.name}</p>
               <div className="mt-1 flex items-center gap-2">
                 <Rating value={review.rating} size="size-3.5" />
-                <span className="text-xs text-slate-400">{formatDate(review.created_at, false)}</span>
+                <span className="text-xs text-ink/60">{formatDate(review.created_at, false)}</span>
               </div>
-              {review.comment && <p className="mt-2 text-sm text-slate-600">{review.comment}</p>}
+              {review.comment && <p className="mt-2 text-sm text-ink/70">{review.comment}</p>}
             </div>
           </div>
         ))}

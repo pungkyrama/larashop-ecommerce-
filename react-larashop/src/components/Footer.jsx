@@ -1,14 +1,50 @@
-import { ShoppingBag } from 'lucide-react'
+import { Link } from 'react-router'
+import { useAuth } from '../context/AuthContext'
+import Logo from './Logo'
+
+const shopLinks = [
+  ['/products', 'Semua produk'],
+  ['/products?featured=1', 'Produk unggulan'],
+  ['/products?sort=popular', 'Paling banyak diulas'],
+]
+
+const accountLinks = [
+  ['/orders', 'Pesanan saya'],
+  ['/wishlist', 'Favorit'],
+  ['/cart', 'Keranjang'],
+]
 
 export default function Footer() {
+  const { user } = useAuth()
+
   return (
-    <footer className="mt-16 border-t border-slate-200 bg-white">
-      <div className="container-page flex flex-col items-center justify-between gap-4 py-8 text-sm text-slate-500 sm:flex-row">
-        <div className="flex items-center gap-2 font-semibold text-slate-700">
-          <ShoppingBag className="size-4 text-indigo-600" /> LaraShop
+    <footer className="mt-16 bg-brand text-ivory">
+      <div className="container-page grid gap-8 py-10 sm:grid-cols-[2fr_1fr_1fr]">
+        <div>
+          <Logo variant="negative" className="h-9" />
+          <p className="mt-4 max-w-sm text-sm text-ivory/80">
+            Toko ini adalah proyek portofolio. Produk, harga, dan ulasannya hanya contoh.
+          </p>
         </div>
-        <p>&copy; {new Date().getFullYear()} LaraShop · Dibuat dengan Laravel 13 & React</p>
+        <LinkList title="Belanja" links={shopLinks} />
+        <LinkList title="Akun" links={[...accountLinks, user ? ['/account', 'Profil'] : ['/login', 'Masuk']]} />
       </div>
+      <p className="container-page border-t border-white/10 py-5 text-sm text-ivory/80">&copy; {new Date().getFullYear()} LaraShop</p>
     </footer>
+  )
+}
+
+function LinkList({ title, links }) {
+  return (
+    <nav aria-label={title}>
+      <p className="font-semibold">{title}</p>
+      <ul className="mt-2 text-sm text-ivory/80">
+        {links.map(([to, label]) => (
+          <li key={to}>
+            <Link to={to} className="flex min-h-10 items-center hover:text-ivory hover:underline">{label}</Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   )
 }

@@ -1,30 +1,60 @@
 import { MailWarning } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import api from '../lib/api'
 import { errorMessage } from '../lib/format'
+import { useScrollPosition } from '../lib/useScrollPosition'
+import BottomNav from './BottomNav'
 import Footer from './Footer'
 import Navbar from './Navbar'
 
 export default function Layout() {
   const { user } = useAuth()
-  const { pathname } = useLocation()
+  const location = useLocation()
+  const { pathname } = location
+  const [panel, setPanel] = useState(null) // panel navbar yang terbuka: 'menu', 'search', 'account'
+  const triggerRef = useRef(null)
+  const restoreFocus = useRef(false)
 
-  // Scroll ke atas setiap pindah halaman
+  const openPanel = useCallback((name, trigger) => {
+    triggerRef.current = trigger
+    setPanel(name)
+  }, [])
+
+  const closePanel = useCallback(() => {
+    restoreFocus.current = true
+    setPanel(null)
+  }, [])
+
+  useScrollPosition()
+
+  // Pindah halaman menutup panel tanpa mengembalikan fokus ke tombolnya
   useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [pathname])
+    setPanel(null)
+  }, [location])
+
+  useEffect(() => {
+    if (!panel && restoreFocus.current) triggerRef.current?.focus()
+    restoreFocus.current = false
+  }, [panel])
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 font-sans text-slate-900 antialiased">
-      <Navbar />
-      {user && !user.email_verified && <VerifyEmailBanner />}
-      <main className="flex-1">
-        <Outlet />
-      </main>
-      <Footer />
+    <div className="flex min-h-screen flex-col bg-ivory pt-26 pb-18 font-sans text-ink antialiased md:pt-28 md:pb-0">
+      <a href="#konten" className="sr-only z-[70] rounded-lg bg-white px-4 py-2 font-semibold focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
+        Lewati ke konten
+      </a>
+      <Navbar panel={panel} onOpen={openPanel} onClose={closePanel} />
+      <div inert={panel !== null} className="flex flex-1 flex-col">
+        {user && !user.email_verified && <VerifyEmailBanner />}
+        <main id="konten" tabIndex={-1} className="flex-1 outline-none">
+          <Outlet />
+        </main>
+        <Footer />
+      </div>
+      {/* Halaman produk punya bilah beli sendiri di ponsel */}
+      {!/^\/(checkout|products\/.+)$/.test(pathname) && <BottomNav hidden={panel !== null} onOpenMenu={(trigger) => openPanel('menu', trigger)} />}
     </div>
   )
 }

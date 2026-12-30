@@ -34,7 +34,7 @@ export default function Orders() {
             key={tab.value}
             onClick={() => setSearchParams(tab.value ? { status: tab.value } : {})}
             className={`rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition ${
-              status === tab.value ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
+              status === tab.value ? 'bg-brand text-white' : 'bg-white text-ink/70 ring-1 ring-ink/10 hover:bg-ink/5'
             }`}
           >
             {tab.label}
@@ -51,22 +51,22 @@ export default function Orders() {
       ) : (
         <div className="space-y-4">
           {orders.map((order) => (
-            <Link key={order.id} to={`/orders/${order.id}`} className="card block p-5 transition hover:border-indigo-200 hover:shadow-lg hover:shadow-slate-200/60">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+            <Link key={order.id} to={`/orders/${order.id}`} className="card block p-5 transition hover:border-brand/30 hover:shadow-lg hover:shadow-ink/5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/10 pb-4">
                 <div>
                   <p className="font-semibold">{order.invoice_number}</p>
-                  <p className="text-xs text-slate-500">{formatDate(order.created_at)}</p>
+                  <p className="text-xs text-ink/70">{formatDate(order.created_at)}</p>
                 </div>
                 <StatusBadge status={order.status} label={order.status_label} />
               </div>
               <div className="flex items-center gap-4 pt-4">
-                <img src={order.items[0]?.thumbnail_url} alt="" className="size-16 rounded-xl bg-slate-100 object-cover" />
+                <img src={order.items[0]?.thumbnail_url} alt="" className="size-16 rounded-xl bg-ink/5 object-cover" />
                 <div className="flex-1 text-sm">
                   <p className="font-medium">{order.items[0]?.product_name}</p>
-                  {order.items_count > 1 && <p className="text-slate-500">+{order.items_count - 1} produk lainnya</p>}
+                  {order.items_count > 1 && <p className="text-ink/70">+{order.items_count - 1} produk lainnya</p>}
                 </div>
                 <div className="text-right">
-                  <p className="text-xs text-slate-500">Total Belanja</p>
+                  <p className="text-xs text-ink/70">Total Belanja</p>
                   <p className="font-bold">{formatRupiah(order.total)}</p>
                 </div>
               </div>

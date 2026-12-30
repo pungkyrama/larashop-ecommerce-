@@ -55,9 +55,9 @@ export default function OrderDetail() {
     <div className="container-page max-w-5xl space-y-6 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link to="/orders" className="text-sm text-slate-500 hover:text-indigo-600">&larr; Pesanan Saya</Link>
+          <Link to="/orders" className="text-sm text-ink/70 hover:text-brand">&larr; Pesanan Saya</Link>
           <h1 className="mt-1 text-2xl font-bold tracking-tight">{order.invoice_number}</h1>
-          <p className="text-sm text-slate-500">Dibuat {formatDate(order.created_at)}</p>
+          <p className="text-sm text-ink/70">Dibuat {formatDate(order.created_at)}</p>
         </div>
         <StatusBadge status={order.status} label={order.status_label} />
       </div>
@@ -70,11 +70,11 @@ export default function OrderDetail() {
           <ol className="grid grid-cols-5">
             {steps.map((step, index) => (
               <li key={step.value} className="relative flex flex-col items-center gap-2 text-center">
-                {index > 0 && <span className={`absolute top-4 right-1/2 h-0.5 w-full ${index <= currentStep ? 'bg-indigo-600' : 'bg-slate-200'}`} />}
-                <span className={`relative z-10 grid size-8 place-items-center rounded-full text-xs font-bold ${index <= currentStep ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-400'}`}>
+                {index > 0 && <span className={`absolute top-4 right-1/2 h-0.5 w-full ${index <= currentStep ? 'bg-brand' : 'bg-ink/15'}`} />}
+                <span className={`relative z-10 grid size-8 place-items-center rounded-full text-xs font-bold ${index <= currentStep ? 'bg-brand text-white' : 'bg-ink/5 text-ink/60'}`}>
                   {index < currentStep ? <CircleCheck className="size-4" /> : index + 1}
                 </span>
-                <span className={`text-xs font-medium ${index <= currentStep ? 'text-slate-900' : 'text-slate-400'}`}>{step.label}</span>
+                <span className={`text-xs font-medium ${index <= currentStep ? 'text-ink' : 'text-ink/60'}`}>{step.label}</span>
               </li>
             ))}
           </ol>
@@ -87,27 +87,27 @@ export default function OrderDetail() {
           {order.status === 'pending' && <PaymentSection order={order} onUpdated={setOrder} />}
 
           {/* ========== ITEM ========== */}
-          <section className="card divide-y divide-slate-100">
+          <section className="card divide-y divide-ink/10">
             {order.items.map((item) => (
               <div key={item.id} className="flex items-center gap-4 p-5">
-                <img src={item.thumbnail_url} alt="" className="size-16 rounded-xl bg-slate-100 object-cover" />
+                <img src={item.thumbnail_url} alt="" className="size-16 rounded-xl bg-ink/5 object-cover" />
                 <div className="flex-1 text-sm">
                   <p className="font-semibold">{item.product_name}</p>
-                  <p className="text-slate-500">{item.quantity} x {formatRupiah(item.price)}</p>
+                  <p className="text-ink/70">{item.quantity} x {formatRupiah(item.price)}</p>
                   {order.status === 'completed' && item.product_slug && (
-                    <Link to={`/products/${item.product_slug}`} className="mt-1 inline-block text-xs font-semibold text-indigo-600">Beri ulasan &rarr;</Link>
+                    <Link to={`/products/${item.product_slug}`} className="mt-1 inline-block text-xs font-semibold text-brand">Beri ulasan &rarr;</Link>
                   )}
                 </div>
                 <p className="font-semibold">{formatRupiah(item.subtotal)}</p>
               </div>
             ))}
             <dl className="space-y-2 p-5 text-sm">
-              <div className="flex justify-between"><dt className="text-slate-500">Subtotal</dt><dd>{formatRupiah(order.subtotal)}</dd></div>
+              <div className="flex justify-between"><dt className="text-ink/70">Subtotal</dt><dd>{formatRupiah(order.subtotal)}</dd></div>
               {order.discount > 0 && (
                 <div className="flex justify-between text-emerald-600"><dt>Diskon {order.coupon_code && `(${order.coupon_code})`}</dt><dd>-{formatRupiah(order.discount)}</dd></div>
               )}
-              <div className="flex justify-between"><dt className="text-slate-500">Ongkir {order.courier?.name} {order.courier?.service}</dt><dd>{formatRupiah(order.shipping_cost)}</dd></div>
-              <div className="flex justify-between border-t border-slate-100 pt-3 text-base font-bold"><dt>Total</dt><dd>{formatRupiah(order.total)}</dd></div>
+              <div className="flex justify-between"><dt className="text-ink/70">Ongkir {order.courier?.name} {order.courier?.service}</dt><dd>{formatRupiah(order.shipping_cost)}</dd></div>
+              <div className="flex justify-between border-t border-ink/10 pt-3 text-base font-bold"><dt>Total</dt><dd>{formatRupiah(order.total)}</dd></div>
             </dl>
           </section>
         </div>
@@ -116,9 +116,9 @@ export default function OrderDetail() {
           <section className="card space-y-3 p-5 text-sm">
             <h2 className="font-semibold">Pengiriman</h2>
             <p className="font-medium">{order.recipient_name} · {order.phone}</p>
-            <p className="text-slate-500">{order.shipping_address}</p>
+            <p className="text-ink/70">{order.shipping_address}</p>
             {order.shipment?.tracking_number && (
-              <p className="rounded-lg bg-slate-50 p-3">No. Resi: <b className="font-mono">{order.shipment.tracking_number}</b></p>
+              <p className="rounded-lg bg-ink/5 p-3">No. Resi: <b className="font-mono">{order.shipment.tracking_number}</b></p>
             )}
             {order.notes && <p className="rounded-lg bg-amber-50 p-3 text-amber-800">Catatan: {order.notes}</p>}
           </section>
@@ -136,13 +136,13 @@ export default function OrderDetail() {
 
           <section className="card p-5">
             <h2 className="mb-4 font-semibold">Riwayat</h2>
-            <ol className="space-y-4 border-l border-slate-200 pl-4">
+            <ol className="space-y-4 border-l border-ink/10 pl-4">
               {order.histories.map((history, index) => (
                 <li key={index} className="relative text-sm">
-                  <span className="absolute top-1.5 -left-[21px] size-2 rounded-full bg-indigo-500 ring-4 ring-white" />
+                  <span className="absolute top-1.5 -left-[21px] size-2 rounded-full bg-brand ring-4 ring-white" />
                   <p className="font-medium">{history.status_label}</p>
-                  <p className="text-slate-500">{history.note}</p>
-                  <p className="text-xs text-slate-400">{formatDate(history.created_at)}</p>
+                  <p className="text-ink/70">{history.note}</p>
+                  <p className="text-xs text-ink/60">{formatDate(history.created_at)}</p>
                 </li>
               ))}
             </ol>
@@ -197,17 +197,17 @@ function PaymentSection({ order, onUpdated }) {
       )}
 
       <div>
-        <h2 className="mb-3 flex items-center gap-2 font-semibold"><Landmark className="size-5 text-indigo-600" /> Transfer ke rekening berikut</h2>
+        <h2 className="mb-3 flex items-center gap-2 font-semibold"><Landmark className="size-5 text-brand" /> Transfer ke rekening berikut</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           {order.bank_accounts?.map((account) => (
-            <div key={account.number} className="rounded-xl bg-slate-50 p-4 text-sm">
+            <div key={account.number} className="rounded-xl bg-ink/5 p-4 text-sm">
               <p className="font-semibold">{account.bank}</p>
               <p className="font-mono text-lg tracking-wider">{account.number}</p>
-              <p className="text-slate-500">a.n. {account.name}</p>
+              <p className="text-ink/70">a.n. {account.name}</p>
             </div>
           ))}
         </div>
-        <p className="mt-3 text-sm">Jumlah transfer: <b className="text-indigo-600">{formatRupiah(order.total)}</b></p>
+        <p className="mt-3 text-sm">Jumlah transfer: <b className="text-brand">{formatRupiah(order.total)}</b></p>
       </div>
 
       {payment?.has_proof && (
@@ -220,14 +220,14 @@ function PaymentSection({ order, onUpdated }) {
       )}
 
       {order.can?.pay && (
-        <form onSubmit={handleSubmit} className="grid gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2">
+        <form onSubmit={handleSubmit} className="grid gap-4 border-t border-ink/10 pt-5 sm:grid-cols-2">
           <Input label="Bank Pengirim" placeholder="BCA" value={form.bank_name} onChange={(e) => setForm({ ...form, bank_name: e.target.value })} error={errors.bank_name} />
           <Input label="Nama Pemilik Rekening" value={form.account_name} onChange={(e) => setForm({ ...form, account_name: e.target.value })} error={errors.account_name} />
           <div className="sm:col-span-2">
             <label className="label">Bukti Transfer</label>
             <input type="file" accept="image/*" onChange={(e) => setForm({ ...form, proof: e.target.files[0] })}
-              className="block w-full text-sm text-slate-500 file:mr-4 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-indigo-700" />
-            {errors.proof && <p className="mt-1.5 text-xs text-rose-600">{errors.proof[0]}</p>}
+              className="block w-full text-sm text-ink/70 file:mr-4 file:rounded-lg file:border-0 file:bg-brand/5 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-brand" />
+            {errors.proof && <p className="mt-1.5 text-xs text-rose-700">{errors.proof[0]}</p>}
           </div>
           <button disabled={uploading} className="btn btn-primary sm:col-span-2">
             <Upload className="size-4" /> {uploading ? 'Mengunggah...' : payment?.has_proof ? 'Unggah Ulang Bukti' : 'Kirim Bukti Pembayaran'}

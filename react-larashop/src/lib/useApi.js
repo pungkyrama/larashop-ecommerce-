@@ -5,6 +5,7 @@ const kosong = { data: null, error: null }
 
 /**
  * Ambil data GET untuk satu bagian halaman.
+ * path null = belum perlu mengambil apa pun.
  * Hasil lama langsung diabaikan saat path / params berubah, jadi data halaman sebelumnya tidak ikut tampil.
  */
 export function useApi(path, params) {
@@ -14,6 +15,7 @@ export function useApi(path, params) {
 
   useEffect(() => {
     const [url, query] = JSON.parse(key)
+    if (!url) return
     const controller = new AbortController()
 
     api

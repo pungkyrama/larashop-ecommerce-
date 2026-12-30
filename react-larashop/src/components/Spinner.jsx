@@ -4,7 +4,7 @@ export function Spinner({ className = 'size-5' }) {
 
 export function PageLoader() {
   return (
-    <div className="grid min-h-[50vh] place-items-center text-indigo-600">
+    <div className="grid min-h-[50vh] place-items-center text-brand">
       <Spinner className="size-8" />
     </div>
   )

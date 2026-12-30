@@ -28,8 +28,8 @@ enum OrderStatus: string
         return match ($this) {
             self::Pending => 'bg-amber-50 text-amber-700 ring-amber-600/20',
             self::Paid => 'bg-sky-50 text-sky-700 ring-sky-600/20',
-            self::Processing => 'bg-indigo-50 text-indigo-700 ring-indigo-600/20',
-            self::Shipped => 'bg-violet-50 text-violet-700 ring-violet-600/20',
+            self::Processing => 'bg-blue-50 text-blue-700 ring-blue-600/20',
+            self::Shipped => 'bg-cyan-50 text-cyan-800 ring-cyan-600/20',
             self::Completed => 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
             self::Cancelled => 'bg-rose-50 text-rose-700 ring-rose-600/20',
         };
