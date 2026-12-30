@@ -13,12 +13,14 @@
         @forelse ($orders as $order)
             @php $payment = $order->payment; @endphp
             <li class="card grid grid-cols-1 gap-5 p-5 sm:grid-cols-[10rem_1fr] sm:p-6">
-                @if ($payment->proof)
+                @if ($state === 'attention')
+                    <div class="grid h-44 place-items-center rounded-xl bg-amber-50 px-3 text-center text-sm font-medium text-amber-900">Pembayaran online</div>
+                @elseif ($payment->proof)
                     <a href="{{ route('admin.orders.payment.proof', $order) }}" target="_blank" rel="noopener" class="block h-44 overflow-hidden rounded-xl bg-slate-50 ring-1 ring-slate-200 focus-visible:outline-2 focus-visible:outline-brand">
                         <img src="{{ route('admin.orders.payment.proof', $order) }}" alt="Bukti transfer {{ $order->invoice_number }}, buka ukuran penuh" loading="lazy" class="size-full object-contain">
                     </a>
                 @else
-                    <div class="grid h-44 place-items-center rounded-xl border-2 border-dashed border-slate-200 px-3 text-center text-sm text-slate-500">Tidak ada bukti transfer</div>
+                    <div class="grid h-44 place-items-center rounded-xl border-2 border-dashed border-slate-200 px-3 text-center text-sm text-slate-500">{{ $payment->method === 'midtrans' ? 'Dibayar online' : 'Tidak ada bukti transfer' }}</div>
                 @endif
 
                 <div class="min-w-0 space-y-4">
@@ -37,7 +39,7 @@
                             <x-detail label="Batas bayar">{{ $order->paymentDeadline()->translatedFormat('j M Y, H:i') }}</x-detail>
                         @endif
                         @if ($payment->verified_at)
-                            <x-detail label="Diperiksa">{{ $payment->verifier?->name ?? 'Petugas dihapus' }}, {{ $payment->verified_at->translatedFormat('j M Y, H:i') }}</x-detail>
+                            <x-detail label="Diperiksa">{{ $payment->verifier_name }}, {{ $payment->verified_at->translatedFormat('j M Y, H:i') }}</x-detail>
                         @endif
                         @if ($payment->rejection_reason)
                             <x-detail label="Alasan ditolak">{{ $payment->rejection_reason }}</x-detail>
@@ -46,6 +48,9 @@
 
                     @if ($state === 'review')
                         <x-payment-review :order="$order" />
+                    @endif
+                    @if ($state === 'attention')
+                        <x-online-payments :order="$order" class="border-t border-slate-100 pt-4" />
                     @endif
                 </div>
             </li>

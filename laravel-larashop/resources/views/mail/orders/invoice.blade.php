@@ -15,7 +15,7 @@ Pesanan **{{ $order->invoice_number }}** berhasil dibuat. Berikut ringkasannya:
 | **Total** | | **{{ rupiah($order->total) }}** |
 </x-mail::table>
 
-Silakan lakukan pembayaran dalam **{{ config('shop.payment_deadline_minutes') }} menit**, lalu unggah bukti transfer di halaman pesanan.
+Selesaikan pembayaran sebelum **{{ $order->paymentDeadline()->translatedFormat('j F Y, H:i') }}** lewat halaman pesanan.
 
 <x-mail::button :url="config('shop.frontend_url').'/orders/'.$order->id">
 Lihat Pesanan

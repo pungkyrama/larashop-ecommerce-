@@ -426,6 +426,7 @@ ORDER_PAYMENT_DEADLINE_MINUTES=1440
 | `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | Alamat & nama pengirim yang tampil di email |
 | `FRONTEND_URL` | Alamat aplikasi React (untuk link reset password & redirect verifikasi email) |
 | `ORDER_PAYMENT_DEADLINE_MINUTES` | Batas waktu bayar sebelum pesanan dibatalkan otomatis (isi `2` saat ingin menguji job) |
+| `MIDTRANS_SERVER_KEY` | Opsional. Server Key mode uji (Sandbox) dari dasbor Midtrans untuk tombol "Bayar sekarang". Jika kosong, toko hanya menawarkan transfer bank |
 
 > 🔒 `.env` berisi password database & Mailtrap. **Jangan pernah** meng-upload file `.env` ke GitHub (sudah otomatis diabaikan oleh `.gitignore` bawaan Laravel).
 

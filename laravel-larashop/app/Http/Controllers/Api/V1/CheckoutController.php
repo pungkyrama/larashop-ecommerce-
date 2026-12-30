@@ -80,7 +80,7 @@ class CheckoutController extends Controller
 
         $order = $this->orderService->checkout($request->user(), $data);
 
-        return (new OrderResource($order->load(['items.product', 'items.variant.image', 'coupon', 'payment', 'shipment', 'histories'])))
+        return (new OrderResource($order->load(['items.product', 'items.variant.image', 'coupon', 'payment', 'latestPaymentAttempt', 'shipment', 'histories'])))
             ->additional(['message' => 'Pesanan berhasil dibuat. Silakan lakukan pembayaran.'])
             ->response()
             ->setStatusCode(201);

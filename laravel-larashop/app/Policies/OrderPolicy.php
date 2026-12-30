@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Midtrans;
 
 class OrderPolicy
 {
@@ -29,6 +30,13 @@ class OrderPolicy
         return $order->user_id === $user->id
             && $order->isPending()
             && $order->payment?->status !== 'verified';
+    }
+
+    public function payOnline(User $user, Order $order): bool
+    {
+        return $this->pay($user, $order)
+            && ! $order->payment?->isWaitingForReview()
+            && app(Midtrans::class)->isEnabled();
     }
 
     public function cancel(User $user, Order $order): bool

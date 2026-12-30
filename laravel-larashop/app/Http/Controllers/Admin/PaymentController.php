@@ -24,7 +24,7 @@ class PaymentController extends Controller
         $state = $this->choiceFilter($request, 'state', array_keys($states), 'review');
         $payment = fn (string $column) => Payment::select($column)->whereColumn('order_id', 'orders.id');
 
-        $orders = Order::with(['user', 'payment.verifier'])->paymentState($state);
+        $orders = Order::with(['user', 'payment.verifier', 'paymentAttempts.resolver'])->paymentState($state);
 
         // Yang paling lama menunggu diperiksa ada di atas. Daftar lain diurutkan dari yang terbaru.
         match ($state) {

@@ -1,8 +1,10 @@
 import { CircleCheck, Clock, Landmark, Upload } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import ErrorState from '../components/ErrorState'
 import Input from '../components/Input'
+import Notice from '../components/Notice'
+import OnlinePayment from '../components/OnlinePayment'
 import { PageLoader } from '../components/Spinner'
 import StatusBadge from '../components/StatusBadge'
 import { useToast } from '../context/ToastContext'
@@ -26,7 +28,7 @@ export default function OrderDetail() {
   const { data: response, error, retry, setData } = useApi(`/orders/${id}`)
   const order = response?.data
   usePageTitle(order?.invoice_number)
-  const setOrder = (updated) => setData((current) => ({ ...current, data: updated }))
+  const setOrder = useCallback((updated) => setData((current) => ({ ...current, data: updated })), [setData])
 
   // Aksi tombol: cancel / complete
   const runAction = async (action, confirmText) => {
@@ -37,6 +39,7 @@ export default function OrderDetail() {
       toast.success(data.message)
     } catch (error) {
       toast.error(errorMessage(error))
+      if (error.response?.status === 422) retry() // statusnya baru saja berubah, misalnya sudah dibayar
     }
   }
 
@@ -63,6 +66,8 @@ export default function OrderDetail() {
         </div>
         <StatusBadge status={order.status} label={order.status_label} />
       </div>
+
+      {order.online_payment?.notice && <Notice>{order.online_payment.notice}</Notice>}
 
       {/* ========== PROGRESS STATUS ========== */}
       {order.status === 'cancelled' ? (
@@ -200,8 +205,14 @@ function PaymentSection({ order, onUpdated }) {
         </div>
       )}
 
+      {order.can?.pay_online && (
+        <div className="border-b border-ink/10 pb-6">
+          <OnlinePayment order={order} onUpdated={onUpdated} />
+        </div>
+      )}
+
       <div>
-        <h2 className="mb-3 flex items-center gap-2 font-semibold"><Landmark className="size-5 text-brand" /> Transfer ke rekening berikut</h2>
+        <h2 className="mb-3 flex items-center gap-2 font-semibold"><Landmark className="size-5 text-brand" /> {order.can?.pay_online ? 'Atau transfer ke rekening berikut' : 'Transfer ke rekening berikut'}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           {order.bank_accounts?.map((account) => (
             <div key={account.number} className="rounded-xl bg-ink/5 p-4 text-sm">

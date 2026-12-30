@@ -67,7 +67,7 @@
                 <div class="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-2">
                     <dl class="grid grid-cols-2 content-start gap-4 text-sm sm:grid-cols-1">
                         <x-detail label="Jumlah">{{ rupiah($payment?->amount) }}</x-detail>
-                        <x-detail label="Metode">Transfer Bank</x-detail>
+                        <x-detail label="Metode">{{ $payment?->method === 'midtrans' ? 'Online lewat Midtrans' : 'Transfer Bank' }}</x-detail>
                         <x-detail label="Pengirim">{{ $payment?->bank_name ? "{$payment->bank_name} a.n. {$payment->account_name}" : '-' }}</x-detail>
                         @if ($payment?->proof_uploaded_at)
                             <x-detail label="Bukti diunggah">{{ $payment->proof_uploaded_at->translatedFormat('j M Y, H:i') }}</x-detail>
@@ -76,7 +76,7 @@
                             <x-detail label="Batas bayar">{{ $order->paymentDeadline()->translatedFormat('j M Y, H:i') }}</x-detail>
                         @endif
                         @if ($payment?->verified_at)
-                            <x-detail label="Diperiksa">{{ $payment->verifier?->name ?? 'Petugas dihapus' }}, {{ $payment->verified_at->translatedFormat('j M Y, H:i') }}</x-detail>
+                            <x-detail label="Diperiksa">{{ $payment->verifier_name }}, {{ $payment->verified_at->translatedFormat('j M Y, H:i') }}</x-detail>
                         @endif
                         @if ($payment?->rejection_reason)
                             <x-detail label="Alasan ditolak">{{ $payment->rejection_reason }}</x-detail>
@@ -89,7 +89,7 @@
                                 <img src="{{ route('admin.orders.payment.proof', $order) }}" alt="Bukti transfer, buka ukuran penuh" class="max-h-56 rounded-xl ring-1 ring-slate-200">
                             </a>
                         @else
-                            <div class="grid h-40 place-items-center rounded-xl border-2 border-dashed border-slate-200 text-sm text-slate-500">Belum ada bukti transfer</div>
+                            <div class="grid h-40 place-items-center rounded-xl border-2 border-dashed border-slate-200 text-sm text-slate-500">{{ $payment?->method === 'midtrans' ? 'Dibayar online' : 'Belum ada bukti transfer' }}</div>
                         @endif
                     </div>
                 </div>
@@ -97,6 +97,8 @@
                 @if ($order->isPending() && $payment?->isWaitingForReview())
                     <x-payment-review :order="$order" class="mt-6 border-t border-slate-100 pt-5" />
                 @endif
+
+                <x-online-payments :order="$order" class="mt-6 border-t border-slate-100 pt-5" />
             </div>
         </div>
 

@@ -59,6 +59,16 @@ class Order extends Model
         return $this->hasOne(Payment::class);
     }
 
+    public function paymentAttempts(): HasMany
+    {
+        return $this->hasMany(PaymentAttempt::class);
+    }
+
+    public function latestPaymentAttempt(): HasOne
+    {
+        return $this->hasOne(PaymentAttempt::class)->latestOfMany();
+    }
+
     public function shipment(): HasOne
     {
         return $this->hasOne(Shipment::class);
@@ -81,11 +91,18 @@ class Order extends Model
     }
 
     /**
-     * Keadaan pembayaran di antrean petugas: review, unpaid, rejected, verified.
+     * Keadaan pembayaran di antrean petugas: review, unpaid, rejected, verified. Setiap pesanan berjalan masuk tepat satu.
+     * "attention" adalah daftar tambahan untuk pembayaran online yang bermasalah, apa pun status pesanannya.
      */
     #[Scope]
     protected function paymentState(Builder $query, string $state): void
     {
+        if ($state === 'attention') {
+            $query->whereHas('paymentAttempts', fn (Builder $attempt) => $attempt->needsAttention());
+
+            return;
+        }
+
         if ($state === 'verified') {
             $query->whereRelation('payment', 'status', 'verified');
 
@@ -139,5 +156,13 @@ class Order extends Model
     {
         return $this->payment_due_at
             ?? $this->created_at->copy()->addMinutes(config('shop.payment_deadline_minutes'));
+    }
+
+    /**
+     * Melewati tenggat tanpa bukti, atau buktinya ditolak dan tidak diunggah ulang.
+     */
+    public function isOverdue(): bool
+    {
+        return $this->isPending() && ! $this->payment?->isWaitingForReview() && now()->gte($this->paymentDeadline());
     }
 }

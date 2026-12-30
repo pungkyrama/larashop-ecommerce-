@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Http\Controllers\Concerns\ReadsFilters;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\OnlinePaymentService;
 use App\Services\OrderService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -19,12 +20,13 @@ class OrderController extends Controller
 
     public const PAYMENT_STATES = [
         'review' => 'Menunggu diperiksa',
+        'attention' => 'Online perlu ditindak',
         'unpaid' => 'Belum ada bukti',
         'rejected' => 'Bukti ditolak',
         'verified' => 'Terverifikasi',
     ];
 
-    public function __construct(protected OrderService $orderService) {}
+    public function __construct(protected OrderService $orderService, protected OnlinePaymentService $onlinePayments) {}
 
     public function index(Request $request)
     {
@@ -69,7 +71,7 @@ class OrderController extends Controller
     {
         Gate::authorize('view', $order);
 
-        $order->load(['user', 'items.product', 'items.variant.image', 'coupon', 'payment.verifier', 'shipment', 'histories.user']);
+        $order->load(['user', 'items.product', 'items.variant.image', 'coupon', 'payment.verifier', 'paymentAttempts.resolver', 'shipment', 'histories.user']);
 
         return view('admin.orders.show', compact('order'));
     }
@@ -91,6 +93,14 @@ class OrderController extends Controller
             'note' => ['nullable', 'string', 'max:255'],
         ]);
 
+        if ($order->isPending() && $data['status'] === OrderStatus::Cancelled->value) {
+            $this->onlinePayments->close($order);
+
+            if (! $order->refresh()->isPending()) {
+                return back()->with('error', 'Pesanan ini baru saja dibayar online, jadi belum dibatalkan. Periksa lagi sebelum melanjutkan.');
+            }
+        }
+
         try {
             $this->orderService->changeStatus($order, OrderStatus::from($data['status']), $request->user(), $data['note'] ?? null, $data['tracking_number'] ?? null);
         } catch (ValidationException $exception) {
@@ -111,6 +121,9 @@ class OrderController extends Controller
         } catch (ValidationException $exception) {
             return back()->with('error', $exception->getMessage());
         }
+
+        // Tagihan online yang masih terbuka ditutup, supaya pesanan ini tidak dibayar dua kali.
+        $this->onlinePayments->close($order);
 
         return back()->with('success', 'Pembayaran berhasil diverifikasi.');
     }

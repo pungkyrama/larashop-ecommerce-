@@ -49,6 +49,17 @@ class Payment extends Model
     }
 
     /**
+     * Siapa yang memastikan uangnya masuk. Pembayaran online dipastikan Midtrans, bukan petugas.
+     */
+    protected function verifierName(): Attribute
+    {
+        return Attribute::get(fn () => match (true) {
+            $this->method === 'midtrans' => 'Otomatis oleh Midtrans',
+            default => $this->verifier?->name ?? 'Petugas dihapus',
+        });
+    }
+
+    /**
      * Pemanggil wajib memeriksa hak akses pesanan lebih dulu.
      */
     public function proofResponse(): StreamedResponse

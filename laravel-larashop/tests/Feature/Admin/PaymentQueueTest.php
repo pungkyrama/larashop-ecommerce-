@@ -48,7 +48,7 @@ it('puts the proof that waited longest first', function () {
     expect($ids)->toHaveCount(3)
         ->and($ids[1])->toBe($first->id)
         ->and($ids[2])->toBe($second->id);
-    $response->assertSee('Pembeli Uji')->assertSee('bukti menunggu diperiksa');
+    $response->assertSee('Pembeli Uji')->assertSee('pembayaran perlu diperiksa');
 });
 
 it('sorts every order into exactly one list', function () {

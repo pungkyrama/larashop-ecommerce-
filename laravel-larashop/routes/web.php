@@ -79,6 +79,8 @@ Route::middleware(['auth', 'verified', 'active', 'role:admin,staff'])
         Route::get('orders/{order}/payment/proof', [Admin\OrderController::class, 'paymentProof'])->name('orders.payment.proof');
         Route::post('orders/{order}/payment/verify', [Admin\OrderController::class, 'verifyPayment'])->name('orders.payment.verify');
         Route::post('orders/{order}/payment/reject', [Admin\OrderController::class, 'rejectPayment'])->name('orders.payment.reject');
+        Route::post('orders/{order}/payment/check', [Admin\PaymentAttemptController::class, 'check'])->name('orders.payment.check');
+        Route::post('payment-attempts/{attempt}/resolve', [Admin\PaymentAttemptController::class, 'resolve'])->name('payment-attempts.resolve');
 
         Route::get('reviews', [Admin\ReviewController::class, 'index'])->name('reviews.index');
         Route::patch('reviews/{review}/toggle', [Admin\ReviewController::class, 'toggle'])->name('reviews.toggle');

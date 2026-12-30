@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Enums\OrderStatus;
+use App\Enums\PaymentAttemptStatus;
+use App\Enums\PaymentIssue;
 use App\Enums\StockReason;
 use App\Jobs\CancelUnpaidOrder;
 use App\Jobs\SendOrderInvoice;
@@ -11,10 +13,12 @@ use App\Models\CartItem;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\PaymentAttempt;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -188,7 +192,7 @@ class OrderService
 
     /**
      * Ubah status pesanan + catat riwayat + kirim notifikasi email (via queue).
-     * Status "paid" hanya bisa dicapai lewat verifyPayment().
+     * Status "paid" hanya bisa dicapai lewat verifyPayment() dan recordOnlinePayment().
      */
     public function changeStatus(Order $order, OrderStatus $status, ?User $by = null, ?string $note = null, ?string $trackingNumber = null): Order
     {
@@ -232,15 +236,14 @@ class OrderService
     }
 
     /**
-     * Batalkan pesanan yang melewati tenggat tanpa bukti, atau yang buktinya ditolak dan tidak diunggah ulang.
-     * Return false jika pesanan sudah tidak memenuhi syarat.
+     * Batalkan pesanan yang melewati tenggat, lihat Order::isOverdue(). Return false jika pesanan sudah tidak memenuhi syarat.
      */
     public function cancelIfUnpaid(Order $order): bool
     {
         $cancelled = DB::transaction(function () use ($order) {
             $locked = $this->lockOrder($order);
 
-            if (! $locked->isPending() || $locked->payment?->isWaitingForReview() || now()->lt($locked->paymentDeadline())) {
+            if (! $locked->isOverdue()) {
                 return false;
             }
 
@@ -327,6 +330,92 @@ class OrderService
         });
 
         $this->refreshAndNotify($order);
+    }
+
+    /**
+     * Catat jawaban Midtrans untuk satu percobaan bayar. Aman dipanggil berulang dan dari beberapa proses sekaligus.
+     *
+     * Pesanan menjadi lunas hanya jika masih menunggu pembayaran dan jumlahnya tepat. Uang yang masuk di luar itu ditandai
+     * untuk petugas, dan pesanannya tidak diubah.
+     *
+     * @param  array{status:PaymentAttemptStatus, gateway_status:string, reversed:bool, amount:float, currency:string, transaction_id:string|null, method:string}|null  $result  null = pembeli belum memilih metode
+     */
+    public function recordOnlinePayment(PaymentAttempt $attempt, ?array $result): void
+    {
+        $order = $attempt->order;
+
+        $isPaidNow = DB::transaction(function () use ($order, $attempt, $result) {
+            $locked = $this->lockOrder($order);
+            $attempt = PaymentAttempt::lockForUpdate()->findOrFail($attempt->id);
+            $wasPaid = $attempt->status === PaymentAttemptStatus::Paid;
+            $attempt->checked_at = now();
+
+            if ($result === null) {
+                if ($attempt->isUnfinished() && $attempt->expires_at->isPast()) {
+                    $attempt->status = PaymentAttemptStatus::Closed;
+                }
+
+                $attempt->save();
+
+                return false;
+            }
+
+            if ($wasPaid) {
+                // Jawaban lama yang terlambat, misalnya "pending", tidak mengubah pembayaran yang sudah diterima.
+                if ($result['reversed']) {
+                    $attempt->gateway_status = $result['gateway_status'];
+
+                    // Dana lain yang sudah ditandai, atau yang pesanannya batal, memang seharusnya dikembalikan.
+                    if (in_array($attempt->issue, [null, PaymentIssue::ProofUploaded], true) && $locked->status !== OrderStatus::Cancelled) {
+                        $attempt->fill(['issue' => PaymentIssue::Reversed, 'resolution' => null, 'resolved_by' => null, 'resolved_at' => null]);
+                    }
+                }
+
+                $attempt->save();
+
+                return false;
+            }
+
+            $attempt->fill(Arr::only($result, ['status', 'gateway_status', 'transaction_id', 'method']));
+
+            if ($attempt->status !== PaymentAttemptStatus::Paid) {
+                $attempt->save();
+
+                return false;
+            }
+
+            $attempt->paid_at = now();
+            $attempt->issue = match (true) {
+                $result['reversed'] => PaymentIssue::Reversed,
+                $result['currency'] !== 'IDR', $result['amount'] !== (float) $attempt->amount => PaymentIssue::WrongAmount,
+                $locked->status === OrderStatus::Cancelled => PaymentIssue::Late,
+                ! $locked->isPending() => PaymentIssue::AlreadyPaid,
+                $locked->payment->isWaitingForReview() => PaymentIssue::ProofUploaded,
+                default => null,
+            };
+            $attempt->save();
+
+            if ($attempt->issue && $attempt->issue !== PaymentIssue::ProofUploaded) {
+                return false;
+            }
+
+            $locked->payment->update([
+                'method' => 'midtrans',
+                'status' => 'verified',
+                'rejection_reason' => null,
+                'verified_by' => null,
+                'verified_at' => now(),
+            ]);
+
+            $locked->paid_at = now();
+            $this->applyStatus($locked, OrderStatus::Paid, null, "Pembayaran online diterima lewat {$attempt->method}");
+
+            return true;
+        }, self::ATTEMPTS);
+
+        if ($isPaidNow) {
+            $this->refreshAndNotify($order);
+        }
     }
 
     /**

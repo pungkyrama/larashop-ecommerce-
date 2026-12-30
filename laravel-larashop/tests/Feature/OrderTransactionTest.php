@@ -177,15 +177,15 @@ describe('payment deadline', function () {
         $job = new CancelUnpaidOrder($order);
 
         $this->travel(59)->minutes();
-        $job->handle($this->orders);
+        app()->call([$job, 'handle']);
         expect($order->fresh()->status)->toBe(OrderStatus::Pending);
 
         $this->travel(1)->minutes();
-        $job->handle($this->orders);
+        app()->call([$job, 'handle']);
         expect($order->fresh()->status)->toBe(OrderStatus::Cancelled)
             ->and($this->product->fresh()->stock)->toBe(10);
 
-        $job->handle($this->orders);
+        app()->call([$job, 'handle']);
         expect($this->product->fresh()->stock)->toBe(10);
     });
 
@@ -194,7 +194,7 @@ describe('payment deadline', function () {
         config(['shop.payment_deadline_minutes' => 5]);
 
         $this->travel(30)->minutes();
-        (new CancelUnpaidOrder($order))->handle($this->orders);
+        app()->call([new CancelUnpaidOrder($order), 'handle']);
 
         expect($order->fresh()->status)->toBe(OrderStatus::Pending);
     });
@@ -204,7 +204,7 @@ describe('payment deadline', function () {
         uploadProof($order);
 
         $this->travel(2)->hours();
-        (new CancelUnpaidOrder($order))->handle($this->orders);
+        app()->call([new CancelUnpaidOrder($order), 'handle']);
 
         expect($order->fresh()->status)->toBe(OrderStatus::Pending);
     });
@@ -218,11 +218,11 @@ describe('payment deadline', function () {
         Queue::assertPushed(CancelUnpaidOrder::class, fn ($job) => $job->delay?->equalTo(now()->addMinutes(60)));
 
         $this->travel(59)->minutes();
-        (new CancelUnpaidOrder($order))->handle($this->orders);
+        app()->call([new CancelUnpaidOrder($order), 'handle']);
         expect($order->fresh()->status)->toBe(OrderStatus::Pending);
 
         $this->travel(1)->minutes();
-        (new CancelUnpaidOrder($order))->handle($this->orders);
+        app()->call([new CancelUnpaidOrder($order), 'handle']);
         expect($order->fresh()->status)->toBe(OrderStatus::Cancelled)
             ->and($this->product->fresh()->stock)->toBe(10);
     });
@@ -235,7 +235,7 @@ describe('payment deadline', function () {
         $this->orders->verifyPayment($order, $this->admin);
 
         $this->travel(5)->hours();
-        (new CancelUnpaidOrder($order))->handle($this->orders);
+        app()->call([new CancelUnpaidOrder($order), 'handle']);
 
         expect($order->fresh()->status)->toBe(OrderStatus::Paid);
     });

@@ -2,7 +2,7 @@
 
 [Panduan](README.md) · [Rencana eksekusi](08-rencana-eksekusi.md) · [Data dummy](09-data-dummy.md)
 
-**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Langkah 3 selesai: database asli berisi 75 produk baru dan data contohnya, dan kodenya di-commit ke branch yang sama. Langkah 4 selesai, teruji di salinan database, dan di-commit ke branch yang sama. Langkah 5 selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Bagian pertama langkah 7, foto kecil kategori dan koleksi, selesai, teruji, dan di-commit ke branch yang sama. Percepatan pemuatan toko selesai, teruji, dan di-commit ke branch yang sama. SEO (judul, deskripsi, peta situs, pratinjau tautan) selesai, teruji, dan di-commit ke branch yang sama. Varian produk (bagian pertama langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Ongkir simulasi (bagian kedua langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama.
+**Posisi terakhir (30 Desember 2026):** langkah 1 selesai dan teruji, di-commit ke branch lokal `tahap-1-kecepatan`. Belum di-push. Langkah 2 juga selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Langkah 3 selesai: database asli berisi 75 produk baru dan data contohnya, dan kodenya di-commit ke branch yang sama. Langkah 4 selesai, teruji di salinan database, dan di-commit ke branch yang sama. Langkah 5 selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Bagian pertama langkah 7, foto kecil kategori dan koleksi, selesai, teruji, dan di-commit ke branch yang sama. Percepatan pemuatan toko selesai, teruji, dan di-commit ke branch yang sama. SEO (judul, deskripsi, peta situs, pratinjau tautan) selesai, teruji, dan di-commit ke branch yang sama. Varian produk (bagian pertama langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Ongkir simulasi (bagian kedua langkah 6) selesai, teruji, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama. Pembayaran Midtrans mode uji (bagian ketiga langkah 6) selesai, teruji dengan Midtrans tiruan, sudah dimigrasi di database `larashop`, dan di-commit ke branch yang sama.
 
 ## Aturan pencatatan
 
@@ -24,7 +24,7 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | 3 | Data dummy 75 produk | **Selesai**, 30 Desember 2026. Database asli sudah diisi. Branch lokal `tahap-1-kecepatan`. |
 | 4 | Logo, navbar, beranda, katalog, detail | **Selesai dan teruji di salinan database**, 30 Desember 2026. Branch lokal `tahap-1-kecepatan`. Sasaran LCP ponsel 2,5 detik belum tercapai. |
 | 5 | Keranjang tamu, autentikasi, admin inti | **Selesai dan teruji**, 30 Desember 2026. Database asli sudah dimigrasi. Branch lokal `tahap-1-kecepatan`. |
-| 6 | Varian, pembayaran otomatis, ongkir, retur | **Sebagian.** Varian selesai, teruji, dan sudah dimigrasi di database asli. Branch lokal `tahap-1-kecepatan`. Ongkir simulasi juga selesai, teruji, dan sudah dimigrasi. Pembayaran otomatis dan retur belum mulai. |
+| 6 | Varian, pembayaran otomatis, ongkir, retur | **Sebagian.** Varian selesai, teruji, dan sudah dimigrasi di database asli. Branch lokal `tahap-1-kecepatan`. Ongkir simulasi juga selesai, teruji, dan sudah dimigrasi. Pembayaran Midtrans mode uji juga selesai dan sudah dimigrasi, belum dicoba di Sandbox yang sebenarnya. Retur belum mulai. |
 | 7 | SEO dan persiapan online | **Sebagian.** Foto kecil kategori dan koleksi percepatan pemuatan toko, dan SEO selesai. Branch lokal `tahap-1-kecepatan`. |
 | 8 | CMS sederhana dan fitur tambahan | Belum mulai |
 
@@ -49,6 +49,30 @@ Pengguna meminta setiap perubahan dan pekerjaan baru dicatat.
 | K-15 | Tampilan toko dirombak | **Diminta pengguna** pada 30 Desember 2026. Hero selebar layar seperti proyek TIKETING SISTEM, berkesan modern, fleksibel, menyenangkan, dan mewah. **Hijau zamrud ditolak sebagai warna utama**, dan tema usahawan dihapus. Sasaran utamanya pembeli wanita. Warna belum dipilih | Usulan: [Anggur Lembut](bukti/tampilan/warna-4-anggur-lembut.jpg). Alternatif: [Rubi dan Emas](bukti/tampilan/warna-1-rubi-emas.jpg), [Ungu dan Emas](bukti/tampilan/warna-2-ungu-emas.jpg), [Onyx dan Fuchsia](bukti/tampilan/warna-3-onyx-fuchsia.jpg) |
 
 ## Catatan kerja
+
+### 30 Desember 2026 · Pembayaran Midtrans dipasang di toko asli
+
+- **Izin.** Pengguna menyetujui penggantian cadangan, tabel baru di database `larashop`, pemasangan kode, dan commit lokal tanpa push.
+- **Cadangan.** `larashop-sebelum-midtrans-20261230-144241.sql`. Dipulihkan ke database sementara, 35 tabel, tidak ada perbedaan. Cadangan sebelum ongkir lalu dihapus. Cara memulihkannya diuji dan ditulis di [README](README.md): tabel `payment_attempts` harus dihapus dulu.
+- **Database.** Hanya bertambah tabel `payment_attempts` dan satu baris di `migrations`. Tabel lain sama persis.
+- **Kode.** Dipasang di atas tampilan Anggur Lembut yang belum di-commit, tanpa menimpanya. Aset panel dibangun ulang.
+- **Bukti.** Tes penuh di folder asli: 348 dari 348 lulus (termasuk empat tes sesi tampilan). Dashboard, pesanan, dan tiga halaman pembayaran di panel menjawab 200 dengan data asli. Tanpa kunci, API pesanan hanya menawarkan transfer bank.
+- **Commit.** Hanya kode pembayaran, bukti, dan catatannya. Perubahan tampilan dibiarkan untuk sesi yang mengerjakannya.
+- **Belum diuji.** Midtrans Sandbox yang sebenarnya.
+- **Berikutnya.** Pengguna mengisi `MIDTRANS_SERVER_KEY` Sandbox di `laravel-larashop/.env`, lalu alurnya dicoba. Sesudah itu retur, menunggu K-09.
+
+### 30 Desember 2026 · Pembayaran Midtrans mode uji (bagian ketiga langkah 6)
+
+- **Permintaan.** Pengguna mengizinkan pengerjaan di salinan terpisah, tanpa mengubah toko dan database asli. Selama pengerjaan itu, folder proyek dan database `larashop` tidak diubah.
+- **Letak kode.** Dibuat di salinan terpisah dari commit `0dbc0ea`, 36 berkas, lalu dipasang (lihat entri di atas).
+- **Cara kerja.** Tombol "Bayar sekarang" membuka halaman Midtrans. Pesanan lunas hanya dari jawaban server Midtrans, bukan dari alamat halaman atau isi notifikasi. Uang yang terlambat, dobel, berbeda jumlah, atau ditarik kembali masuk tab "Online perlu ditindak" di panel, dan pesanannya tidak diubah otomatis. Transfer bank tetap ada. Tanpa `MIDTRANS_SERVER_KEY`, hanya transfer bank yang tampil.
+- **Database.** Satu tabel baru, `payment_attempts`. Migrasi naik, turun, naik di salinan database: 34 tabel lain tetap sama.
+- **Bukti.** Tes penuh Laravel: 344 dari 344 lulus. Uji browser dengan Midtrans tiruan, dijalankan di atas gabungan dengan tampilan Anggur Lembut: 36 pemeriksaan lulus (alur bayar, alur batal, panel petugas, lebar 320 sampai 1440). Empat proses bersamaan di MySQL, enam putaran: satu tagihan, lunas sekali, stok benar. Gambar: `bukti/langkah-6/bayar-online.jpg`, `bayar-online-ponsel.jpg`, `bayar-online-terlambat.jpg`, `admin-online-perlu-ditindak.jpg`.
+- **Perbaikan dari tinjauan ulang.** Dana yang ditarik kembali tetap ditandai walau petugas sudah menyelesaikan catatan bukti transfernya. Jawaban Midtrans yang terlambat tidak mengubah pembayaran yang sudah diterima. Klik kedua yang menunggu terlalu lama mendapat penjelasan, bukan galat server.
+- **Penggabungan.** Dicoba di folder sementara dengan perubahan tampilan sesi lain yang belum di-commit: tidak bentrok. Dua berkas sama-sama diubah, `layouts/admin.blade.php` dan `OrderDetail.jsx`.
+- **Belum diuji.** Midtrans Sandbox yang sebenarnya, karena kuncinya belum diisi di `.env`.
+- **Kendala.** Midtrans tidak bisa mengirim notifikasi ke localhost. Status ditanyakan saat pembeli membuka pesanan, menekan "Cek status", dan setelah tenggat habis (butuh queue worker).
+- **Berikutnya.** Lihat entri di atas.
 
 ### 30 Desember 2026 · Ongkir dipasang di database asli, folder cadangan masuk proyek
 

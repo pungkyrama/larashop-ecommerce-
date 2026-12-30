@@ -54,6 +54,11 @@ class OrderResource extends JsonResource
                 'has_proof' => filled($this->payment->proof),
                 'rejection_reason' => $this->payment->rejection_reason,
             ]),
+            'online_payment' => $this->whenLoaded('latestPaymentAttempt', fn () => $this->latestPaymentAttempt ? [
+                'status' => $this->latestPaymentAttempt->status->value,
+                'method' => $this->latestPaymentAttempt->method,
+                'notice' => $this->latestPaymentAttempt->hasOpenIssue() ? $this->latestPaymentAttempt->issue->customerNotice() : null,
+            ] : null),
             'shipment' => $this->whenLoaded('shipment', fn () => $this->shipment?->only(['tracking_number', 'shipped_at', 'delivered_at'])),
             'histories' => $this->whenLoaded('histories', fn () => $this->histories->map(fn ($history) => [
                 'status' => $history->status->value,
@@ -63,6 +68,7 @@ class OrderResource extends JsonResource
             ])),
             'can' => $this->when($user !== null, fn () => [
                 'pay' => $user->can('pay', $this->resource),
+                'pay_online' => $user->can('payOnline', $this->resource),
                 'cancel' => $user->can('cancel', $this->resource),
                 'complete' => $user->can('complete', $this->resource),
             ]),

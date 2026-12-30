@@ -37,7 +37,7 @@
 
             <x-sidebar-group title="Penjualan">
                 <x-sidebar-link :href="route('admin.orders.index')" icon="receipt" :active="request()->routeIs('admin.orders.*')">Pesanan</x-sidebar-link>
-                <x-sidebar-link :href="route('admin.payments.index')" icon="credit-card" :active="request()->routeIs('admin.payments.*')" :count="$waitingProofs" count-label="bukti menunggu diperiksa">Pembayaran</x-sidebar-link>
+                <x-sidebar-link :href="route('admin.payments.index')" icon="credit-card" :active="request()->routeIs('admin.payments.*')" :count="$waitingPayments" count-label="pembayaran perlu diperiksa">Pembayaran</x-sidebar-link>
                 <x-sidebar-link :href="route('admin.reviews.index')" icon="star" :active="request()->routeIs('admin.reviews.*')">Ulasan</x-sidebar-link>
                 <x-sidebar-link :href="route('admin.couriers.index')" icon="truck" :active="request()->routeIs('admin.couriers.*')">Kurir</x-sidebar-link>
             </x-sidebar-group>

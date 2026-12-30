@@ -6,15 +6,19 @@ use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\OrderResource;
 use App\Models\Order;
+use App\Services\OnlinePaymentService;
 use App\Services\OrderService;
+use Illuminate\Http\Client\HttpClientException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
-    public function __construct(protected OrderService $orderService) {}
+    public function __construct(protected OrderService $orderService, protected OnlinePaymentService $onlinePayments) {}
 
     public function index(Request $request)
     {
@@ -35,7 +39,7 @@ class OrderController extends Controller
     {
         Gate::authorize('view', $order);
 
-        return new OrderResource($order->load(['items.product', 'items.variant.image', 'coupon', 'payment', 'shipment', 'histories']));
+        return new OrderResource($order->load(['items.product', 'items.variant.image', 'coupon', 'payment', 'latestPaymentAttempt', 'shipment', 'histories']));
     }
 
     public function pay(Request $request, Order $order)
@@ -53,6 +57,28 @@ class OrderController extends Controller
         return $this->show($order)->additional(['message' => 'Bukti pembayaran berhasil diunggah.']);
     }
 
+    public function payOnline(Order $order): JsonResponse
+    {
+        Gate::authorize('payOnline', $order);
+
+        return response()->json(['data' => ['redirect_url' => $this->onlinePayments->open($order)]]);
+    }
+
+    public function checkOnlinePayment(Order $order)
+    {
+        Gate::authorize('view', $order);
+
+        try {
+            $this->onlinePayments->sync($order);
+        } catch (HttpClientException $exception) {
+            report($exception);
+
+            throw ValidationException::withMessages(['payment' => 'Status pembayaran belum bisa diperiksa. Coba lagi sebentar lagi.']);
+        }
+
+        return $this->show($order->refresh());
+    }
+
     public function paymentProof(Order $order)
     {
         Gate::authorize('view', $order);
@@ -64,7 +90,9 @@ class OrderController extends Controller
     {
         Gate::authorize('cancel', $order);
 
-        $this->orderService->cancelByCustomer($order, $request->user());
+        // Tagihannya ditutup dulu, supaya tidak bisa dibayar lagi. Jika ternyata sudah dibayar, pembatalan ditolak.
+        $this->onlinePayments->close($order);
+        $this->orderService->cancelByCustomer($order->refresh(), $request->user());
 
         return $this->show($order)->additional(['message' => 'Pesanan berhasil dibatalkan.']);
     }

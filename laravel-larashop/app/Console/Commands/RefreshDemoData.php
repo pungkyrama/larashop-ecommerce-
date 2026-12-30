@@ -25,7 +25,7 @@ class RefreshDemoData extends Command
      * Urutan hapus: tabel yang merujuk lebih dulu.
      */
     private const TABLES = [
-        'stock_movements', 'cart_merges', 'order_status_histories', 'shipments', 'payments', 'coupon_user', 'order_items', 'orders', 'reviews', 'wishlists',
+        'stock_movements', 'cart_merges', 'order_status_histories', 'shipments', 'payments', 'payment_attempts', 'coupon_user', 'order_items', 'orders', 'reviews', 'wishlists',
         'cart_items', 'carts', 'product_tag', 'product_variants', 'product_images', 'products', 'brands', 'tags', 'categories', 'coupons',
         'banners', 'couriers', 'addresses', 'personal_access_tokens', 'profiles',
     ];

@@ -22,6 +22,8 @@ Route::prefix('v1')->group(function () {
 
     Route::post('cart/preview', [V1\CartController::class, 'preview'])->middleware('throttle:120,1,cart-preview');
 
+    Route::post('payments/midtrans/notification', V1\MidtransNotificationController::class);
+
     Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::post('logout', [V1\AuthController::class, 'logout']);
         Route::post('email/verification-notification', [V1\AuthController::class, 'resendVerification'])
@@ -49,6 +51,8 @@ Route::prefix('v1')->group(function () {
         Route::get('orders', [V1\OrderController::class, 'index']);
         Route::get('orders/{order}', [V1\OrderController::class, 'show']);
         Route::post('orders/{order}/payment', [V1\OrderController::class, 'pay'])->middleware('throttle:10,1,payment');
+        Route::post('orders/{order}/payment/online', [V1\OrderController::class, 'payOnline'])->middleware('throttle:10,1,online-payment');
+        Route::post('orders/{order}/payment/online/check', [V1\OrderController::class, 'checkOnlinePayment'])->middleware('throttle:30,1,online-payment-check');
         Route::get('orders/{order}/payment/proof', [V1\OrderController::class, 'paymentProof']);
         Route::post('orders/{order}/cancel', [V1\OrderController::class, 'cancel']);
         Route::post('orders/{order}/complete', [V1\OrderController::class, 'complete']);
